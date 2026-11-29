@@ -1390,7 +1390,8 @@ input[type='checkbox'] { min-height: 0; padding: 0; }
   --shadow-bar: 0 10px 24px rgb(60 50 30 / .2); --shadow-sheet: 0 -12px 40px rgb(60 50 30 / .22); --shadow-bust: 0 8px 12px rgb(60 50 30 / .35);
   --shadow-star: 0 12px 30px -8px rgb(60 50 30 / .2), inset 0 1px 0 rgb(255 255 255 / .7); --edge: inset 0 1px 0 rgb(255 255 255 / .7), 0 1px 2px rgb(60 50 30 / .06);
   --spark: var(--metal);
-  color-scheme: light;
+  /* «only»: il Chrome di Android col telefono in tema scuro altrimenti scurisce a forza il Marmo (Michael, 29 novembre) */
+  color-scheme: only light;
 }
 :root[data-ground='marmo'][data-metal='rame'] { --ink: #94553a; --ink-hi: #6a3620; --ink-dim: #7a6257; }
 :root[data-ground='marmo'][data-metal='argento'] { --ink: #5b616c; --ink-hi: #353a44; --ink-dim: #666a72; }

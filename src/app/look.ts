@@ -67,7 +67,7 @@ function apply(look: Look) {
   html.dataset.ground = look.ground;
   html.dataset.metal = look.metal;
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_COLOR[look.ground]);
-  document.querySelector('meta[name="color-scheme"]')?.setAttribute('content', look.ground === 'marmo' ? 'light' : 'dark');
+  document.querySelector('meta[name="color-scheme"]')?.setAttribute('content', look.ground === 'marmo' ? 'only light' : 'dark');
 }
 
 export function setLook(change: Partial<Look>) {
