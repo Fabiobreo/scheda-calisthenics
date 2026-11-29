@@ -78,6 +78,8 @@ export interface Repo {
   /** novità delle persone che seguo, dalla più recente */
   feed(limit: number): Promise<Feed>;
   markFeedRead(): Promise<void>;
+  /** segna letta una novità sola (aperta dalla Home) */
+  markFeedEventRead(eventId: string): Promise<void>;
   /** condivide un allenamento con chi mi segue; `id` scelto dal telefono per i salvataggi offline */
   shareWorkout(input: SharedWorkoutInput, id?: string): Promise<void>;
   /** allenamento condiviso da me o da una persona che seguo; null = non c'è più o non lo posso leggere */

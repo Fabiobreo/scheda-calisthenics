@@ -6,6 +6,7 @@ import { useToast } from '../../app/toast';
 import { Bust } from '../../components/Bust';
 import { useExercisePicker } from '../../components/ExercisePicker';
 import { EntryItem } from '../../components/EntryItem';
+import { ExerciseSwap } from '../../components/ExerciseSwap';
 import { SchemeForm } from '../../components/SchemeForm';
 import { DuplicateDay, MultiAdd } from '../../components/QuickAdd';
 import { DotsLegend, WeekDays } from '../../components/WeekDays';
@@ -360,6 +361,8 @@ function AthletePlan() {
   const [monday, setMonday] = useState(thisMonday);
   const [day, setDay] = useState(weekdayIndex());
   const [editing, setEditing] = useState<string | null>(null);
+  // "Esercizio" nella Modifica: '' = resta quello di adesso, altrimenti la voce del catalogo che lo sostituisce
+  const [swap, setSwap] = useState('');
   // pannello aperto sotto il giorno: aggiunta singola, multipla (ticket 26) o duplica giorno
   const [panel, setPanel] = useState<'single' | 'multi' | 'dup' | null>(null);
   const adding = panel === 'single';
@@ -473,7 +476,14 @@ function AthletePlan() {
                 <div className="pmeta">
                   Previsto: {fmtScheme(sc)}{' '}
                   {mine && editing !== p.id && (
-                    <button className="link small" onClick={() => setEditing(p.id)} aria-label={`Modifica ${ex.name}`}>
+                    <button
+                      className="link small"
+                      onClick={() => {
+                        setEditing(p.id);
+                        setSwap('');
+                      }}
+                      aria-label={`Modifica ${ex.name}`}
+                    >
                       Modifica
                     </button>
                   )}
@@ -527,19 +537,27 @@ function AthletePlan() {
                 </div>
               )}
               {editing === p.id && (
-                <SchemeForm
-                  initial={sc}
-                  measure={ex.measure}
-                  note={p.note}
-                  hint={`Solo per ${title}.`}
-                  saveLabel="Salva"
-                  onSave={(scheme, note) => {
-                    setScheme.mutate({ id: p.id, scheme });
-                    if (note !== p.note) setNote.mutate({ id: p.id, note });
-                    setEditing(null);
-                  }}
-                  onCancel={() => setEditing(null)}
-                />
+                <div className="span-all">
+                  <ExerciseSwap catalog={catalog} currentName={ex.name} inDay={(cid) => inDay.some((e) => e.catalogId === cid)} value={swap} onChange={setSwap} />
+                  <SchemeForm
+                    key={swap}
+                    initial={sc}
+                    measure={swap ? (catalog.find((c) => c.id === swap)?.measure ?? ex.measure) : ex.measure}
+                    note={p.note}
+                    hint={`Solo per ${title}.`}
+                    saveLabel="Salva"
+                    onSave={(scheme, note) => {
+                      // cambio di esercizio: via la riga, e la nuova con la funzione del trainer (va in fondo al giorno)
+                      if (swap) removeItem.mutate(p.id, { onSuccess: () => addItem.mutate({ date: p.date, ref: { catalogId: swap, customName: null }, scheme, note }) });
+                      else {
+                        setScheme.mutate({ id: p.id, scheme });
+                        if (note !== p.note) setNote.mutate({ id: p.id, note });
+                      }
+                      setEditing(null);
+                    }}
+                    onCancel={() => setEditing(null)}
+                  />
+                </div>
               )}
             </div>
           );

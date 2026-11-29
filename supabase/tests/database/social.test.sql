@@ -2,7 +2,7 @@
 -- novità (record, allenamento condiviso, sorpasso), blocco, segnalazione, link d'invito, limiti, account eliminato.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(142);
+select plan(148);
 
 -- Anna (pubblica), Bruno (privato), Carla (privata: è lei che guarda), Dario (pubblico), Elena (senza nome),
 -- Furio (pubblico), più 31 profili pubblici "Folla" per il limite delle richieste.
@@ -171,6 +171,10 @@ select is(pg_temp.kinds(public.feed(2)), 'Bruno overtake, Anna overtake', 'chi s
 select is((public.feed(2) -> 'events' -> 1 -> 'payload' ->> 'metric') || ' / ' || (public.feed(2) -> 'events' -> 0 -> 'payload' ->> 'metric'),
   'generale / skill-tirata', 'con la classifica in cui è successo');
 select is((public.feed() ->> 'unread')::int, 2, 'due non lette');
+-- Aprendo una novità sola dalla Home si segna letta solo quella (0022).
+select lives_ok($$ select public.feed_mark_event_read((public.feed(2) -> 'events' -> 1 ->> 'id')::uuid) $$, 'apro il sorpasso di Anna');
+select is((public.feed() ->> 'unread')::int, 1, 'ne resta una non letta');
+select is((public.feed(2) -> 'events' -> 1 ->> 'unread') || ' / ' || (public.feed(2) -> 'events' -> 0 ->> 'unread'), 'false / true', 'quella aperta non è più nuova, l''altra sì');
 -- Carla risale, Anna la supera di nuovo: resta una novità sola, tornata in cima.
 update public.level_scores set fs = 600, total = 1700;
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
@@ -179,6 +183,12 @@ select is((select count(*)::int from public.feed_events where kind = 'overtake')
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000c1');
 select is(pg_temp.kinds(public.feed(2)), 'Anna overtake, Bruno overtake', 'un secondo sorpasso nella stessa classifica aggiorna la novità');
 select is((select count(*)::int from public.feed_events where kind = 'overtake'), 2, 'senza raddoppiarla');
+select is((public.feed(1) -> 'events' -> 0 ->> 'unread')::boolean, true, 'e la rende di nuovo non letta, anche se la prima volta era stata aperta');
+select set_config('test.evento', public.feed(1) -> 'events' -> 0 ->> 'id', true);
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000d1');
+select lives_ok($$ select public.feed_mark_event_read(current_setting('test.evento')::uuid) $$, 'una novità che non vedo: nessun errore');
+reset role;
+select is((select count(*)::int from public.feed_event_reads where user_id = '00000000-0000-0000-0000-0000000000d1'), 0, 'e nessuna riga scritta');
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000d1');
 select is(pg_temp.kinds(public.feed()), '', 'chi non segue nessuno non riceve niente');
 select is((select count(*)::int from public.feed_events) + (select count(*)::int from public.shared_workouts), 0, 'nemmeno dalle tabelle');

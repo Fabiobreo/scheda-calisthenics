@@ -21,8 +21,12 @@ import {
   type ValidationError,
 } from '../../lib/levels';
 
-/** Assi del pentagono in senso orario dall'alto, come nel mockup "Livello": HB, SS, FT, FS, ST. */
-export const AXES: readonly CategoryId[] = ['handbalance', 'skill-spinta', 'fondamentali-tirata', 'fondamentali-spinta', 'skill-tirata'];
+/**
+ * Assi del pentagono in senso orario dall'alto: HB, SS, FS, FT, ST. Handbalance in alto, la spinta tutta a destra e la
+ * tirata tutta a sinistra, così uno squilibrio tra spinta e tirata si vede come un pentagono storto da un lato
+ * (feedback del 29 novembre 2026: prima FT e FS erano scambiati).
+ */
+export const AXES: readonly CategoryId[] = ['handbalance', 'skill-spinta', 'fondamentali-spinta', 'fondamentali-tirata', 'skill-tirata'];
 
 /** Schede delle categorie dall'alto in basso, come nel mockup "Livello": HB, SS, FS, ST, FT (non è l'ordine degli assi). */
 export const CARDS: readonly CategoryId[] = ['handbalance', 'skill-spinta', 'fondamentali-spinta', 'skill-tirata', 'fondamentali-tirata'];

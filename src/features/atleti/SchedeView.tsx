@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useSession } from '../../app/session';
 import { useToast } from '../../app/toast';
 import { refName, useExercisePicker } from '../../components/ExercisePicker';
+import { ExerciseSwap } from '../../components/ExerciseSwap';
 import { SchemeForm } from '../../components/SchemeForm';
 import { DuplicateDay, MultiAdd } from '../../components/QuickAdd';
 import { CardHead, Cols, ConfirmButton, EmptyPeople, EmptyState, EmptyWeeks, Field, PageTitle, Select, Skeleton, TypeChip, useWide } from '../../components/ui';
@@ -115,6 +116,7 @@ function Editor({ id, name, weeks }: { id: string; name: string; weeks: number }
   const editItem = useUpdateProgramItem();
   const removeItems = useRemoveProgramItems();
   const replaceItems = useReplaceProgramItems('Settimana copiata nelle successive');
+  const swapItem = useReplaceProgramItems('Esercizio cambiato');
   const toast = useToast();
   const navigate = useNavigate();
   const [title, setTitle] = useState(name);
@@ -122,6 +124,8 @@ function Editor({ id, name, weeks }: { id: string; name: string; weeks: number }
   const [week, setWeek] = useState(1);
   const [day, setDay] = useState(0);
   const [editing, setEditing] = useState<string | null>(null);
+  // "Esercizio" nella Modifica: '' = resta quello di adesso, altrimenti la voce del catalogo che lo sostituisce
+  const [swap, setSwap] = useState('');
   // pannello aperto sotto il giorno: aggiunta singola, multipla (ticket 26) o duplica giorno
   const [panel, setPanel] = useState<'single' | 'multi' | 'dup' | null>(null);
   const adding = panel === 'single';
@@ -285,7 +289,13 @@ function Editor({ id, name, weeks }: { id: string; name: string; weeks: number }
               <div className="pmeta">
                 {fmtScheme(i.scheme)}{' '}
                 {editing !== i.id && (
-                  <button className="link small" onClick={() => setEditing(i.id)}>
+                  <button
+                    className="link small"
+                    onClick={() => {
+                      setEditing(i.id);
+                      setSwap('');
+                    }}
+                  >
                     Modifica
                   </button>
                 )}
@@ -312,19 +322,29 @@ function Editor({ id, name, weeks }: { id: string; name: string; weeks: number }
               </button>
             </div>
             {editing === i.id && (
-              <SchemeForm
-                initial={i.scheme}
-                measure={catalogMeasure(i) ?? (i.scheme.seconds > 0 ? 'time' : 'reps')}
-                measureEditable={!i.catalogId}
-                note={i.note}
-                hint="Solo in questa scheda."
-                saveLabel="Salva"
-                onSave={(scheme, note) => {
-                  editItem.mutate({ id: i.id, patch: { scheme, note } });
-                  setEditing(null);
-                }}
-                onCancel={() => setEditing(null)}
-              />
+              <div className="span-all">
+                <ExerciseSwap catalog={catalog} currentName={refName(catalog, i)} inDay={(cid) => dayItems.some((x) => x.catalogId === cid)} value={swap} onChange={setSwap} />
+                <SchemeForm
+                  key={swap}
+                  initial={i.scheme}
+                  measure={catalogMeasure(swap ? { catalogId: swap } : i) ?? (i.scheme.seconds > 0 ? 'time' : 'reps')}
+                  measureEditable={!swap && !i.catalogId}
+                  note={i.note}
+                  hint="Solo in questa scheda."
+                  saveLabel="Salva"
+                  onSave={(scheme, note) => {
+                    // stessa posizione nel giorno, con lo schema e la nota scritti qui
+                    if (swap)
+                      swapItem.mutate({
+                        remove: [i.id],
+                        add: [{ programId: i.programId, week: i.week, weekday: i.weekday, catalogId: swap, customName: null, sortOrder: i.sortOrder, scheme, note }],
+                      });
+                    else editItem.mutate({ id: i.id, patch: { scheme, note } });
+                    setEditing(null);
+                  }}
+                  onCancel={() => setEditing(null)}
+                />
+              </div>
             )}
           </div>
         ))}

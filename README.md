@@ -80,7 +80,7 @@ Dal telefono: apri il sito → menu del browser → **Aggiungi a schermata Home*
 | `npm test` | test unitari |
 | `npx supabase test db` | test del database (serve `supabase start`) |
 | `npm run build` | type-check + build di produzione con service worker |
-| `npm run generate-pwa-assets` | rigenera le icone da `public/icon.svg` |
+| `npm run generate-pwa-assets` | rigenera le icone da `src/assets/icona-kalos.png` |
 
 ## Struttura
 

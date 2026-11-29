@@ -36,9 +36,9 @@ const FROG_5 = at60('planche', 'frog-stand', 5);
 const axis = (records: LevelRecord[], code: string) => pentagonScale(levelSummary(records)).axes.find((a) => a.code === code)!;
 
 describe('ordine e sigle delle categorie', () => {
-  it('ci sono tutte e 5 le categorie, una volta sola, nell\'ordine HB, SS, FT, FS, ST', () => {
+  it('ci sono tutte e 5 le categorie, una volta sola, nell\'ordine HB, SS, FS, FT, ST (spinta a destra, tirata a sinistra)', () => {
     expect([...AXES].sort()).toEqual(CATEGORIES.map((c) => c.id).sort());
-    expect(AXES.map((id) => SIGLA[id])).toEqual(['HB', 'SS', 'FT', 'FS', 'ST']);
+    expect(AXES.map((id) => SIGLA[id])).toEqual(['HB', 'SS', 'FS', 'FT', 'ST']);
   });
 
   it('le schede seguono il mockup: HB, SS, FS, ST, FT', () => {
@@ -51,7 +51,7 @@ describe('scala del pentagono (30, decisione 5)', () => {
   it('senza record: contorno Base, tutto a zero, nessun anello interno', () => {
     const s = pentagonScale(levelSummary([]));
     expect(s.band).toBe('base');
-    expect(s.axes.map((a) => a.code)).toEqual(['HB', 'SS', 'FT', 'FS', 'ST']);
+    expect(s.axes.map((a) => a.code)).toEqual(['HB', 'SS', 'FS', 'FT', 'ST']);
     expect(s.axes.every((a) => a.at === 0 && a.percent === 0 && a.rings.length === 0)).toBe(true);
     // le skill non hanno Base: a 0 punti sono Intermedio 0%, ma non alzano il contorno
     expect(s.axes.map((a) => a.level)).toEqual(['Base', 'Intermedio', 'Base', 'Base', 'Intermedio']);
@@ -73,7 +73,7 @@ describe('scala del pentagono (30, decisione 5)', () => {
     const s = pentagonScale(levelSummary(records));
     expect(s.band).toBe('avanzato');
     expect(s.name).toBe('Avanzato');
-    // Avanzato finisce a 500, 400, 500, 500, 400 punti (HB, SS, FT, FS, ST)
+    // Avanzato finisce a 500, 400, 500, 500, 400 punti (HB, SS, FS, FT, ST)
     expect(axis(records, 'FT').at).toBeCloseTo(250 / 500);
     expect(axis(records, 'SS').at).toBeCloseTo(180 / 400);
     expect(axis(records, 'HB').at).toBe(0);

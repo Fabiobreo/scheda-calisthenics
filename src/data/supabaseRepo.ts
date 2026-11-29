@@ -491,6 +491,9 @@ export function createSupabaseRepo(sb: Db, userId: string): Repo {
     async markFeedRead() {
       must(await sb.rpc('feed_mark_read'));
     },
+    async markFeedEventRead(eventId) {
+      must(await sb.rpc('feed_mark_event_read', { p_event: eventId }));
+    },
     async shareWorkout(input, id) {
       must(await sb.from('shared_workouts').insert({ ...(id && { id }), user_id: userId, name: input.name, date: input.date, items: input.items }));
     },

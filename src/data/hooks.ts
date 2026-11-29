@@ -234,6 +234,29 @@ export const useAddCatalogToPlan = () =>
     [K.exercises, K.plan],
   );
 
+/**
+ * "Cambia esercizio" dalla Modifica della Scheda: la riga del giorno passa a un altro esercizio (uno dei propri, o una
+ * voce del catalogo che diventa esercizio al volo, come in "Aggiungi"), con lo schema nuovo e la stessa nota e
+ * posizione nel giorno. Serve a correggere un esercizio scelto per sbaglio senza toglierlo e rifarlo da capo.
+ */
+export const useReplacePlanExercise = () =>
+  useRepoMutation(
+    async (r, a: { item: PlanItem; to: { exerciseId: string } | { catalog: CatalogExercise; archived?: Exercise }; scheme: Scheme }) => {
+      let id: string;
+      if ('exerciseId' in a.to) id = a.to.exerciseId;
+      else if (a.to.archived) {
+        id = a.to.archived.id;
+        await r.setExerciseArchived(id, false);
+      } else id = (await r.createExercise({ catalogId: a.to.catalog.id, name: a.to.catalog.name, inRecords: false, measure: a.to.catalog.measure })).id;
+      await r.applyPlanChanges({
+        remove: [a.item.id],
+        add: [{ date: a.item.date, exerciseId: id, sortOrder: a.item.sortOrder, scheme: a.scheme, note: a.item.note }],
+      });
+    },
+    [K.exercises, K.plan],
+    'Esercizio cambiato',
+  );
+
 export const useCreateEntry = (okMsg = 'Salvato') => useQueuedMutation('createEntry', (a: EntryInput) => [a, newId()], [K.entries], okMsg);
 
 export const useUpdateEntry = (okMsg?: string) =>
@@ -456,6 +479,13 @@ export function useMarkFeedRead() {
   const repo = useRepo();
   const qc = useQueryClient();
   return useMutation({ mutationFn: () => repo.markFeedRead(), onSuccess: () => qc.invalidateQueries({ queryKey: K.social }) });
+}
+
+/** Segna letta una novità sola: quella che si è appena aperta dalla Home. */
+export function useMarkFeedEventRead() {
+  const repo = useRepo();
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (eventId: string) => repo.markFeedEventRead(eventId), onSuccess: () => qc.invalidateQueries({ queryKey: K.social }) });
 }
 
 /** Codice del link "seguimi". */

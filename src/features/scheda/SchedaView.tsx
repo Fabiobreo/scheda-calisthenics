@@ -13,9 +13,10 @@ import {
   useData,
   useTrainerLock,
   useRemovePlanItem,
+  useReplacePlanExercise,
   useSetPlanScheme,
 } from '../../data/hooks';
-import { CATEGORY_LABEL, DIFFICULTY_LABEL, type PlanChanges, type PlanItem } from '../../data/types';
+import { CATEGORY_LABEL, DIFFICULTY_LABEL, type CatalogExercise, type Exercise, type PlanChanges, type PlanItem } from '../../data/types';
 import { byCategory, defaultType } from '../../lib/catalog';
 import { addDays, inWeek, longDate, mondayOf, shortDate, todayStr, weekLabel, weekdayIndex } from '../../lib/dates';
 import { fmtScheme, fmtSets } from '../../lib/format';
@@ -80,6 +81,7 @@ function Programma() {
   const catalog = useCatalog().data ?? [];
   const removeItem = useRemovePlanItem();
   const setScheme = useSetPlanScheme();
+  const replace = useReplacePlanExercise();
   // qui e non nel pannello: il pannello si chiude subito e i callback di mutate non arriverebbero
   const apply = useApplyPlanChanges();
   const toast = useToast();
@@ -118,7 +120,7 @@ function Programma() {
   const addId = addOptions.some((o) => o.v === adding) ? adding : (addOptions[0]?.v ?? '');
   const addCatalogItem = addId.startsWith('cat:') ? catalog.find((c) => `cat:${c.id}` === addId) : undefined;
   // una voce del catalogo archiviata dall'utente si ripristina: lo storico resta suo
-  const archivedTwin = addCatalogItem && exercises.find((e) => e.archivedAt && e.catalogId === addCatalogItem.id);
+  const archivedTwin = addCatalogItem && archivedOf(exercises, addCatalogItem);
   const addMeasure = addCatalogItem?.measure ?? byId.get(addId)?.measure ?? 'reps';
   const future = date > today;
   const title = longDate(date);
@@ -212,7 +214,7 @@ function Programma() {
                 </div>
                 <div className="pmeta">
                   {!fromTrainer && editing !== p.id && (
-                    <button className="btn small ghost sch-edit" onClick={() => setEditing(p.id)} aria-label={`Modifica serie, ripetizioni, peso e recupero di ${ex.name} per ${dayName}`}>
+                    <button className="btn small ghost sch-edit" onClick={() => setEditing(p.id)} aria-label={`Modifica esercizio, serie, ripetizioni, peso e recupero di ${ex.name} per ${dayName}`}>
                       Modifica
                     </button>
                   )}
@@ -250,14 +252,19 @@ function Programma() {
                 )}
               </div>
               {editing === p.id && (
-                <SchemeForm
-                  noType
-                  initial={sc}
-                  measure={ex.measure}
+                <EditItem
+                  item={p}
+                  current={ex}
+                  options={addOptions}
+                  catalog={catalog}
+                  exercises={exercises}
                   hint={`Vale solo per ${title}.`}
-                  saveLabel="Salva"
-                  onSave={(scheme) => {
-                    setScheme.mutate({ id: p.id, scheme });
+                  onSave={(to, scheme) => {
+                    if (to === p.exerciseId) setScheme.mutate({ id: p.id, scheme });
+                    else if (to.startsWith('cat:')) {
+                      const item = catalog.find((c) => `cat:${c.id}` === to)!;
+                      replace.mutate({ item: p, to: { catalog: item, archived: archivedOf(exercises, item) }, scheme });
+                    } else replace.mutate({ item: p, to: { exerciseId: to }, scheme });
                     setEditing(null);
                   }}
                   onCancel={() => setEditing(null)}
@@ -325,6 +332,58 @@ function Programma() {
         />
       )}
     </section>
+  );
+}
+
+/** L'esercizio archiviato nato da questa voce del catalogo, se c'è: si ripristina invece di crearne un doppione. */
+const archivedOf = (exercises: Exercise[], item: CatalogExercise) => exercises.find((e) => e.archivedAt && e.catalogId === item.id);
+
+/**
+ * Modifica di una riga del giorno: in cima "Esercizio", per correggere quello scelto per sbaglio (stesse voci di
+ * "Aggiungi", cioè i propri esercizi e il catalogo, senza quelli già nel giorno), sotto serie, ripetizioni o secondi,
+ * peso e recupero. Cambiando esercizio lo schema resta quello scritto; cambia solo se si misura a ripetizioni o a tempo.
+ * `onSave` riceve l'esercizio scelto (id, o `cat:` + voce del catalogo) e lo schema.
+ */
+function EditItem({
+  item,
+  current,
+  options,
+  catalog,
+  exercises,
+  hint,
+  onSave,
+  onCancel,
+}: {
+  item: PlanItem;
+  current: Exercise;
+  options: { v: string; l: string; group: string; keywords?: string[] }[];
+  catalog: CatalogExercise[];
+  exercises: Exercise[];
+  hint: string;
+  onSave: (to: string, scheme: PlanItem['scheme']) => void;
+  onCancel: () => void;
+}) {
+  const [to, setTo] = useState(item.exerciseId);
+  const all = [{ v: item.exerciseId, l: current.name, group: 'Adesso' }, ...options];
+  const measure = to.startsWith('cat:') ? (catalog.find((c) => `cat:${c.id}` === to)?.measure ?? 'reps') : (exercises.find((e) => e.id === to)?.measure ?? current.measure);
+  const changed = to !== item.exerciseId;
+  return (
+    <div className="span-all sch-edit-form">
+      <div className="fld mt-8">
+        <span>Esercizio</span>
+        <SearchSelect label="Esercizio" hideLabel placeholder="Cerca esercizio…" value={to} options={all} onChange={setTo} />
+      </div>
+      <SchemeForm
+        noType
+        key={measure}
+        initial={item.scheme}
+        measure={measure}
+        hint={changed ? `${current.name} diventa ${all.find((o) => o.v === to)?.l}${item.note ? ', con la stessa nota' : ''}. ${hint}` : hint}
+        saveLabel="Salva"
+        onSave={(scheme) => onSave(to, scheme)}
+        onCancel={onCancel}
+      />
+    </div>
   );
 }
 

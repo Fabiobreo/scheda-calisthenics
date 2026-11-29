@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { IconSearch } from '../../components/icons';
 import { PlaceForm } from '../../components/PlaceFields';
 import { EmptyPeople, EmptyState, PageTitle, Skeleton } from '../../components/ui';
-import { useFeed, usePeople, useProfile } from '../../data/hooks';
+import { useFeed, useMarkFeedEventRead, usePeople, useProfile } from '../../data/hooks';
 import type { FeedEvent, RankingMetric, RankingScope } from '../../data/types';
 import { whenIdle } from '../../lib/idle';
 import { RankingBoard, RankingSheet } from '../classifiche/ClassificheView';
@@ -42,12 +42,17 @@ export function HomeView() {
   const navigate = useNavigate();
   const [metric, setMetric] = useState<RankingMetric>('generale');
   const [sheet, setSheet] = useState<HomeSheet | null>(null);
+  const markRead = useMarkFeedEventRead();
   useEffect(() => whenIdle(() => void loadSheets()), []);
 
   const requests = people.data?.requests ?? [];
 
-  /** Il bottone di una novità: apre il record, l'allenamento o la classifica del sorpasso. */
+  /**
+   * Il bottone di una novità: apre il record, l'allenamento o la classifica del sorpasso, e la segna letta. Da "Vedi
+   * tutte" sono già tutte lette.
+   */
   const openEvent = (event: FeedEvent, fromNews = false) => {
+    if (event.unread && !fromNews) markRead.mutate(event.id);
     const m = overtakeMetric(event);
     if (event.kind === 'record') setSheet({ kind: 'record', event, fromNews });
     else if (event.kind === 'workout') setSheet({ kind: 'workout', event, fromNews });
