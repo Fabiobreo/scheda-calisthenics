@@ -118,9 +118,9 @@ function personScores(w: DemoWorld, u: DemoUser): PersonScores | null {
 }
 
 /**
- * Una classifica come `ranking()` della migration 0025, semplificata: partecipa chi ha almeno un punto (o un record
+ * Una classifica come `ranking()` della migration 0026, semplificata: partecipa chi ha almeno un punto (o un record
  * di Endurance) nell'ambito; a pari punti stessa posizione (Endurance: mai pari); righe = chi ha un nome e non è
- * bloccato, più me; si mostrano le prime 3 (tra amici le prime 100) e le 2 sopra e sotto di me.
+ * bloccato, più me; si mostrano le prime 100 e le 2 sopra e sotto di me.
  */
 function ranking(w: DemoWorld, me: string, scope: RankingScope, metric: RankingMetric, withRows: boolean): Ranking {
   const meU = userOf(w, me);
@@ -150,9 +150,8 @@ function ranking(w: DemoWorld, me: string, scope: RankingScope, metric: RankingM
   const friends = friendsOf(w, me);
   const visible = rows.filter((x) => x.u.id === me || friends.has(x.u.id) || (x.u.displayName !== null && !blockedWith(w, me, x.u.id)));
   const myIndex = visible.findIndex((x) => x.u.id === me);
-  const top = scope === 'amici' ? 100 : 3;
   const shown: RankingRow[] = visible
-    .filter((_, i) => i < top || (myIndex >= 0 && Math.abs(i - myIndex) <= 2))
+    .filter((_, i) => i < 100 || (myIndex >= 0 && Math.abs(i - myIndex) <= 2))
     .map((x) => ({ position: 1 + rows.filter((y) => y.k < x.k).length, userId: x.u.id, name: x.u.displayName, score: x.score, me: x.u.id === me }));
   return { ...place, rows: shown };
 }

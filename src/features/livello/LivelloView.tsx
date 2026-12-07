@@ -12,6 +12,7 @@ import { whenIdle } from '../../lib/idle';
 import { ENDURANCE, EXERCISES, enduranceBest, type ChainId, type ChainScore, type EnduranceId, type ExerciseScore, type LevelSummary, type SectionId } from '../../lib/levels';
 import { LevelsSheet } from './LevelsSheet';
 import {
+  barOrder,
   chainName,
   chainPercent,
   chainPointsText,
@@ -60,6 +61,8 @@ export function LivelloView() {
   const down = useSyncExternalStore(netDown.subscribe, netDown.get);
   const qc = useQueryClient();
   const [section, setSection] = useState<SectionId>('skill');
+  // sul telefono la pagina è alta quanto lo schermo sotto la testata e non scorre: dove comincia lo dice lei al CSS
+  const fitScreen = (el: HTMLDivElement | null) => el?.style.setProperty('--lv-top', `${Math.round(el.getBoundingClientRect().top + window.scrollY)}px`);
   const [open, setOpen] = useState<string | null>(null);
   const [sheet, setSheet] = useState<{ chainId: ChainId; entry?: string } | null>(null);
   const [party, setParty] = useState<string[]>([]);
@@ -150,7 +153,7 @@ export function LivelloView() {
   return (
     <>
       <PageTitle title="Livello" />
-      <div className={nested ? 'lv nested' : 'lv'}>
+      <div className={nested ? 'lv nested' : 'lv'} ref={fitScreen}>
         {/* grado e percentuale sono nella testata; nella vista del trainer la testata è la sua: qui c'è il grado dell'atleta */}
         <section className="lv-hero" aria-label={focus.aria}>
           <Bust band={focus.band} />
@@ -183,7 +186,7 @@ export function LivelloView() {
 
           <section className="lv-cats" aria-label={`Esercizi di ${sectionName(section)}`} onKeyDown={onKeys}>
             {pointsSec
-              ? pointsSec.exercises.map((ex) => (
+              ? barOrder(pointsSec.exercises).map((ex) => (
                   <Exercise key={ex.exerciseId} ex={ex} open={open === ex.exerciseId} onToggle={() => toggle(ex.exerciseId)} onPick={(chainId) => setSheet({ chainId })} records={records} readOnly={readOnly} />
                 ))
               : ENDURANCE.map((e) => (

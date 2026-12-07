@@ -218,7 +218,7 @@ export function rankingNotes(scope: RankingScope, metric: RankingMetric, r: Pick
 export type ListItem = { kind: 'row'; row: RankingRow } | { kind: 'gap'; key: string };
 
 /**
- * Le righe da disegnare: tra due righe non consecutive (le prime 3 e i vicini, o in mezzo un profilo senza nome o bloccato) va un
+ * Le righe da disegnare: tra due righe non consecutive (in mezzo un profilo senza nome o bloccato; oltre le prime 100, i vicini) va un
  * segno di salto. A pari punti la posizione è la stessa: non è un salto.
  */
 export function withGaps(rows: readonly RankingRow[]): ListItem[] {

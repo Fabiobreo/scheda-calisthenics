@@ -81,7 +81,7 @@ select is(public.endurance_places('00000000-0000-0000-0000-0000000000d1') ->> 't
   'Dario senza peso vale 60 kg');
 select is(public.endurance_places('00000000-0000-0000-0000-0000000000f1') -> 'trazioni' ->> 'percent', '1', 'l''ultimo all''1%, mai a 0');
 select is(public.endurance_places('00000000-0000-0000-0000-0000000000e1'), null::jsonb, 'di chi non ha un nome niente');
-select is(pg_temp.names(public.ranking('mondo', 'endurance-trazioni')), 'Bruno 2 50%, Carla 3 50%, Dario 4 50%, Anna 5 50%',
+select is(pg_temp.names(public.ranking('mondo', 'endurance-trazioni')), 'Bruno 2 50%, Carla 3 50%, Dario 4 50%, Anna 5 50%, Furio 6 1%',
   'classifica: posizioni tutte diverse, la percentuale come punteggio; la riga di Elena (senza nome) non esce');
 select is((public.ranking('mondo', 'endurance-trazioni') ->> 'participants')::int, 6, 'ma conta');
 select is(pg_temp.names(public.ranking('provincia', 'endurance-trazioni')), 'Carla 1 50%',

@@ -131,6 +131,18 @@ const SHORT: Record<ExerciseId, string> = {
   squat: 'Squat',
 };
 
+/**
+ * Gli esercizi di una sezione nell'ordine delle barre: come nel motore, ma con la spinta statica prima della dinamica,
+ * come per la tirata (feedback di Michael, 7 dicembre 2026). Il grafico tiene l'ordine del motore, che lo fa simmetrico.
+ */
+export function barOrder<T extends { exerciseId: ExerciseId }>(exercises: readonly T[]): T[] {
+  const out = [...exercises];
+  const d = out.findIndex((e) => e.exerciseId === 'spinta-dinamica');
+  const s = out.findIndex((e) => e.exerciseId === 'spinta-statica');
+  if (d >= 0 && s > d) [out[d], out[s]] = [out[s], out[d]];
+  return out;
+}
+
 /** Nome breve di un esercizio (vertici del grafico). */
 export const exerciseShort = (id: ExerciseId) => SHORT[id] ?? exerciseName(id);
 

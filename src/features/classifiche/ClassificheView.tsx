@@ -27,7 +27,7 @@ import {
 /**
  * Classifiche (ticket 38, metriche v3 dal ticket 42): la scelta della metrica in due passi (la sezione, poi "tutta la
  * sezione" o un esercizio) e i 5 riquadri Amici, Provincia, Regione, Nazione, Mondo con posizione e partecipanti;
- * toccando un riquadro si apre la classifica con le prime 3 righe e i vicini. La classifica tra amici si apre dal
+ * toccando un riquadro si apre la classifica per intero. La classifica tra amici si apre dal
  * riquadro Amici: non è più aperta sotto i riquadri (feedback di Michael, 7 dicembre 2026). Dal ticket 39 non è più
  * una pagina a sé: `RankingBoard` e `RankingSheet` stanno nella Home.
  */
@@ -180,7 +180,7 @@ function RankingRows({ rows, metric, onPerson }: { rows: readonly RankingRow[]; 
   );
 }
 
-/** Una classifica: dove sono e le righe (tra amici tutte; negli altri ambiti le prime 3 visibili e i vicini). */
+/** Una classifica: dove sono e le righe (tutte quelle visibili, in ogni ambito). */
 export function RankingSheet({ scope, metric, profile, onClose, onPerson }: { scope: RankingScope; metric: RankingMetric; profile: Profile | undefined; onClose: () => void; onPerson: (row: RankingRow) => void }) {
   const ranking = useRanking(scope, metric);
   const title = useRef<HTMLHeadingElement>(null);

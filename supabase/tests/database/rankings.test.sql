@@ -127,8 +127,8 @@ select is(pg_temp.pos(public.ranking('nazione', 'generale')), '6/6', 'nazione: s
 select is(pg_temp.pos(public.ranking('regione', 'generale')), '5/5', 'regione: quinto su 5');
 select is(pg_temp.pos(public.ranking('provincia', 'generale')), '4/4', 'provincia: quarto su 4');
 select is(pg_temp.pos(public.ranking('amici', 'generale')), '2/2', 'amici: chi seguo (accettato) più me');
-select is(pg_temp.names(public.ranking('mondo', 'generale')), 'Elena 1, Anna 2, Katia 3, Carla 5, Dario 6, Furio 7, Hugo 8',
-  'mondo: prime 3 e vicini; Katia si vede anche con la richiesta in attesa, Bruno (che seguo) è fuori dai vicini');
+select is(pg_temp.names(public.ranking('mondo', 'generale')), 'Elena 1, Anna 2, Katia 3, Bruno 4, Carla 5, Dario 6, Furio 7, Hugo 8',
+  'mondo: tutte le righe (0026), anche di chi non seguo o con la richiesta in attesa');
 select is(pg_temp.names(public.ranking('provincia', 'generale')), 'Anna 1, Katia 2, Bruno 3, Furio 4', 'provincia: tutte le righe');
 select is(pg_temp.names(public.ranking('amici', 'generale')), 'Bruno 1, Furio 2', 'amici: le due righe');
 select is((public.ranking('mondo', 'generale') ->> 'score')::int, 210, 'i miei punti nella metrica');
@@ -166,7 +166,7 @@ select throws_ok($$ select pg_temp.punti('00000000-0000-0000-0000-000000000093',
   '42501', null, 'non scrivo i punti di un altro');
 update public.level_scores set generale = 1200, skill = 600, zavorre = 600, verticale = 600, tirata_statica = 600, tirata_dinamica = 600, spinta_statica = 600, spinta_dinamica = 600, trazioni = 600, muscle_up = 600, oap = 600, dip = 600, hspu = 600, military = 600, panca_piana = 600, stacco = 600, squat = 600;
 select is(pg_temp.pos(public.ranking('mondo', 'generale')), '1/8', 'un aggiornamento senza filtro tocca solo la mia riga');
-select is(pg_temp.names(public.ranking('mondo', 'generale')), 'Furio 1, Elena 2, Anna 3', 'e le righe sono le prime 3 e i vicini');
+select is(pg_temp.names(public.ranking('mondo', 'generale')), 'Furio 1, Elena 2, Anna 3, Katia 4, Bruno 5, Carla 6, Dario 7, Hugo 8', 'e le righe ci sono tutte');
 
 -- Vincoli dei punti.
 select throws_ok($$ update public.level_scores set generale = 1199 $$, '23514', null, 'il generale è Skill + Zavorre');
@@ -209,16 +209,16 @@ select is((select is_private from public.level_scores), false, 'nemmeno nella co
 -- Anna non segue nessuno: vede comunque le righe di tutti (anche di Bruno e Katia, che prima erano privati).
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
 select is(pg_temp.pos(public.ranking('mondo', 'generale')), '2/8', 'Anna seconda nel mondo');
-select is(pg_temp.names(public.ranking('mondo', 'generale')), 'Elena 1, Anna 2, Katia 3, Bruno 4',
-  'Anna vede Katia e Bruno senza seguirli');
-select is(pg_temp.names(public.ranking('provincia', 'generale')), 'Anna 1, Katia 2, Bruno 3', 'provincia: le prime 3, senza righe nascoste');
+select is(pg_temp.names(public.ranking('mondo', 'generale')), 'Elena 1, Anna 2, Katia 3, Bruno 4, Carla 5, Dario 6, Furio 7, Hugo 8',
+  'Anna vede tutti senza seguirli');
+select is(pg_temp.names(public.ranking('provincia', 'generale')), 'Anna 1, Katia 2, Bruno 3, Furio 4', 'provincia: tutte le righe');
 select is(pg_temp.pos(public.ranking('amici', 'generale')), '1/1', 'senza seguire nessuno, tra gli amici ci sono solo io');
 select is((select count(*)::int from public.level_records), 0, 'Anna non legge record e peso di Bruno');
 
 -- Bruno: vede la propria riga e la propria posizione.
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000b1');
-select is(pg_temp.names(public.ranking('mondo', 'generale')), 'Elena 1, Anna 2, Katia 3, Bruno 4, Carla 5, Dario 6',
-  'Bruno vede la sua riga e i vicini');
+select is(pg_temp.names(public.ranking('mondo', 'generale')), 'Elena 1, Anna 2, Katia 3, Bruno 4, Carla 5, Dario 6, Furio 7, Hugo 8',
+  'Bruno vede la sua riga e tutte le altre');
 select is(pg_temp.pos(public.ranking('amici', 'generale')), '1/1', 'essere seguito non rende amico: conta chi seguo io');
 
 -- Elena (Francia), Hugo (senza luogo), Gina (0 punti), Ivo (nessuna riga).
@@ -230,12 +230,12 @@ select is((public.ranking('nazione', 'generale') ->> 'available')::boolean, fals
 select is(pg_temp.pos(public.ranking('mondo', 'generale')), '8/8', 'ma nel mondo c''è');
 select pg_temp.as_user('00000000-0000-0000-0000-000000000091');
 select is(pg_temp.pos(public.ranking('mondo', 'generale')), '-/8', 'con 0 punti non ho una posizione');
-select is(pg_temp.names(public.ranking('mondo', 'generale')), 'Elena 1, Anna 2, Katia 3', 'e vedo le prime 3');
+select is(pg_temp.names(public.ranking('mondo', 'generale')), 'Elena 1, Anna 2, Katia 3, Bruno 4, Carla 5, Dario 6, Furio 7, Hugo 8', 'e vedo tutte le righe');
 select pg_temp.as_user('00000000-0000-0000-0000-000000000093');
 select is(pg_temp.pos(public.ranking('provincia', 'generale')), '-/4', 'senza riga di punti: nessuna posizione, partecipanti contati');
 select lives_ok($$ update public.profiles set is_private = true $$, 'anche senza nome scrivere la visibilità non dà errore (app vecchia)');
 
--- Tra amici la classifica esce per intero (0020), non solo le prime 3 righe e i vicini: Anna ne segue 7.
+-- Tra amici la classifica esce per intero (0020): Anna ne segue 7.
 reset role;
 insert into public.follows (follower, followee, status)
 select '00000000-0000-0000-0000-0000000000a1', u.id, 'accepted'
@@ -244,8 +244,8 @@ join auth.users u on u.id::text = '00000000-0000-0000-0000-0000000000' || t.s;
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
 select is(pg_temp.names(public.ranking('amici', 'generale')), 'Elena 1, Anna 2, Katia 3, Bruno 4, Carla 5, Dario 6, Furio 7, Hugo 8',
   'amici: tutte le righe, anche lontano da me');
-select is(pg_temp.names(public.ranking('nazione', 'generale')), 'Anna 1, Katia 2, Bruno 3',
-  'gli altri ambiti restano alle prime 3 e ai vicini');
+select is(pg_temp.names(public.ranking('nazione', 'generale')), 'Anna 1, Katia 2, Bruno 3, Carla 4, Dario 5, Furio 6',
+  'e dalla 0026 anche gli altri ambiti');
 
 -- Un profilo senza nome con punti (Olga): conta nelle posizioni, ma la sua riga non esce; scelto il nome, compare.
 reset role;
@@ -254,11 +254,11 @@ insert into auth.users (id, email, raw_user_meta_data) values
 select pg_temp.punti('00000000-0000-0000-0000-000000000098', 600, 600);
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
 select is(pg_temp.pos(public.ranking('mondo', 'generale')), '3/9', 'Olga, senza nome, conta: Anna scende terza su 9');
-select is(pg_temp.names(public.ranking('mondo', 'generale')), 'Elena 2, Anna 3, Katia 4, Bruno 5', 'ma la riga di Olga non si vede');
+select is(pg_temp.names(public.ranking('mondo', 'generale')), 'Elena 2, Anna 3, Katia 4, Bruno 5, Carla 6, Dario 7, Furio 8, Hugo 9', 'ma la riga di Olga non si vede');
 reset role;
 update public.profiles set display_name = 'Olga' where id = '00000000-0000-0000-0000-000000000098';
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
-select is(pg_temp.names(public.ranking('mondo', 'generale')), 'Olga 1, Elena 2, Anna 3, Katia 4, Bruno 5',
+select is(pg_temp.names(public.ranking('mondo', 'generale')), 'Olga 1, Elena 2, Anna 3, Katia 4, Bruno 5, Carla 6, Dario 7, Furio 8, Hugo 9',
   'scelto il nome, Olga compare senza altri passi');
 
 -- Chi non ha fatto l'accesso non legge niente.

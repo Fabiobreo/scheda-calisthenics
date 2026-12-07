@@ -50,7 +50,7 @@ export interface RankingRow {
   me: boolean;
 }
 
-/** Una classifica: dove sono e le righe da mostrare. Tra amici tutte (fino a 100); negli altri ambiti le prime 3 visibili e i vicini. */
+/** Una classifica: dove sono e le righe da mostrare. In ogni ambito tutte le righe visibili (fino a 100; oltre, le prime 100 e i vicini). */
 export interface Ranking extends RankingPlace {
   rows: RankingRow[];
 }

@@ -32,7 +32,7 @@ type HomeSheet =
 
 /**
  * Home (ticket 39): "Cerca persone", la Classifica (la metrica in due passi, sezione ed esercizio, dal ticket 42; i
- * 5 riquadri del 38: toccandone uno si apre la classifica con i vicini) e le Novità delle persone che segui. In cima, solo quando servono: i primi
+ * 5 riquadri del 38: toccandone uno si apre la classifica per intero) e le Novità delle persone che segui. In cima, solo quando servono: i primi
  * passi (28), il luogo per chi non l'ha ancora indicato (38) e le richieste di seguirti. È la stessa per atleti e
  * trainer.
  */

@@ -465,7 +465,7 @@ export function useRankingOverview(metric: RankingMetric) {
   return useQuery({ queryKey: [...useKey(K.ranking), 'overview', metric], queryFn: () => repo.rankingOverview(metric), staleTime: RANKING_STALE });
 }
 
-/** Una classifica con le righe (tra amici tutte; altrove prime 3 e vicini). `scope` null = nessuna aperta. */
+/** Una classifica con le righe (tutte, fino a 100; oltre, le prime 100 e i vicini). `scope` null = nessuna aperta. */
 export function useRanking(scope: RankingScope | null, metric: RankingMetric) {
   const repo = useRepo();
   return useQuery({

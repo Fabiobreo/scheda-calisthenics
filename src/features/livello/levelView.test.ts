@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { entryOptions, levelOf, levelSummary, type LevelRecord } from '../../lib/levels';
+import { entryOptions, levelOf, levelSummary, type ExerciseId, type LevelRecord } from '../../lib/levels';
 import {
   allChains,
+  barOrder,
   celebrations,
   chainPercent,
   chainPointsText,
@@ -35,6 +36,14 @@ const at60 = (chainId: string, entry: string, value: number): LevelRecord => ({ 
 const TRAZIONI_10 = at60('trazioni', 'ripetizioni', 10);
 const ZAVORRA_40 = at60('trazioni', 'zavorra', 40);
 const TUCK_10 = at60('planche', 'tuck', 10);
+
+describe('Le barre: ordine degli esercizi', () => {
+  it('spinta statica prima della dinamica; il resto come nel motore', () => {
+    const ids = (list: string[]) => barOrder(list.map((exerciseId) => ({ exerciseId }) as { exerciseId: ExerciseId })).map((e) => e.exerciseId);
+    expect(ids(['verticale', 'tirata-statica', 'tirata-dinamica', 'spinta-dinamica', 'spinta-statica'])).toEqual(['verticale', 'tirata-statica', 'tirata-dinamica', 'spinta-statica', 'spinta-dinamica']);
+    expect(ids(['trazioni', 'muscle-up', 'oap', 'dip', 'hspu'])).toEqual(['trazioni', 'muscle-up', 'oap', 'dip', 'hspu']);
+  });
+});
 
 describe('grafico di una sezione a punti', () => {
   it('senza record: contorno Base, un asse per esercizio, tutto a zero', () => {

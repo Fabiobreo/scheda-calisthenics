@@ -606,6 +606,9 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
 .lv-ch-lvl { grid-area: lvl; font-size: 12.5px; color: var(--gold-dim); }
 .lv-ch-pc { grid-area: pc; font-family: var(--f-display); font-weight: 700; font-size: 16px; color: var(--gold); font-variant-numeric: tabular-nums; }
 .lv-chain .zbar { grid-area: bar; margin: 5px 0 3px; }
+/* le barre dei record hanno un tono diverso da quella dell'esercizio, sennò aperta la tendina non si distinguono
+   (feedback di Michael, 7 dicembre 2026): partono dall'oro e vanno verso quello acceso */
+.lv-chain .zbar i { background: linear-gradient(90deg, var(--gold), var(--gold-hi)); }
 .lv-ch-best { grid-area: best; color: var(--muted); font-size: 12.5px; }
 .warn { color: var(--danger); }
 @media (hover: hover) { .lv-cat-h:hover .lv-cat-name, .lv-chain:hover .lv-ch-name { color: var(--gold); } }
@@ -1381,14 +1384,22 @@ input[type='search']::-webkit-search-cancel-button { filter: grayscale(1) bright
 
 /* ---- Livello, ticket 42 fase B */
 /* busto e grafico affiancati, come prima del ticket 42: il busto è quello del livello della sezione scelta, grado e
-   percentuale sono nella testata dell'app. L'altezza è quella che resta sullo schermo tolte testata, selettore, 5 barre
-   e barra in basso: è la stessa in tutte le sezioni, così il selettore non si sposta sotto il dito. */
-.lv { --lv-card: 66px; }
+   percentuale sono nella testata dell'app. Sul telefono la pagina è ferma (feedback di Michael, 7 dicembre 2026): alta
+   quanto lo schermo tra testata e barra in basso (`--lv-top` lo misura la pagina), non scorre mai. Busto e grafico
+   prendono lo spazio che avanza sopra selettore e barre; se le barre non ci stanno (tendina aperta, schermo basso)
+   scorrono loro, dentro il riquadro. */
+@media (max-width: 1023.98px) {
+  .lv:not(.nested) { height: calc(100dvh - var(--lv-top, 120px) - var(--tabbar) - env(safe-area-inset-bottom, 0px)); overflow: hidden; }
+  .lv:not(.nested) > .lv-hero { flex: 1 1 0; height: auto; min-height: 96px; max-height: 300px; }
+  .lv:not(.nested) > .lv-tabs { flex: none; position: static; }
+  .lv:not(.nested) > .lv-panel { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; margin: 0 -6px; padding: 0 6px 6px; }
+  .lv:not(.nested) > .lv-panel::-webkit-scrollbar { display: none; }
+  .lv:not(.nested) > .lv-panel > * { flex: none; }
+}
 /* in questa pagina niente spazio in fondo per il timer di recupero: farebbe scorrere la schermata fissa. Torna se il timer c'è. */
 body:has(.lv:not(.nested)):not(:has(.timer)) { padding-bottom: calc(var(--tabbar) + env(safe-area-inset-bottom, 0px)); }
 .lv-hero {
   position: relative; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); grid-template-rows: minmax(0, 1fr); align-items: stretch; gap: 4px; min-height: 0;
-  height: clamp(150px, calc(100dvh - 270px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 5 * (var(--lv-card) + var(--lv-gap))), 300px);
 }
 /* nella vista del trainer la pagina sta dentro un'altra: altezza fissa, e il grado dell'atleta scritto sotto */
 .lv.nested .lv-hero { height: clamp(200px, 34dvh, 300px); }

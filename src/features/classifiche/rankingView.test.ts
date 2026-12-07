@@ -221,7 +221,7 @@ describe('righe coi salti', () => {
     expect(kinds([row(1, 'a'), row(2, 'b'), row(3, 'c')])).toEqual([1, 2, 3]);
   });
 
-  it('un salto tra le prime 3 e i vicini, e dove c\'è un profilo nascosto', () => {
+  it('un salto tra le prime e i vicini, e dove c\'è un profilo nascosto', () => {
     expect(kinds([row(1, 'a'), row(2, 'b'), row(4, 'c'), row(40, 'd'), row(41, 'io', true)])).toEqual([1, 2, '⋯', 4, '⋯', 40, 41]);
   });
 
