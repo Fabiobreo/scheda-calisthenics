@@ -3,45 +3,70 @@ import { Link } from 'react-router-dom';
 import { Seg, Skeleton } from '../../components/ui';
 import { useLevel, useRanking, useRankingOverview } from '../../data/hooks';
 import { RANKING_SCOPES, type Profile, type RankingMetric, type RankingRow, type RankingScope } from '../../data/types';
-import { fmtInt, homeRows, METRICS, metricName, rowLevel, scopeKind, scopePlace, scopeTitle, tileLabel, tileText, unavailableText, withGaps } from './rankingView';
+import {
+  fmtInt,
+  friendsNote,
+  homeRows,
+  METRIC_SECTIONS,
+  metricForSection,
+  metricNote,
+  metricTitle,
+  rankingNotes,
+  rowView,
+  scopeKind,
+  scopePlace,
+  scopeTitle,
+  sectionOf,
+  sectionOptions,
+  tileLabel,
+  tileText,
+  unavailableText,
+  withGaps,
+  type MetricSection,
+  type RankingNote,
+} from './rankingView';
 
 /**
- * Classifiche (ticket 38): le pastiglie della metrica (Generale e le 5 categorie) e i 5 riquadri Amici, Provincia,
- * Regione, Nazione, Mondo con posizione e partecipanti; toccando un riquadro si apre la classifica con le prime 3
- * righe e i vicini. Sotto i riquadri, "Tra amici": la classifica di chi segui, già aperta. Dal ticket 39 non è più una pagina a sé: `RankingBoard` e `RankingSheet` stanno nella Home.
+ * Classifiche (ticket 38, metriche v3 dal ticket 42): la scelta della metrica in due passi (la sezione, poi "tutta la
+ * sezione" o un esercizio) e i 5 riquadri Amici, Provincia, Regione, Nazione, Mondo con posizione e partecipanti;
+ * toccando un riquadro si apre la classifica con le prime 3 righe e i vicini. Sotto i riquadri, "Tra amici": la
+ * classifica di chi segui, già aperta. Dal ticket 39 non è più una pagina a sé: `RankingBoard` e `RankingSheet` stanno
+ * nella Home.
  */
 
-/** Pastiglie e riquadri: il blocco "Classifica" del mockup Home. */
-export function RankingBoard({ metric, onMetric, onOpen, onPerson, profile }: {
+/** Scelta della metrica e riquadri: il blocco "Classifica" della Home. */
+export function RankingBoard({ metric, onMetric, onOpen, onPerson, profile, friends = null }: {
   metric: RankingMetric;
   onMetric: (m: RankingMetric) => void;
   onOpen: (s: RankingScope) => void;
   /** tocco sul nome di una riga: apre il profilo di quella persona */
   onPerson: (row: RankingRow) => void;
   profile: Profile | undefined;
+  /** quante persone seguo (null = non si sa ancora): decide che cosa dice "Tra amici" quando è vuota */
+  friends?: number | null;
 }) {
   const overview = useRankingOverview(metric);
-  const { summary, isLoading } = useLevel();
-  const noPoints = !isLoading && summary.total === 0;
+  const { records, isLoading } = useLevel();
+  const noPoints = !isLoading && records.length === 0;
+  const title = metricTitle(metric);
   return (
-    <section className="rk">
+    <section className="rk" aria-labelledby="rk-h">
       <div className="card-h">
-        <h2>Classifica</h2>
-        {profile && <span className="rk-vis">{profile.isPrivate ? 'Profilo privato' : 'Profilo pubblico'}</span>}
+        <h2 id="rk-h">Classifica</h2>
       </div>
-      <Seg label="Punteggio della classifica" value={metric} options={METRICS.map((m) => ({ v: m, l: metricName(m) }))} onChange={onMetric} />
+      <MetricPicker metric={metric} onMetric={onMetric} />
       {overview.error && !overview.data ? (
         <p className="empty" role="alert">
           Non riesco a leggere le classifiche. Controlla la connessione e riprova.
         </p>
       ) : (
-        <ul className="rk-tiles" aria-busy={overview.isLoading || undefined}>
+        <ul className="rk-tiles" aria-busy={overview.isLoading || undefined} aria-label={`Classifica ${title}`}>
           {RANKING_SCOPES.map((s) => {
             const place = overview.data?.[s];
             const t = tileText(place);
             return (
               <li key={s}>
-                <button type="button" className="rk-tile" aria-label={`${tileLabel(s, profile, place)}. Apri la classifica`} onClick={() => onOpen(s)}>
+                <button type="button" className="rk-tile" aria-label={`${tileLabel(s, profile, place)}. Apri la classifica ${title}`} onClick={() => onOpen(s)}>
                   <span className="rk-kind">{scopeKind(s)}</span>
                   <b className={place?.position ? undefined : 'off'}>{t.big}</b>
                   <small>{t.small}</small>
@@ -52,18 +77,45 @@ export function RankingBoard({ metric, onMetric, onOpen, onPerson, profile }: {
           })}
         </ul>
       )}
-      {!overview.error && <FriendsRanking metric={metric} onOpen={() => onOpen('amici')} onPerson={onPerson} />}
+      {!overview.error && <FriendsRanking metric={metric} friends={friends} onOpen={() => onOpen('amici')} onPerson={onPerson} />}
       {noPoints && (
         <p className="hint mt-12">
-          Entri in classifica col primo record: <Link to="/livello">vai a Livello</Link>.
+          Entri in classifica col primo test: <Link to="/livello">vai a Livello</Link>.
         </p>
       )}
-      {profile?.isPrivate && (
+      {/* dal ticket 46 tutti si vedono in classifica: chi non ha un nome conta nelle posizioni ma la sua riga no */}
+      {profile && !profile.displayName && (
         <p className="hint mt-12">
-          Fuori da chi ti segue nessuno vede il tuo nome: nelle posizioni degli altri conti come una riga nascosta. Si cambia da <Link to="/account">Account</Link>.
+          Senza un nome gli altri non vedono la tua riga: conti solo nelle posizioni. Lo scegli da <Link to="/account">Account</Link>.
         </p>
       )}
     </section>
+  );
+}
+
+/**
+ * La metrica in due passi: le 5 sezioni (Generale · Skill · Zavorre · Endurance · Altro) e, dentro la sezione scelta,
+ * "Tutta la sezione" (Skill e Zavorre) o un esercizio. Tornando su una sezione si ritrova l'ultimo esercizio scelto lì.
+ * Sono due gruppi di bottoni con lo stato premuto: si usano col Tab e si leggono col lettore di schermo.
+ */
+function MetricPicker({ metric, onMetric }: { metric: RankingMetric; onMetric: (m: RankingMetric) => void }) {
+  const section = sectionOf(metric);
+  const memory = useRef<Partial<Record<MetricSection, RankingMetric>>>({});
+  memory.current[section] = metric;
+  const options = sectionOptions(section);
+  const note = metricNote(metric);
+  const sectionLabel = METRIC_SECTIONS.find((s) => s.id === section)?.label ?? '';
+  return (
+    <div className="rk-pick">
+      <Seg label="Sezione della classifica" value={section} options={METRIC_SECTIONS.map((s) => ({ v: s.id, l: s.label }))} onChange={(s) => onMetric(metricForSection(s, memory.current[s]))} />
+      {options.length > 0 && (
+        <div className="rk-sub">
+          {/* `key`: cambiando sezione il binario riparte dall'inizio, con le sfumature giuste */}
+          <Seg key={section} label={`Classifica ${sectionLabel}: sezione intera o esercizio`} value={metric} options={options.map((o) => ({ v: o.metric, l: o.label }))} onChange={onMetric} />
+        </div>
+      )}
+      {note && <p className="rk-note">{note}</p>}
+    </div>
   );
 }
 
@@ -74,11 +126,11 @@ const HOME_FRIENDS = 5;
  * "Tra amici", nella Home sotto i riquadri: la classifica di chi segui si legge senza aprire niente (feedback del 27
  * novembre 2026). Le prime righe e la tua; tutta la classifica nel foglio.
  */
-function FriendsRanking({ metric, onOpen, onPerson }: { metric: RankingMetric; onOpen: () => void; onPerson: (row: RankingRow) => void }) {
+function FriendsRanking({ metric, friends, onOpen, onPerson }: { metric: RankingMetric; friends: number | null; onOpen: () => void; onPerson: (row: RankingRow) => void }) {
   const ranking = useRanking('amici', metric);
   const r = ranking.data;
   if (!r?.available) return null;
-  const alone = r.rows.every((row) => row.me);
+  const note = friendsNote(friends, r.rows, metric);
   return (
     <div className="rk-fr">
       <div className="rk-fr-h">
@@ -89,50 +141,76 @@ function FriendsRanking({ metric, onOpen, onPerson }: { metric: RankingMetric; o
           </button>
         )}
       </div>
-      {alone ? (
-        <p className="rk-fr-empty">
-          Qui vedi la classifica con le persone che segui, dal loro primo record: <Link to="/persone">cerca i tuoi amici</Link>.
-        </p>
-      ) : (
-        <RankingRows rows={homeRows(r.rows, HOME_FRIENDS)} metric={metric} onPerson={onPerson} />
-      )}
+      {r.rows.length > 0 && <RankingRows rows={homeRows(r.rows, HOME_FRIENDS)} metric={metric} onPerson={onPerson} />}
+      {note && <NoteLine note={note} className="rk-fr-empty" />}
     </div>
   );
 }
 
-/** Le righe di una classifica, col segno di salto tra due non consecutive. Il nome degli altri apre il loro profilo. */
+/** Una nota sotto una classifica, col suo collegamento. */
+function NoteLine({ note, className = 'hint mt-12' }: { note: RankingNote; className?: string }) {
+  return (
+    <p className={className}>
+      {note.text}
+      {note.link && (
+        <>
+          {' '}
+          <Link to={note.link.to}>{note.link.label}</Link>
+        </>
+      )}
+    </p>
+  );
+}
+
+/**
+ * Le righe di una classifica, col segno di salto tra due non consecutive: posizione, nome, livello nella metrica e
+ * valore (punti, o percentuale nell'Endurance). La mia riga è evidenziata e dice "tu"; il nome degli altri apre il
+ * loro profilo.
+ */
 function RankingRows({ rows, metric, onPerson }: { rows: readonly RankingRow[]; metric: RankingMetric; onPerson: (row: RankingRow) => void }) {
   return (
     <ol className="rk-rows">
-      {withGaps(rows).map((item) =>
-        item.kind === 'gap' ? (
-          <li key={item.key} className="rk-gap" aria-hidden="true">
-            ⋯
-          </li>
-        ) : (
+      {withGaps(rows).map((item) => {
+        if (item.kind === 'gap')
+          return (
+            <li key={item.key} className="rk-gap" aria-hidden="true">
+              ⋯
+            </li>
+          );
+        const v = rowView(metric, item.row);
+        const who = (
+          <>
+            <b>{v.name}</b>
+            <small>
+              {v.level}
+              {item.row.me && ' · tu'}
+            </small>
+          </>
+        );
+        return (
           <li key={item.row.userId} className={item.row.me ? 'rk-row me' : 'rk-row'} aria-current={item.row.me || undefined}>
-            <span className="rk-pos">
-              <span className="sr-only">Posizione </span>
+            <span className="rk-pos" aria-hidden="true">
               {fmtInt(item.row.position)}
             </span>
             {item.row.me ? (
               <span className="rk-who">
-                <b>{item.row.name ?? 'Senza nome'}</b>
-                <small>{rowLevel(metric, item.row.score)} · tu</small>
+                <span className="sr-only">{v.label}</span>
+                <span aria-hidden="true" className="rk-who-in">
+                  {who}
+                </span>
               </span>
             ) : (
-              <button type="button" className="rk-who who-btn" onClick={() => onPerson(item.row)} aria-label={`${item.row.name ?? 'Senza nome'}, ${rowLevel(metric, item.row.score)}: apri il profilo`}>
-                <b>{item.row.name ?? 'Senza nome'}</b>
-                <small>{rowLevel(metric, item.row.score)}</small>
+              <button type="button" className="rk-who who-btn" onClick={() => onPerson(item.row)} aria-label={`${v.label}: apri il profilo`}>
+                {who}
               </button>
             )}
-            <span className="rk-pts">
-              {fmtInt(item.row.score)}
-              <small> pt</small>
+            <span className="rk-pts" aria-hidden="true">
+              {v.value}
+              <small> {v.unit}</small>
             </span>
           </li>
-        ),
-      )}
+        );
+      })}
     </ol>
   );
 }
@@ -159,6 +237,7 @@ export function RankingSheet({ scope, metric, profile, onClose, onPerson }: { sc
   }, []);
 
   const r = ranking.data;
+  const notes = r?.available ? rankingNotes(scope, metric, r) : null;
   return (
     <div className="sheet-back" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="sheet rk-sheet" role="dialog" aria-modal="true" aria-labelledby="rk-sheet-title">
@@ -172,7 +251,7 @@ export function RankingSheet({ scope, metric, profile, onClose, onPerson }: { sc
         </div>
         <p className="rk-sheet-sub">
           {scopePlace(scope, profile) ? `${scopeKind(scope)} · ` : ''}
-          {metricName(metric)}
+          <b>{metricTitle(metric)}</b>
           {r?.available && ` · ${fmtInt(r.participants)} ${r.participants === 1 ? 'partecipante' : 'partecipanti'}`}
         </p>
         {ranking.isLoading && <Skeleton inline />}
@@ -182,24 +261,9 @@ export function RankingSheet({ scope, metric, profile, onClose, onPerson }: { sc
           </p>
         )}
         {r && !r.available && <p className="empty">{unavailableText(scope, profile)}</p>}
-        {r?.available && r.rows.length === 0 && <p className="empty">Ancora nessuno in questa classifica.</p>}
+        {notes?.empty && <p className="empty">{notes.empty}</p>}
         {r?.available && r.rows.length > 0 && <RankingRows rows={r.rows} metric={metric} onPerson={onPerson} />}
-        {r?.available && r.position === null && (
-          <p className="hint mt-12">
-            Non hai ancora punti: entri in classifica col primo record.
-          </p>
-        )}
-        {r?.available && scope === 'amici' && r.participants <= 1 && (
-          <p className="hint mt-12">
-            Qui compariranno le persone che segui: <Link to="/persone">cerca i tuoi amici</Link>.
-          </p>
-        )}
-        {r?.available && scope === 'amici' && r.participants > 1 && (
-          <p className="hint mt-12">Chi segui compare qui dal suo primo record.</p>
-        )}
-        {r?.available && scope !== 'amici' && (
-          <p className="hint mt-12">I profili privati contano nelle posizioni ma le loro righe non si vedono.</p>
-        )}
+        {notes?.notes.map((n) => <NoteLine key={n.text} note={n} />)}
       </div>
     </div>
   );

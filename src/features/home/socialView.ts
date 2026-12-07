@@ -1,26 +1,26 @@
 /**
  * Logica di presentazione della Home social (ticket 39): livello e luogo di una persona, testo e bottone di una
- * novità, "3 h fa". Nessun dato nuovo: di un'altra persona arrivano solo nome, fascia del livello e ciò che condivide.
+ * novità, "3 h fa". Di un'altra persona arrivano nome, luogo, livello e punti (tutti i profili sono pubblici dal ticket
+ * 46); record, novità e allenamenti condivisi solo se la seguo con richiesta accettata.
  */
 import type { FeedEvent, FollowState, PersonCard, PersonScores, RankingMetric } from '../../data/types';
 import { shortDate } from '../../lib/dates';
-import { bandPosition, BANDS, CATEGORIES, type CategoryId } from '../../lib/levels';
+import { BAND_NAMES, BAND_ORDER, CHAINS, ENDURANCE, enduranceAverage, enduranceLevelOf, EXERCISES, chainRule, levelOf, totalLevelOf, type BandId } from '../../lib/levels';
 import { countryName, province } from '../../lib/places';
-import { METRICS, metricName } from '../classifiche/rankingView';
-import { recordText } from '../livello/levelView';
+import { ENDURANCE_SHORT, EXERCISE_SHORT, fmtInt, METRICS, metricTitle } from '../classifiche/rankingView';
+import { enduranceScale, pentagonScale, recordText, type PentagonScale } from '../livello/levelView';
 
-/** Nome del livello dalla fascia che dà il database (0 = Base … 5 = Leggenda). */
+/** Nome del livello dalla fascia che dà il database (0 = Base … 5 = Leggenda, livello generale v3). */
 export function bandName(band: number): string {
-  const bands = BANDS.complessivo;
-  return bands[Math.min(Math.max(Math.trunc(band) || 0, 0), bands.length - 1)].name;
+  return BAND_NAMES[BAND_ORDER[Math.min(Math.max(Math.trunc(band) || 0, 0), BAND_ORDER.length - 1)]];
 }
 
-/** Dove si allena una persona, se lo posso vedere: la provincia in Italia, altrimenti la nazione. */
+/** Dove si allena una persona, se l'ha indicato: la provincia in Italia, altrimenti la nazione. */
 export function personPlace(p: Pick<PersonCard, 'country' | 'province'>): string | null {
   return province(p.province)?.name ?? (p.country ? countryName(p.country) : null);
 }
 
-/** Riga sotto il nome: "Avanzato · Milano", o solo "Avanzato" per un profilo privato che non seguo. */
+/** Riga sotto il nome: "Avanzato · Milano", o solo "Avanzato" per chi non ha indicato il luogo. */
 export const personSub = (p: Pick<PersonCard, 'band' | 'country' | 'province'>): string => [bandName(p.band), personPlace(p)].filter(Boolean).join(' · ');
 
 export const personName = (name: string | null): string => name?.trim() || 'Senza nome';
@@ -29,8 +29,8 @@ export const personName = (name: string | null): string => name?.trim() || 'Senz
 export const initial = (name: string | null): string => (name?.trim().charAt(0) || '?').toLocaleUpperCase('it');
 
 /**
- * Il bottone per seguire: che cosa dice e se si può toccare. "Segui" anche per un profilo privato (come su
- * Instagram): lì parte una richiesta, e il bottone diventa "Richiesta inviata".
+ * Il bottone per seguire: che cosa dice e se si può toccare. Toccando "Segui" parte sempre una richiesta (ticket
+ * 46), e il bottone diventa "Richiesta inviata".
  */
 export function followButton(relation: FollowState): { label: string; disabled: boolean } {
   if (relation === 'accepted') return { label: 'Segui già', disabled: true };
@@ -50,7 +50,7 @@ export interface RecordNews {
   value: number;
   /** YYYY-MM-DD */
   date: string | null;
-  /** punti guadagnati nel complessivo col record */
+  /** punti guadagnati col record: quanto sono saliti gli esercizi (v3); nelle novità di prima, il complessivo v2 */
   gained: number | null;
 }
 
@@ -63,27 +63,189 @@ export function sharedRecord(payload: Record<string, unknown>): RecordNews | nul
   return { subId, stage, value, date: text(payload.date), gained: number(payload.gained) };
 }
 
+/** Posto della variante nella catena, dalla più facile (0); -1 se il motore non la conosce. */
+const stageRank = (r: Pick<RecordNews, 'subId' | 'stage'>): number => chainRule(r.subId)?.entries.findIndex((e) => e.id === r.stage) ?? -1;
+
+/** true se `a` vale più di `b` (stessa catena): variante più avanti, poi valore più alto, poi più recente. */
+function betterRecord(a: RecordNews, b: RecordNews): boolean {
+  const rank = stageRank(a) - stageRank(b);
+  if (rank !== 0) return rank > 0;
+  if (a.stage !== b.stage) return false;
+  if (a.value !== b.value) return a.value > b.value;
+  return (a.date ?? '') > (b.date ?? '');
+}
+
+/**
+ * Un record per catena, quello che vale di più (ticket 44): la variante più avanti nella catena secondo le regole
+ * dei punteggi in uso (v3: l'ordine delle voci della catena; i punti non si possono rifare, la novità non porta il
+ * peso corporeo), a parità di variante il valore più alto, a parità il più recente. Chi ha condiviso Tuck e poi
+ * Advanced tuck compare solo con Advanced tuck. Resta l'ordine in cui arrivano (dal più recente): a parità di data
+ * vince quello che arriva prima.
+ */
+export function bestRecords(records: readonly RecordNews[]): RecordNews[] {
+  const best = new Map<string, RecordNews>();
+  for (const r of records) {
+    const kept = best.get(r.subId);
+    if (!kept || betterRecord(r, kept)) best.set(r.subId, r);
+  }
+  return records.filter((r) => best.get(r.subId) === r);
+}
+
+/**
+ * Nel profilo di una persona, al posto dei record quando non la seguo (ticket 46): i punti si vedono, i record no.
+ * null se i record si vedono (la seguo con richiesta accettata, o sono io).
+ */
+export function recordsLockedText(name: string, relation: FollowState, visible: boolean): string | null {
+  if (visible) return null;
+  if (relation === 'pending') return `La tua richiesta aspetta una risposta: i record che ${name} condivide si vedono quando la accetta.`;
+  return `I record che ${name} condivide si vedono quando accetta la tua richiesta: tocca «Segui».`;
+}
+
 /** Il record di una novità. */
 export const recordNews = (e: Pick<FeedEvent, 'kind' | 'payload'>): RecordNews | null => (e.kind === 'record' ? sharedRecord(e.payload) : null);
 
-const SCORE_KEY: Record<CategoryId, keyof PersonScores> = {
-  'fondamentali-tirata': 'ft',
-  'fondamentali-spinta': 'fs',
-  'skill-tirata': 'st',
-  'skill-spinta': 'ss',
-  handbalance: 'hb',
-};
+/** Quante catene hanno una voce con questo nome: "Tuck", "Full", "Wide full" stanno in più catene di Skill. */
+const ENTRY_NAME_USES = (() => {
+  const uses = new Map<string, number>();
+  for (const c of CHAINS) for (const e of c.entries) uses.set(e.name, (uses.get(e.name) ?? 0) + 1);
+  return uses;
+})();
+
+/** "Tuck" → "tuck"; le sigle ("OAHS", "HSPU") restano come sono. */
+const lowerFirst = (t: string) => (t.length > 1 && t[1] === t[1].toLowerCase() ? t[0].toLowerCase() + t.slice(1) : t);
 
 /**
- * Il livello di una persona dai suoi punti (profilo, migration 0021): complessivo e categorie con nome e % nella
- * fascia, come li calcola il motore dai record. Serve al pentagono e alle righe delle categorie.
+ * Un record letto da solo, fuori dalla sua catena (riga di una novità): la voce col valore, e davanti il nome della
+ * catena quando la voce da sola non basta a capire quale sia ("Front lever pulls tuck · 8 rip." e non "Tuck · 8
+ * rip.", che potrebbe essere planche o front lever). Le voci con un nome solo loro restano come sono ("Trazioni
+ * zavorrate 30 kg", "OAP libero · 3 rip.", "Skin the cat · 6 rip."). Mai il peso corporeo: la novità non lo porta.
+ */
+export function recordLabel(r: Pick<RecordNews, 'subId' | 'stage' | 'value'>): string {
+  const chain = chainRule(r.subId);
+  const entry = chain?.entries.find((e) => e.id === r.stage);
+  // una voce che le regole non conoscono più (record di prima): almeno la catena, invece dell'identificativo
+  if (chain && !entry) return `${chain.name} · ${new Intl.NumberFormat('it-IT', { maximumFractionDigits: 2 }).format(r.value)}`;
+  const text = recordText(r);
+  if (!chain || !entry || (ENTRY_NAME_USES.get(entry.name) ?? 0) <= 1) return text;
+  return `${chain.name} ${lowerFirst(text)}`;
+}
+
+/**
+ * Il livello di una persona dai suoi punti (profilo, migration 0025): generale, Skill e Zavorre, i 14 esercizi con
+ * nome e % nel livello, come li legge il motore; l'Endurance con percentuale e posizione su tutti gli utenti. Un
+ * valore che manca (risposta inattesa) vale 0.
  */
 export function scoresSummary(scores: PersonScores) {
-  const categories = CATEGORIES.map((c) => {
-    const points = scores[SCORE_KEY[c.id]];
-    return { categoryId: c.id, label: c.name, points, ...bandPosition(c.id, points) };
+  const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+  const general = n(scores.general);
+  const exercises = EXERCISES.map((e) => {
+    const points = n(scores.exercises?.[e.id]);
+    return { exerciseId: e.id, section: e.section, label: e.name, points, ...levelOf(points) };
   });
-  return { total: scores.total, ...bandPosition('complessivo', scores.total), categories };
+  const endurance = ENDURANCE.map((e) => {
+    const place = scores.endurance?.[e.id] ?? null;
+    return { id: e.id, label: e.name, place, ...(place ? enduranceLevelOf(place.percent) : { band: null, name: 'Nessuno', percent: 0 }) };
+  });
+  return {
+    general,
+    ...totalLevelOf(general),
+    skill: { points: n(scores.skill), ...levelOf(n(scores.skill)) },
+    zavorre: { points: n(scores.zavorre), ...levelOf(n(scores.zavorre)) },
+    exercises,
+    endurance,
+  };
+}
+
+export type ScoresSummary = ReturnType<typeof scoresSummary>;
+
+/**
+ * Testata del profilo: il busto e il livello generale della persona (non il mio). Dai punti se arrivano, altrimenti
+ * dalla fascia della sua scheda; `points` null quando non ha ancora punti.
+ */
+export function personHero(card: Pick<PersonCard, 'band'>, summary: ScoresSummary | null): { band: BandId; level: string; points: number | null } {
+  if (summary) return { band: summary.band ?? 'base', level: summary.name, points: summary.general };
+  const band = BAND_ORDER[Math.min(Math.max(Math.trunc(card.band) || 0, 0), BAND_ORDER.length - 1)];
+  return { band, level: BAND_NAMES[band], points: null };
+}
+
+export type ProfileSectionId = 'skill' | 'zavorre' | 'endurance' | 'altro';
+
+/** Le sezioni del profilo, come nella pagina Livello. */
+export const PROFILE_SECTIONS: readonly { id: ProfileSectionId; label: string }[] = [
+  { id: 'skill', label: 'Skill' },
+  { id: 'zavorre', label: 'Zavorre' },
+  { id: 'endurance', label: 'Endurance' },
+  { id: 'altro', label: 'Altro' },
+];
+
+export interface ProfileRow {
+  key: string;
+  label: string;
+  /** livello nell'esercizio ("Avanzato"), o "Nessun record" in Endurance */
+  level: string;
+  /** "245", "87"; "—" senza record */
+  value: string;
+  unit: 'pt' | '%' | '';
+  /** riga piccola in più: la posizione in Endurance ("3° su 40") */
+  note: string | null;
+}
+
+export interface ProfileSection {
+  id: ProfileSectionId;
+  title: string;
+  /** livello della sezione ("Avanzato"); null per Altro, che non ha un punteggio di sezione */
+  level: string | null;
+  /** punti della sezione, o la media delle percentuali in Endurance; null per Altro */
+  value: string | null;
+  unit: 'pt' | '%' | '';
+  /** pentagono (Skill, Zavorre) o rombo (Endurance); null per Altro */
+  chart: PentagonScale | null;
+  rows: ProfileRow[];
+  /** una riga sotto, dove serve */
+  note: string | null;
+}
+
+/**
+ * Una sezione del profilo di una persona: livello e punti della sezione, il grafico come nella pagina Livello e gli
+ * esercizi. Dell'Endurance solo percentuale e posizione (mai ripetizioni né peso corporeo, nemmeno equivalenti).
+ */
+export function profileSection(summary: ScoresSummary, id: ProfileSectionId): ProfileSection {
+  const title = PROFILE_SECTIONS.find((s) => s.id === id)!.label;
+  if (id === 'endurance') {
+    const rows = summary.endurance.map(
+      (e): ProfileRow =>
+        e.place
+          ? { key: e.id, label: ENDURANCE_SHORT[e.id], level: e.name, value: fmtInt(e.place.percent), unit: '%', note: `${fmtInt(e.place.position)}° su ${fmtInt(e.place.participants)}` }
+          : { key: e.id, label: ENDURANCE_SHORT[e.id], level: 'Nessun record', value: '—', unit: '', note: null },
+    );
+    const any = summary.endurance.some((e) => e.place);
+    const avg = enduranceAverage(summary.endurance.map((e) => e.place?.percent ?? 0));
+    const places = Object.fromEntries(summary.endurance.map((e) => [e.id, e.place]));
+    return {
+      id,
+      title,
+      level: any ? avg.name : null,
+      value: any ? fmtInt(avg.percent) : null,
+      unit: any ? '%' : '',
+      chart: enduranceScale(places),
+      rows,
+      note: any ? 'Percentuale sul migliore di tutti gli iscritti. La sezione è la media dei 4.' : 'Nessun record di Endurance finora.',
+    };
+  }
+  const exercises = summary.exercises.filter((e) => e.section === id);
+  const rows = exercises.map((e): ProfileRow => ({ key: e.exerciseId, label: EXERCISE_SHORT[e.exerciseId], level: e.name, value: fmtInt(e.points), unit: 'pt', note: null }));
+  if (id === 'altro') return { id, title, level: null, value: null, unit: '', chart: null, rows, note: 'Altro non conta nel punteggio generale.' };
+  const section = summary[id];
+  return {
+    id,
+    title,
+    level: section.name,
+    value: fmtInt(section.points),
+    unit: 'pt',
+    chart: pentagonScale({ exercises: exercises.map((e) => ({ ...e, chains: [] })) }),
+    rows,
+    note: null,
+  };
 }
 
 /** La classifica del sorpasso, se è una di quelle che l'app conosce. */
@@ -96,7 +258,7 @@ export function overtakeMetric(e: Pick<FeedEvent, 'kind' | 'payload'>): RankingM
 export const workoutName = (e: Pick<FeedEvent, 'payload'>): string => text(e.payload.name)?.trim() || 'Allenamento';
 
 export interface NewsLine {
-  /** quello che è successo, senza il nome di chi l'ha fatto: "nuovo record: Straddle · 8 s" */
+  /** quello che è successo, senza il nome di chi l'ha fatto: "nuovo record: Planche straddle · 8 s" */
   text: string;
   /** il bottone: "Record", "Vedi", "Classifica"; null se la novità non si può aprire */
   action: 'Record' | 'Vedi' | 'Classifica' | null;
@@ -106,12 +268,13 @@ export interface NewsLine {
 export function newsLine(e: Pick<FeedEvent, 'kind' | 'payload' | 'workoutId'>): NewsLine {
   if (e.kind === 'record') {
     const r = recordNews(e);
-    return r ? { text: `nuovo record: ${recordText(r)}`, action: 'Record' } : { text: 'ha fatto un nuovo record', action: null };
+    return r ? { text: `nuovo record: ${recordLabel(r)}`, action: 'Record' } : { text: 'ha fatto un nuovo record', action: null };
   }
   if (e.kind === 'workout') return { text: `ha condiviso l'allenamento «${workoutName(e)}»`, action: e.workoutId ? 'Vedi' : null };
   if (e.kind === 'overtake') {
+    // il nome della classifica come nelle pastiglie: "Generale", "Skill · Tirata statica", "Zavorre · OAP"
     const m = overtakeMetric(e);
-    return m ? { text: `ti ha superato in classifica: ${metricName(m)}`, action: 'Classifica' } : { text: 'ti ha superato in classifica', action: null };
+    return m ? { text: `ti ha superato in classifica: ${metricTitle(m)}`, action: 'Classifica' } : { text: 'ti ha superato in classifica', action: null };
   }
   return { text: 'ha una novità', action: null };
 }

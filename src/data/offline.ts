@@ -32,8 +32,12 @@ export interface QueueItem {
   v?: number;
 }
 
-/** Formato dei salvataggi in coda. 2 = ticket 32: record di livello con le voci v2 e il peso corporeo dentro. */
-export const QUEUE_FORMAT = 2;
+/**
+ * Formato dei salvataggi in coda. 2 = ticket 32: record di livello con le voci v2 e il peso corporeo dentro. 3 =
+ * ticket 42: voci del motore v3, peso corporeo in più voci (australian, bench dip, muscle up, push up). Un record del
+ * formato 2 è ancora buono se ha il peso dove ora serve: lo controlla `sync.ts` (`isStaleRecord`), che ha il motore.
+ */
+export const QUEUE_FORMAT = 3;
 
 /**
  * Salvataggio messo in coda da una versione dell'app di prima del ticket 32 e che il database non accetta più: il
@@ -42,7 +46,7 @@ export const QUEUE_FORMAT = 2;
  */
 export function isStale(item: Pick<QueueItem, 'v'> & { op: string }): boolean {
   if (item.op === 'setBodyWeight' || item.op === 'deleteBodyWeight') return true;
-  return (item.op === 'createLevelRecord' || item.op === 'updateLevelRecord') && item.v !== QUEUE_FORMAT;
+  return (item.op === 'createLevelRecord' || item.op === 'updateLevelRecord') && (item.v ?? 0) < 2;
 }
 
 const QUEUE_KEY = 'scheda:queue';

@@ -15,7 +15,7 @@ vi.stubGlobal('localStorage', {
 });
 
 const { enqueue, isStale, newId, pendingFor, queue, savesText, CACHE_KEY, QUEUE_FORMAT } = await import('./offline');
-const { applyOptimistic, describe: label, isRetryable, flushQueue, refreshAfter, reapplyPending, restoreCache, saveCache, STALE_REASON } = await import('./sync');
+const { applyOptimistic, describe: label, isRetryable, isStaleRecord, flushQueue, refreshAfter, reapplyPending, restoreCache, saveCache, STALE_REASON } = await import('./sync');
 type QueueItem = import('./offline').QueueItem;
 
 const U = 'user-a';
@@ -183,8 +183,23 @@ describe('invio della coda', () => {
     expect(isStale(oldItem('createLevelRecord', []))).toBe(true);
     expect(isStale(item('createLevelRecord', []))).toBe(false);
     expect(isStale(item('updateLevelRecord', []))).toBe(false);
+    // formato 2 (prima del ticket 42): lo stesso dei record di oggi, il peso dove manca lo controlla sync.ts
+    expect(isStale({ ...item('createLevelRecord', []), v: 2 })).toBe(false);
+    expect(QUEUE_FORMAT).toBe(3);
     expect(isStale(oldItem('deleteLevelRecord', []))).toBe(false);
     expect(isStale(oldItem('updateEntry', []))).toBe(false);
+  });
+
+  it("un record in coda dall'app di prima del ticket 42 senza il peso dove ora serve non si invia", () => {
+    const v2 = (op: QueueItem['op'], args: unknown[]): QueueItem => ({ ...item(op, args), v: 2 });
+    const rec = (subId: string, stage: string, value: number, bodyweightKg: number | null) => ({ subId, stage, value, bodyweightKg, date: '2026-12-01', note: null });
+    expect(isStaleRecord(v2('createLevelRecord', [rec('trazioni', 'australian', 12, null), 'r1']))).toBe(true);
+    expect(isStaleRecord(v2('createLevelRecord', [rec('trazioni', 'australian', 12, 75), 'r1']))).toBe(false);
+    expect(isStaleRecord(v2('createLevelRecord', [rec('verticale', 'muro', 30, null), 'r1']))).toBe(false);
+    // le correzioni di un record vecchio senza peso il database le accetta ancora
+    expect(isStaleRecord(v2('updateLevelRecord', ['r1', { value: 14 }]))).toBe(false);
+    // con l'app di oggi il peso lo chiede il modulo: niente da scartare
+    expect(isStaleRecord(item('createLevelRecord', [rec('trazioni', 'australian', 12, null), 'r1']))).toBe(false);
   });
 
   it('dopo lo scarto si rileggono solo le query che esistono ancora', async () => {

@@ -31,8 +31,8 @@ type HomeSheet =
   | { kind: 'person'; person: PersonRef; back: HomeSheet | null };
 
 /**
- * Home (ticket 39): "Cerca persone", la Classifica (le pastiglie della metrica e i 5 riquadri del 38: toccandone uno
- * si apre la classifica con i vicini) e le Novità delle persone che segui. In cima, solo quando servono: i primi
+ * Home (ticket 39): "Cerca persone", la Classifica (la metrica in due passi, sezione ed esercizio, dal ticket 42; i
+ * 5 riquadri del 38: toccandone uno si apre la classifica con i vicini) e le Novità delle persone che segui. In cima, solo quando servono: i primi
  * passi (28), il luogo per chi non l'ha ancora indicato (38) e le richieste di seguirti. È la stessa per atleti e
  * trainer.
  */
@@ -46,6 +46,8 @@ export function HomeView() {
   useEffect(() => whenIdle(() => void loadSheets()), []);
 
   const requests = people.data?.requests ?? [];
+  // quante persone seguo con richiesta accettata: null finché non si sa
+  const friends = people.data ? people.data.following.filter((p) => p.relation === 'accepted').length : null;
 
   /**
    * Il bottone di una novità: apre il record, l'allenamento o la classifica del sorpasso, e la segna letta. Da "Vedi
@@ -88,14 +90,14 @@ export function HomeView() {
         </Link>
       )}
 
-      <RankingBoard metric={metric} onMetric={setMetric} onOpen={(scope) => setSheet({ kind: 'ranking', scope, metric })} onPerson={openPerson} profile={profile.data} />
+      <RankingBoard metric={metric} onMetric={setMetric} onOpen={(scope) => setSheet({ kind: 'ranking', scope, metric })} onPerson={openPerson} profile={profile.data} friends={friends} />
 
       <News
         onOpen={openEvent}
         onPerson={openPerson}
         onAll={() => setSheet({ kind: 'news' })}
         loading={people.isLoading}
-        friends={people.data ? people.data.following.filter((p) => p.relation === 'accepted').length : null}
+        friends={friends}
         waiting={people.data?.following.some((p) => p.relation === 'pending') ?? false}
       />
 

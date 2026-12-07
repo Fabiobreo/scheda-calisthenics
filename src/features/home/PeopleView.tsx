@@ -24,7 +24,7 @@ import {
 import type { PersonCard } from '../../data/types';
 import { shortDate } from '../../lib/dates';
 import { plural } from '../../lib/format';
-import { publicProfilesEnabled } from '../../lib/privacy';
+import { peopleSearchEnabled } from '../../lib/privacy';
 import type { PersonRef } from './PersonSheet';
 import { followButton, followLink, initial, personName, personSub } from './socialView';
 
@@ -35,8 +35,9 @@ const OpenPerson = createContext<(p: PersonRef) => void>(() => {});
 
 /**
  * Persone (ticket 39), dalla lente della Home: cerca per nome, il proprio link "seguimi", le richieste da accettare,
- * chi segui, chi ti segue, chi hai bloccato, gli allenamenti che hai condiviso. Di ognuno si vedono nome e livello; il luogo solo se il profilo è
- * pubblico o se lo segui. `inviteCode`: si arriva dal link di un'altra persona, che compare in cima.
+ * chi segui, chi ti segue, chi hai bloccato, gli allenamenti che hai condiviso. Di ognuno si vedono nome, livello e
+ * luogo (dal ticket 46 tutti i profili sono pubblici). `inviteCode`: si arriva dal link di un'altra persona, che
+ * compare in cima.
  */
 export function PeopleView({ inviteCode }: { inviteCode?: string }) {
   const people = usePeople();
@@ -75,7 +76,7 @@ export function PeopleView({ inviteCode }: { inviteCode?: string }) {
           {p.followers.length > 0 && (
             <section className="card" aria-labelledby="pp-followers">
               <h2 id="pp-followers">Ti seguono · {p.followers.length}</h2>
-              <p className="sub">Vedono il tuo nome e i tuoi punti, in classifica e nel tuo profilo, i record che condividi e gli allenamenti che condividi.</p>
+              <p className="sub">Li hai accettati: oltre a nome, luogo e punti, che vedono tutti, vedono i record e gli allenamenti che condividi.</p>
               <ul className="pp-list">
                 {p.followers.map((x) => (
                   <Person key={x.userId} person={x} onReport={setReport} followBack />
@@ -102,8 +103,8 @@ export function PeopleView({ inviteCode }: { inviteCode?: string }) {
   );
 }
 
-/** Tondo con l'iniziale, nome, livello (e luogo se visibile); a destra le azioni. */
-function Row({ person, wide, children }: { person: Pick<PersonCard, 'userId' | 'name' | 'band' | 'country' | 'province' | 'isPrivate'>; /** più azioni: sul telefono vanno a capo */ wide?: boolean; children?: ReactNode }) {
+/** Tondo con l'iniziale, nome, livello (e luogo se indicato); a destra le azioni. */
+function Row({ person, wide, children }: { person: Pick<PersonCard, 'userId' | 'name' | 'band' | 'country' | 'province'>; /** più azioni: sul telefono vanno a capo */ wide?: boolean; children?: ReactNode }) {
   const open = useContext(OpenPerson);
   return (
     <li className={wide ? 'pp-row req' : 'pp-row'}>
@@ -112,17 +113,14 @@ function Row({ person, wide, children }: { person: Pick<PersonCard, 'userId' | '
       </span>
       <button type="button" className="pp-who who-btn" onClick={() => open({ userId: person.userId, name: person.name })} aria-label={`${personName(person.name)}: apri il profilo`}>
         <b>{personName(person.name)}</b>
-        <small>
-          {personSub(person)}
-          {person.isPrivate && ' · privato'}
-        </small>
+        <small>{personSub(person)}</small>
       </button>
       {children && <span className="pp-act">{children}</span>}
     </li>
   );
 }
 
-/** "Segui" (a un profilo privato manda una richiesta); disattivato quando lo segui già o la richiesta è partita. */
+/** "Segui": manda sempre una richiesta (ticket 46); disattivato quando lo segui già o la richiesta è partita. */
 function FollowButton({ person }: { person: PersonCard }) {
   const follow = useFollow();
   const b = followButton(person.relation);
@@ -132,7 +130,7 @@ function FollowButton({ person }: { person: PersonCard }) {
       type="button"
       className={`btn small${b.disabled ? ' ghost' : ''}`}
       disabled={b.disabled || follow.isPending}
-      aria-label={b.disabled ? `${b.label}: ${name}` : person.isPrivate ? `Chiedi di seguire ${name}` : `Segui ${name}`}
+      aria-label={b.disabled ? `${b.label}: ${name}` : `Chiedi di seguire ${name}`}
       onClick={() => follow.mutate(person.userId)}
     >
       {b.label}
@@ -162,12 +160,12 @@ function Person({ person, onReport, followBack }: { person: PersonCard; onReport
 }
 
 /**
- * Ricerca per nome tra tutti i profili. Spenta finché l'informativa sulla privacy non è completa (come i profili
- * pubblici, ticket 38): la ricerca mostra il nome di chi è iscritto, e l'informativa deve prima dire a chi scrivere.
+ * Ricerca per nome tra tutti i profili. Spenta finché l'informativa sulla privacy non è completa (ticket 38 e 46,
+ * `peopleSearchEnabled`): la ricerca trova chiunque sia iscritto, e l'informativa deve prima dire a chi scrivere.
  * Il link "seguimi" funziona comunque: lì il nome lo dà chi lo condivide.
  */
 function SearchCard({ onReport }: { onReport: (p: PersonCard) => void }) {
-  const enabled = publicProfilesEnabled();
+  const enabled = peopleSearchEnabled();
   const [q, setQ] = useState('');
   const [term, setTerm] = useState('');
   // si cerca quando si smette di scrivere
@@ -186,7 +184,7 @@ function SearchCard({ onReport }: { onReport: (p: PersonCard) => void }) {
         <>
           <SearchField label="Cerca per nome" hideLabel placeholder="Nome…" value={q} maxLength={60} onChange={(e) => setQ(e.target.value)} />
           <div aria-live="polite">
-            {!ready && <p className="hint mt-10">Scrivi almeno due lettere del nome. Di un profilo privato vedi solo nome e livello.</p>}
+            {!ready && <p className="hint mt-10">Scrivi almeno due lettere del nome. Per seguire qualcuno gli mandi una richiesta: record e allenamenti condivisi li vedi quando la accetta.</p>}
             {ready && found.isLoading && <Skeleton inline />}
             {ready && found.error && !found.data && (
               <p className="empty" role="alert">
@@ -213,7 +211,7 @@ function SearchCard({ onReport }: { onReport: (p: PersonCard) => void }) {
   );
 }
 
-/** Richieste di seguirti: chi le manda vedrà il tuo nome in classifica e quello che condividi. */
+/** Richieste di seguirti: chi accetti vede i record e gli allenamenti che condividi. */
 function Requests({ people, onReport }: { people: PersonCard[]; onReport: (p: PersonCard) => void }) {
   const accept = useAcceptFollow();
   const reject = useRejectFollow();
@@ -222,7 +220,7 @@ function Requests({ people, onReport }: { people: PersonCard[]; onReport: (p: Pe
   return (
     <section className="card" aria-labelledby="pp-req">
       <h2 id="pp-req">Richieste · {people.length}</h2>
-      <p className="sub">Chi accetti vede il tuo nome e i tuoi punti in classifica, i record e gli allenamenti che condividi.</p>
+      <p className="sub">Chi accetti vede i record e gli allenamenti che condividi, e le tue novità. Nome, luogo e punti li vedono già tutti.</p>
       <ul className="pp-list">
         {people.map((x) => (
           <Row key={x.userId} person={x} wide>
@@ -272,7 +270,7 @@ function LinkCard() {
     <section className="card" aria-labelledby="pp-link">
       <h2 id="pp-link">Il tuo link</h2>
       <p className="sub">
-        Mandalo a chi vuoi che ti segua. {profile.data?.isPrivate ? 'Il tuo profilo è privato: chi lo apre ti manda una richiesta, e decidi tu.' : 'Il tuo profilo è pubblico: chi lo apre può seguirti subito.'}
+        Mandalo a chi vuoi che ti segua: chi lo apre ti manda una richiesta, e decidi tu.
       </p>
       {noName ? (
         <p className="hint mt-10">

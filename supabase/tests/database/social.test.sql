@@ -1,11 +1,13 @@
--- Home social (migration 0018, ticket 39): seguire con profili pubblici e privati, che cosa si legge di un altro,
--- novità (record, allenamento condiviso, sorpasso), blocco, segnalazione, link d'invito, limiti, account eliminato.
+-- Home social (migration 0018, ticket 39): seguire, che cosa si legge di un altro, novità (record, allenamento
+-- condiviso, sorpasso), blocco, segnalazione, link d'invito, limiti, account eliminato. Dal ticket 46 (0024) tutti i
+-- profili sono pubblici: seguire è sempre una richiesta; di chi non è amico si vedono luogo e punti, non i record.
+-- Dal ticket 42 (0025) i punti sono quelli del motore v3: generale, Skill, Zavorre e i 14 esercizi.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(148);
+select plan(155);
 
--- Anna (pubblica), Bruno (privato), Carla (privata: è lei che guarda), Dario (pubblico), Elena (senza nome),
--- Furio (pubblico), più 31 profili pubblici "Folla" per il limite delle richieste.
+-- Anna, Bruno, Carla (è lei che guarda), Dario, Elena (senza nome), Furio, più 31 profili "Folla" per il limite
+-- delle richieste.
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000a1', 'anna@test.local'),
   ('00000000-0000-0000-0000-0000000000b1', 'bruno@test.local'),
@@ -16,24 +18,49 @@ insert into auth.users (id, email) values
 insert into auth.users (id, email)
 select ('00000000-0000-0000-0000-0000000001' || lpad(g::text, 2, '0'))::uuid, 'folla' || g || '@test.local' from generate_series(1, 31) g;
 
-update public.profiles p set display_name = v.name, country = 'IT', province = v.province, is_private = v.priv
+update public.profiles p set display_name = v.name, country = 'IT', province = v.province
 from (values
-  ('00000000-0000-0000-0000-0000000000a1'::uuid, 'Anna', 'MI', false),
-  ('00000000-0000-0000-0000-0000000000b1', 'Bruno', 'MI', true),
-  ('00000000-0000-0000-0000-0000000000c1', 'Carla', 'BG', true),
-  ('00000000-0000-0000-0000-0000000000d1', 'Dario', 'RM', false),
-  ('00000000-0000-0000-0000-0000000000e1', null, 'MI', true),
-  ('00000000-0000-0000-0000-0000000000f1', 'Furio', 'MI', false)
-) as v (id, name, province, priv)
+  ('00000000-0000-0000-0000-0000000000a1'::uuid, 'Anna', 'MI'),
+  ('00000000-0000-0000-0000-0000000000b1', 'Bruno', 'MI'),
+  ('00000000-0000-0000-0000-0000000000c1', 'Carla', 'BG'),
+  ('00000000-0000-0000-0000-0000000000d1', 'Dario', 'RM'),
+  ('00000000-0000-0000-0000-0000000000e1', null, 'MI'),
+  ('00000000-0000-0000-0000-0000000000f1', 'Furio', 'MI')
+) as v (id, name, province)
 where p.id = v.id;
-update public.profiles set display_name = 'Folla ' || right(id::text, 2), is_private = false where id::text like '00000000-0000-0000-0000-0000000001%';
+update public.profiles set display_name = 'Folla ' || right(id::text, 2) where id::text like '00000000-0000-0000-0000-0000000001%';
 
-insert into public.level_scores (user_id, ft, fs, st, ss, hb, total, rules_version) values
-  ('00000000-0000-0000-0000-0000000000a1', 1000, 0, 0, 0, 0, 1000, 1),
-  ('00000000-0000-0000-0000-0000000000b1', 1000, 1000, 0, 0, 0, 2000, 1),
-  ('00000000-0000-0000-0000-0000000000c1', 1000, 400, 100, 0, 0, 1500, 1),
-  ('00000000-0000-0000-0000-0000000000d1', 500, 0, 0, 0, 0, 500, 1),
-  ('00000000-0000-0000-0000-0000000000f1', 1000, 1000, 1000, 0, 0, 3000, 1);
+-- Punti v3 di un utente, coerenti come li scrive l'app: i 5 esercizi di Skill a `s`, i 5 di Zavorre a `z`, Altro a 0,
+-- più gli esercizi in `extra` (colonna → punti); Skill, Zavorre e generale ricalcolati come nel motore.
+create function pg_temp.punti(u uuid, s int, z int, extra jsonb default '{}') returns void language plpgsql as $$
+declare
+  r public.level_scores;
+begin
+  r := jsonb_populate_record(null::public.level_scores, jsonb_build_object(
+    'user_id', u, 'rules_version', 3,
+    'verticale', s, 'tirata_statica', s, 'tirata_dinamica', s, 'spinta_statica', s, 'spinta_dinamica', s,
+    'trazioni', z, 'muscle_up', z, 'oap', z, 'dip', z, 'hspu', z,
+    'military', 0, 'panca_piana', 0, 'stacco', 0, 'squat', 0) || extra);
+  r.skill := (r.verticale + r.tirata_statica + r.tirata_dinamica + r.spinta_statica + r.spinta_dinamica) / 5;
+  r.zavorre := (r.trazioni + r.muscle_up + r.oap + r.dip + r.hspu) / 5;
+  r.generale := r.skill + r.zavorre;
+  insert into public.level_scores (user_id, generale, skill, zavorre, verticale, tirata_statica, tirata_dinamica, spinta_statica,
+    spinta_dinamica, trazioni, muscle_up, oap, dip, hspu, military, panca_piana, stacco, squat, rules_version)
+  values (r.user_id, r.generale, r.skill, r.zavorre, r.verticale, r.tirata_statica, r.tirata_dinamica, r.spinta_statica,
+    r.spinta_dinamica, r.trazioni, r.muscle_up, r.oap, r.dip, r.hspu, r.military, r.panca_piana, r.stacco, r.squat, r.rules_version)
+  on conflict (user_id) do update set generale = excluded.generale, skill = excluded.skill, zavorre = excluded.zavorre,
+    verticale = excluded.verticale, tirata_statica = excluded.tirata_statica, tirata_dinamica = excluded.tirata_dinamica,
+    spinta_statica = excluded.spinta_statica, spinta_dinamica = excluded.spinta_dinamica, trazioni = excluded.trazioni,
+    muscle_up = excluded.muscle_up, oap = excluded.oap, dip = excluded.dip, hspu = excluded.hspu, military = excluded.military,
+    panca_piana = excluded.panca_piana, stacco = excluded.stacco, squat = excluded.squat, rules_version = excluded.rules_version;
+end $$;
+
+-- Generale: Anna 200, Bruno 400, Carla 320 (più forte di Bruno solo in Skill tirata statica), Dario 100, Furio 600.
+select pg_temp.punti('00000000-0000-0000-0000-0000000000a1', 100, 100);
+select pg_temp.punti('00000000-0000-0000-0000-0000000000b1', 200, 200);
+select pg_temp.punti('00000000-0000-0000-0000-0000000000c1', 150, 150, '{"tirata_statica": 250}');
+select pg_temp.punti('00000000-0000-0000-0000-0000000000d1', 50, 50);
+select pg_temp.punti('00000000-0000-0000-0000-0000000000f1', 300, 300);
 
 create function pg_temp.as_user(uid uuid) returns void language sql as $$
   select set_config('role', 'authenticated', true),
@@ -49,8 +76,8 @@ create function pg_temp.names(r jsonb) returns text language sql as $$
   from jsonb_array_elements(r -> 'rows') with ordinality as t (x, n)
 $$;
 
-select is((select array_agg(public.level_band(t) order by t) from unnest(array[0, 300, 301, 800, 801, 2300, 2301, 3800, 3801, 5300, 5301, 6800]) t),
-  array[0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5], 'fasce del livello complessivo come nel motore');
+select is((select array_agg(public.level_band(t) order by t) from unnest(array[0, 200, 201, 400, 401, 600, 601, 800, 801, 1000, 1001, 1200]) t),
+  array[0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5], 'fasce del livello generale come nel motore (200 punti l''una)');
 select is(public.level_band(null), 0, 'senza punti: Base');
 select is((select count(*)::int from public.profiles where share_records and id::text like '00000000-0000-0000-0000-0000000%'), 37, 'la condivisione dei record nasce accesa');
 
@@ -58,14 +85,14 @@ select is((select count(*)::int from public.profiles where share_records and id:
 -- Anna e Bruno fanno un record che migliora il punteggio e condividono un allenamento.
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
 insert into public.level_records (sub_id, stage, value, date) values ('verticale', 'verticale', 30, current_date);
-update public.level_scores set hb = 100, total = 1100;
+select pg_temp.punti('00000000-0000-0000-0000-0000000000a1', 100, 100, '{"verticale": 125}');
 insert into public.shared_workouts (name, date, items) values ('  Push day ', current_date,
   '[{"name": "Dip", "catalogId": "dip", "measure": "reps", "type": "forza", "rest": 90, "sets": [{"weight": 10, "reps": 8, "seconds": 0}]}]');
 select is((select name from public.shared_workouts), 'Push day', 'il nome dell''allenamento condiviso si ripulisce dagli spazi');
 
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000b1');
 insert into public.level_records (sub_id, stage, value, bodyweight_kg, date) values ('trazioni', 'zavorra', 30, 75, current_date);
-update public.level_scores set st = 100, total = 2100;
+select pg_temp.punti('00000000-0000-0000-0000-0000000000b1', 200, 200, '{"trazioni": 300}');
 insert into public.shared_workouts (name, date, items) values ('Pull day', current_date, '[{"name": "Trazioni", "sets": [{"weight": 0, "reps": 6, "seconds": 0}]}]');
 
 reset role;
@@ -73,14 +100,14 @@ select is((select string_agg(p.display_name || ' ' || e.kind, ', ' order by e.cr
   'Anna record, Anna workout, Bruno record, Bruno workout', 'le novità le crea il database: record che migliora il punteggio e allenamento condiviso');
 select is((select array_agg(k order by k) from jsonb_object_keys((select payload from public.feed_events where kind = 'record' and actor = '00000000-0000-0000-0000-0000000000b1')) k),
   array['date', 'gained', 'stage', 'subId', 'value'], 'di un record escono voce, valore, data e punti guadagnati: mai il peso corporeo');
-select is((select (payload ->> 'gained')::int from public.feed_events where kind = 'record' and actor = '00000000-0000-0000-0000-0000000000b1'), 100, 'punti guadagnati col record');
+select is((select (payload ->> 'gained')::int from public.feed_events where kind = 'record' and actor = '00000000-0000-0000-0000-0000000000b1'), 100, 'punti guadagnati col record: quanto sono saliti gli esercizi');
 select is((select count(*)::int from public.record_candidates), 0, 'il record candidato si consuma');
 
 -- ---------------------------------------------------------------------------------------------------------
--- Carla segue Anna (pubblica: subito) e chiede a Bruno (privato: richiesta).
+-- Carla chiede di seguire Anna e Bruno: sempre una richiesta (0024). Anna accetta, Bruno per ora no.
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000c1');
-select is(public.follow_user('00000000-0000-0000-0000-0000000000a1'), 'accepted', 'profilo pubblico: "Segui" vale subito');
-select is(public.follow_user('00000000-0000-0000-0000-0000000000b1'), 'pending', 'profilo privato: parte una richiesta');
+select is(public.follow_user('00000000-0000-0000-0000-0000000000a1'), 'pending', '"Segui" è sempre una richiesta');
+select is(public.follow_user('00000000-0000-0000-0000-0000000000b1'), 'pending', 'anche verso Bruno');
 select is(public.follow_user('00000000-0000-0000-0000-0000000000b1'), 'pending', 'chiedere due volte non cambia niente');
 select throws_ok($$ select public.follow_user('00000000-0000-0000-0000-0000000000c1') $$, 'P0001', 'Non puoi seguire te stesso', 'non seguo me stessa');
 select throws_ok($$ select public.follow_user('00000000-0000-0000-0000-00000000dead') $$, 'P0002', 'Profilo non trovato', 'profilo che non esiste');
@@ -88,15 +115,18 @@ select throws_ok($$ select public.follow_user('00000000-0000-0000-0000-000000000
 select throws_ok($$ insert into public.follows (follower, followee, status) values ('00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000d1', 'accepted') $$,
   '42501', null, 'non si segue scrivendo nella tabella');
 update public.follows set status = 'accepted';
-select is((select status from public.follows where followee = '00000000-0000-0000-0000-0000000000b1'), 'pending', 'la richiesta non si accetta da soli');
+select is((select count(*)::int from public.follows where status = 'accepted'), 0, 'la richiesta non si accetta da soli');
 delete from public.follows;
 select is((select count(*)::int from public.follows), 2, 'né si cancella dalla tabella');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
+select lives_ok($$ select public.accept_follow('00000000-0000-0000-0000-0000000000c1') $$, 'Anna accetta Carla');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000c1');
 
--- Che cosa legge Carla di Bruno, privato, finché la richiesta è in attesa: nome e livello, nient'altro.
-select is(jsonb_array_length(public.search_people('bru')), 1, 'la ricerca trova anche un profilo privato');
+-- Che cosa legge Carla di Bruno finché la richiesta è in attesa: nome, livello e luogo; i punti nel profilo.
+select is(jsonb_array_length(public.search_people('bru')), 1, 'la ricerca trova chiunque abbia un nome');
 select is(public.search_people('BRU') -> 0, jsonb_build_object('userId', '00000000-0000-0000-0000-0000000000b1', 'name', 'Bruno', 'band', 2,
-  'isPrivate', true, 'relation', 'pending', 'followsMe', 'none', 'country', null, 'province', null, 'region', null),
-  'profilo privato non seguito: solo nome e livello (la fascia), niente luogo');
+  'isPrivate', false, 'relation', 'pending', 'followsMe', 'none', 'country', 'IT', 'province', 'MI', 'region', 'Lombardia'),
+  'chi non è amico: nome, livello (la fascia) e luogo; isPrivate resta, sempre false, per le app di prima');
 select is((select array_agg(k order by k) from jsonb_object_keys(public.search_people('bru') -> 0) k),
   array['band', 'country', 'followsMe', 'isPrivate', 'name', 'province', 'region', 'relation', 'userId'], 'la scheda di una persona non porta punti, record o peso');
 select is(public.search_people('ann') -> 0 ->> 'province', 'MI', 'profilo pubblico: si vede anche il luogo');
@@ -113,17 +143,28 @@ select is((select string_agg(name, ', ') from public.shared_workouts), 'Push day
 select is((select count(*)::int from public.level_records), 0, 'nessun record di altri, nemmeno di chi seguo');
 select is((select count(*)::int from public.level_scores), 1, 'solo i miei punti');
 select is((select count(*)::int from public.profiles), 1, 'solo il mio profilo');
-select ok(pg_temp.names(public.ranking('mondo', 'generale')) not like '%Bruno%', 'in classifica Bruno resta senza nome');
+select is(pg_temp.names(public.ranking('mondo', 'generale')), 'Furio 1, Bruno 2, Carla 3, Anna 4, Dario 5',
+  'in classifica si vedono tutti, anche chi non seguo (Elena, senza nome e senza punti, no)');
 select is(pg_temp.names(public.ranking('amici', 'generale')), 'Carla 1, Anna 2', 'amici: chi seguo con richiesta accettata, più me');
 select is((public.my_people() -> 'following' -> 0 ->> 'relation') || '/' || (public.my_people() -> 'following' -> 1 ->> 'relation'), 'accepted/pending',
   'le mie persone: chi seguo, con le richieste in attesa');
 
--- Profilo di una persona (0021): punti e record condivisi solo di chi seguo con richiesta accettata.
-select is(public.person_profile('00000000-0000-0000-0000-0000000000b1') - 'card', '{"visible": false, "scores": null, "records": []}'::jsonb,
-  'profilo di Bruno, privato con richiesta in attesa: né punti né record');
-select is(public.person_profile('00000000-0000-0000-0000-0000000000b1') -> 'card', public.search_people('bru') -> 0, 'solo la scheda con nome e livello');
-select is(public.person_profile('00000000-0000-0000-0000-0000000000a1') -> 'scores', '{"total": 1100, "ft": 1000, "fs": 0, "st": 0, "ss": 0, "hb": 100}'::jsonb,
-  'profilo di Anna, che seguo: i punti del complessivo e delle 5 categorie');
+-- Profilo di una persona (0021, 0024): i punti di tutti, i record condivisi solo di chi seguo con richiesta accettata.
+select is(public.person_profile('00000000-0000-0000-0000-0000000000b1') - 'card' #- '{scores,exercises}' #- '{scores,endurance}',
+  '{"visible": false, "scores": {"general": 420, "skill": 200, "zavorre": 220}, "records": []}'::jsonb,
+  'profilo di Bruno, non amico (richiesta in attesa): i punti sì, i record no');
+select is(public.person_profile('00000000-0000-0000-0000-0000000000b1') -> 'card', public.search_people('bru') -> 0, 'con la stessa scheda della ricerca');
+select is(public.person_profile('00000000-0000-0000-0000-0000000000d1') - 'card' #- '{scores,exercises}' #- '{scores,endurance}',
+  '{"visible": false, "scores": {"general": 100, "skill": 50, "zavorre": 50}, "records": []}'::jsonb,
+  'profilo di Dario, mai chiesto: i punti sì, i record no');
+select is((select array_agg(k order by k) from jsonb_object_keys(public.person_profile('00000000-0000-0000-0000-0000000000b1')) k),
+  array['card', 'records', 'scores', 'visible'], 'forma del profilo invariata per le app di prima');
+select is(public.person_profile('00000000-0000-0000-0000-0000000000a1') -> 'scores',
+  '{"general": 205, "skill": 105, "zavorre": 100, "exercises": {"verticale": 125, "tirata-statica": 100, "tirata-dinamica": 100,
+    "spinta-statica": 100, "spinta-dinamica": 100, "trazioni": 100, "muscle-up": 100, "oap": 100, "dip": 100, "hspu": 100,
+    "military": 0, "panca-piana": 0, "stacco": 0, "squat": 0},
+    "endurance": {"trazioni": null, "muscle-up": null, "dip": null, "push-up": null}}'::jsonb,
+  'profilo di Anna, che seguo: generale, sezioni, i 14 esercizi e l''Endurance (qui vuota)');
 select is((select string_agg((x ->> 'subId') || ' ' || (x ->> 'stage'), ', ') from jsonb_array_elements(public.person_profile('00000000-0000-0000-0000-0000000000a1') -> 'records') x),
   'verticale verticale', 'e i record che ha condiviso');
 select is(public.person_profile('00000000-0000-0000-0000-00000000dead'), null::jsonb, 'profilo che non esiste: niente');
@@ -134,7 +175,7 @@ select is((public.person_profile('00000000-0000-0000-0000-0000000000c1') ->> 'vi
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000b1');
 select is(public.my_people() -> 'requests' -> 0 ->> 'name', 'Carla', 'Bruno vede la richiesta di Carla');
 select is(public.my_people() -> 'requests' -> 0 ->> 'followsMe', 'pending', 'in attesa');
-select is(public.my_people() -> 'requests' -> 0 -> 'country', 'null'::jsonb, 'di Carla, privata, vede nome e livello ma non il luogo');
+select is(public.my_people() -> 'requests' -> 0 ->> 'province', 'BG', 'di chi chiede vede anche il luogo');
 select is(jsonb_array_length(public.my_people() -> 'followers'), 0, 'finché non accetta non è tra chi lo segue');
 select lives_ok($$ select public.accept_follow('00000000-0000-0000-0000-0000000000c1') $$, 'Bruno accetta');
 select throws_ok($$ select public.accept_follow('00000000-0000-0000-0000-0000000000c1') $$, 'P0002', 'Richiesta non trovata', 'non c''è più niente da accettare');
@@ -149,36 +190,43 @@ select is((public.feed() ->> 'unread')::int, 4, 'quattro non lette');
 select is((select count(*)::int from public.feed_events), 4, 'e le legge anche dalla tabella');
 select is((select count(*)::int from public.shared_workouts), 2, 'e il suo allenamento condiviso');
 select is((select items -> 0 ->> 'name' from public.shared_workouts where name = 'Pull day'), 'Trazioni', 'con gli esercizi dentro');
-select is(public.search_people('bru') -> 0 ->> 'region', 'Lombardia', 'ora vede anche il luogo');
+select is(public.search_people('bru') -> 0 ->> 'relation', 'accepted', 'ora lo segue');
 select is((select count(*)::int from public.level_records), 0, 'ma record e peso corporeo di Bruno restano illeggibili');
 select is(pg_temp.names(public.ranking('amici', 'generale')), 'Bruno 1, Carla 2, Anna 3', 'e Bruno entra tra gli amici in classifica');
-select is((public.person_profile('00000000-0000-0000-0000-0000000000b1') -> 'scores' ->> 'st')::int, 100, 'e nel profilo di Bruno i punti delle categorie');
+select is((public.person_profile('00000000-0000-0000-0000-0000000000b1') -> 'scores' -> 'exercises' ->> 'trazioni')::int, 300, 'e nel profilo di Bruno i punti degli esercizi');
 select is((select array_agg(k order by k) from jsonb_object_keys(public.person_profile('00000000-0000-0000-0000-0000000000b1') -> 'records' -> 0) k),
   array['date', 'gained', 'stage', 'subId', 'value'], 'coi record condivisi: voce, valore, data, punti guadagnati; mai il peso corporeo');
+select is((public.person_profile('00000000-0000-0000-0000-0000000000b1') ->> 'visible')::boolean, true, 'da amica: visible');
+select ok(public.person_profile('00000000-0000-0000-0000-0000000000b1')::text !~ '(bodyweight|75)'
+          and public.search_people('bru')::text !~ '(bodyweight|75)' and public.ranking('mondo', 'generale')::text !~ '(bodyweight|75)',
+  'il peso corporeo di Bruno (75 kg) non esce da profilo, ricerca e classifica');
 select is(pg_temp.kinds(public.feed(1)), 'Bruno workout', 'il limite delle novità');
 select lives_ok($$ select public.feed_mark_read() $$, 'segno le novità come lette');
 select is((public.feed() ->> 'unread')::int, 0, 'nessuna non letta');
 select is((select count(*)::int from jsonb_array_elements(public.feed() -> 'events') x where (x ->> 'unread')::boolean), 0, 'nemmeno riga per riga');
+-- su PGlite l'orologio va al millesimo: senza una pausa il sorpasso qui sotto può nascere nello stesso istante della
+-- lettura e risultare già letto
+select pg_sleep(0.005);
 
 -- ---------------------------------------------------------------------------------------------------------
--- Sorpassi: Anna supera Carla nel Generale, Bruno in Skill tirata.
+-- Sorpassi: Anna supera Carla nel generale (325 su 320), Bruno in Skill tirata statica (300 su 250).
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
-update public.level_scores set hb = 600, total = 1600;
+select pg_temp.punti('00000000-0000-0000-0000-0000000000a1', 100, 125, '{"verticale": 600}');
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000b1');
-update public.level_scores set st = 150, total = 2150;
+select pg_temp.punti('00000000-0000-0000-0000-0000000000b1', 200, 200, '{"trazioni": 300, "tirata_statica": 300}');
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000c1');
 select is(pg_temp.kinds(public.feed(2)), 'Bruno overtake, Anna overtake', 'chi seguo mi supera: arriva la novità del sorpasso');
 select is((public.feed(2) -> 'events' -> 1 -> 'payload' ->> 'metric') || ' / ' || (public.feed(2) -> 'events' -> 0 -> 'payload' ->> 'metric'),
-  'generale / skill-tirata', 'con la classifica in cui è successo');
+  'generale / tirata-statica', 'con la classifica in cui è successo');
 select is((public.feed() ->> 'unread')::int, 2, 'due non lette');
 -- Aprendo una novità sola dalla Home si segna letta solo quella (0022).
 select lives_ok($$ select public.feed_mark_event_read((public.feed(2) -> 'events' -> 1 ->> 'id')::uuid) $$, 'apro il sorpasso di Anna');
 select is((public.feed() ->> 'unread')::int, 1, 'ne resta una non letta');
 select is((public.feed(2) -> 'events' -> 1 ->> 'unread') || ' / ' || (public.feed(2) -> 'events' -> 0 ->> 'unread'), 'false / true', 'quella aperta non è più nuova, l''altra sì');
 -- Carla risale, Anna la supera di nuovo: resta una novità sola, tornata in cima.
-update public.level_scores set fs = 600, total = 1700;
+select pg_temp.punti('00000000-0000-0000-0000-0000000000c1', 150, 150, '{"tirata_statica": 250, "trazioni": 400}');
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
-update public.level_scores set hb = 800, total = 1800;
+select pg_temp.punti('00000000-0000-0000-0000-0000000000a1', 100, 175, '{"verticale": 600}');
 select is((select count(*)::int from public.feed_events where kind = 'overtake'), 0, 'il sorpasso è di chi è stato superato: Anna non lo legge');
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000c1');
 select is(pg_temp.kinds(public.feed(2)), 'Anna overtake, Bruno overtake', 'un secondo sorpasso nella stessa classifica aggiorna la novità');
@@ -197,17 +245,17 @@ select is((select count(*)::int from public.feed_events) + (select count(*)::int
 -- Condivisione dei record: "non condividere" sul record, interruttore del profilo, correzioni, eliminazione.
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
 insert into public.level_records (sub_id, stage, value, date, shared) values ('verticale', 'verticale', 31, current_date, false);
-update public.level_scores set hb = 900, total = 1900;
+select pg_temp.punti('00000000-0000-0000-0000-0000000000a1', 100, 175, '{"verticale": 600, "spinta_statica": 200}');
 select is((select count(*)::int from public.feed_events where kind = 'record'), 1, 'record con "non condividere": nessuna novità');
 update public.profiles set share_records = false;
 insert into public.level_records (sub_id, stage, value, date) values ('verticale', 'verticale', 32, current_date);
-update public.level_scores set hb = 1000, total = 2000;
+select pg_temp.punti('00000000-0000-0000-0000-0000000000a1', 100, 175, '{"verticale": 600, "spinta_statica": 300}');
 select is((select count(*)::int from public.feed_events where kind = 'record'), 1, 'condivisione dei record spenta: nessuna novità');
 update public.profiles set share_records = true;
 insert into public.level_records (sub_id, stage, value, date) values ('verticale', 'verticale', 33, current_date);
-update public.level_scores set hb = 1000, total = 2000;
+select pg_temp.punti('00000000-0000-0000-0000-0000000000a1', 100, 175, '{"verticale": 600, "spinta_statica": 300}');
 select is((select count(*)::int from public.feed_events where kind = 'record'), 1, 'record che non migliora il punteggio: nessuna novità');
-update public.level_scores set hb = 1100, total = 2100;
+select pg_temp.punti('00000000-0000-0000-0000-0000000000a1', 100, 175, '{"verticale": 600, "spinta_statica": 400}');
 select is((select count(*)::int from public.feed_events where kind = 'record'), 2, 'quando il punteggio sale, il record diventa una novità');
 select is((select (payload ->> 'value')::numeric::int from public.feed_events where kind = 'record' order by created_at desc limit 1), 33, 'col suo valore');
 update public.level_records set value = 34 where value = 33;
@@ -215,7 +263,8 @@ select is((select (payload ->> 'value')::numeric::int from public.feed_events wh
 update public.level_records set shared = false where value = 34;
 select is((select count(*)::int from public.feed_events where kind = 'record'), 1, 'togliendo la condivisione al record la novità sparisce');
 insert into public.level_records (sub_id, stage, value, date) values ('verticale', 'verticale', 35, current_date);
-update public.level_scores set hb = 1200, total = 2200, rules_version = 2;
+-- regole ancora più nuove (un'app futura): da qui Anna non entra più nelle classifiche v3
+update public.level_scores set spinta_statica = 500, skill = 280, generale = 455, rules_version = 4;
 select is((select count(*)::int from public.feed_events where kind = 'record'), 1, 'un ricalcolo con regole nuove non crea novità');
 delete from public.level_records where value = 30;
 select is((select count(*)::int from public.feed_events where kind = 'record'), 0, 'eliminando il record sparisce la sua novità');
@@ -230,14 +279,16 @@ select is(pg_temp.kinds(public.feed()), 'Bruno overtake, Bruno workout, Bruno re
 select is((select string_agg(name, ', ') from public.shared_workouts), 'Pull day', 'né il suo allenamento');
 select is(pg_temp.names(public.ranking('amici', 'generale')), 'Bruno 1, Carla 2', 'né lei tra gli amici');
 
--- Da privato a pubblico le richieste in attesa si accettano; tornando privato chi segue resta.
+-- L'app di prima può ancora scrivere "privato" o "pubblico": il profilo resta pubblico e la richiesta in attesa resta
+-- in attesa (prima, diventando pubblici, le richieste si accettavano da sole).
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000d1');
-select is(public.follow_user('00000000-0000-0000-0000-0000000000c1'), 'pending', 'Dario chiede a Carla, privata');
+select is(public.follow_user('00000000-0000-0000-0000-0000000000c1'), 'pending', 'Dario chiede a Carla');
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000c1');
-update public.profiles set is_private = false;
-select is((select status from public.follows where follower = '00000000-0000-0000-0000-0000000000d1'), 'accepted', 'Carla diventa pubblica: la richiesta in attesa si accetta');
 update public.profiles set is_private = true;
-select is((select status from public.follows where follower = '00000000-0000-0000-0000-0000000000d1'), 'accepted', 'torna privata: chi la segue resta');
+select is((select is_private from public.profiles), false, 'scrivere is_private = true non rende privati');
+update public.profiles set is_private = false;
+select is((select status from public.follows where follower = '00000000-0000-0000-0000-0000000000d1'), 'pending', 'scrivere is_private = false non accetta le richieste');
+select lives_ok($$ select public.accept_follow('00000000-0000-0000-0000-0000000000d1') $$, 'Carla accetta Dario');
 select lives_ok($$ select public.remove_follower('00000000-0000-0000-0000-0000000000d1') $$, 'Carla toglie Dario da chi la segue');
 select is((select count(*)::int from public.follows where followee = '00000000-0000-0000-0000-0000000000c1'), 0, 'Dario non la segue più');
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000d1');
@@ -250,8 +301,9 @@ select is((select count(*)::int from public.follows), 0, 'la richiesta rifiutata
 -- ---------------------------------------------------------------------------------------------------------
 -- Blocco.
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000c1');
-select is(public.follow_user('00000000-0000-0000-0000-0000000000f1'), 'accepted', 'Carla segue Furio');
+select is(public.follow_user('00000000-0000-0000-0000-0000000000f1'), 'pending', 'Carla chiede a Furio');
 select ok(pg_temp.names(public.ranking('mondo', 'generale')) like 'Furio 1,%', 'e lo vede primo nel mondo');
+select is((public.person_profile('00000000-0000-0000-0000-0000000000f1') -> 'scores' ->> 'general')::int, 600, 'e ne vede i punti');
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000f1');
 select is(public.follow_user('00000000-0000-0000-0000-0000000000c1'), 'pending', 'Furio chiede a Carla');
 select lives_ok($$ select public.block_user('00000000-0000-0000-0000-0000000000c1') $$, 'Furio blocca Carla');
@@ -260,22 +312,22 @@ select is(public.search_people('car'), '[]'::jsonb, 'chi blocca non trova più l
 select is(public.my_people() -> 'blocked' -> 0 ->> 'name', 'Carla', 'e la vede tra i bloccati');
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000c1');
 select throws_ok($$ select public.follow_user('00000000-0000-0000-0000-0000000000f1') $$, 'P0002', 'Profilo non trovato', 'chi è bloccato non può seguire: il profilo sembra non esistere');
-select is(public.person_profile('00000000-0000-0000-0000-0000000000f1'), null::jsonb, 'né ne apre il profilo');
+select is(public.person_profile('00000000-0000-0000-0000-0000000000f1'), null::jsonb, 'né ne apre il profilo: niente punti, niente scheda');
 select is(public.search_people('fur'), '[]'::jsonb, 'né lo trova nella ricerca');
 select is((select count(*)::int from public.blocks), 0, 'né sa di essere bloccato');
 select ok(pg_temp.names(public.ranking('mondo', 'generale')) not like '%Furio%', 'in classifica la sua riga non si vede più');
-select is((public.ranking('mondo', 'generale') ->> 'participants')::int, 5, 'ma resta contato');
+select is((public.ranking('mondo', 'generale') ->> 'participants')::int, 4, 'ma resta contato (Furio, Bruno, Carla, Dario: Anna ha regole più nuove)');
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000f1');
 select lives_ok($$ select public.unblock_user('00000000-0000-0000-0000-0000000000c1') $$, 'Furio toglie il blocco');
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000c1');
-select is(public.follow_user('00000000-0000-0000-0000-0000000000f1'), 'accepted', 'e Carla può seguirlo di nuovo');
+select is(public.follow_user('00000000-0000-0000-0000-0000000000f1'), 'pending', 'e Carla può chiedergli di nuovo');
 
 -- Limite di richieste al giorno. Dario ne ha già fatte 2.
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000d1');
-select is((select count(*) filter (where public.follow_user(('00000000-0000-0000-0000-0000000001' || lpad(g::text, 2, '0'))::uuid) = 'accepted')::int from generate_series(1, 28) g), 28,
+select is((select count(*) filter (where public.follow_user(('00000000-0000-0000-0000-0000000001' || lpad(g::text, 2, '0'))::uuid) = 'pending')::int from generate_series(1, 28) g), 28,
   'fino a 30 "Segui" in un giorno');
 select throws_ok($$ select public.follow_user('00000000-0000-0000-0000-000000000129') $$, 'P0001', 'Hai raggiunto il limite di richieste per oggi: riprova domani', 'il trentunesimo no');
-select is(public.follow_user('00000000-0000-0000-0000-000000000101'), 'accepted', 'chi seguo già non conta nel limite');
+select is(public.follow_user('00000000-0000-0000-0000-000000000101'), 'pending', 'chi ho già chiesto non conta nel limite');
 
 -- Segnalazione.
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000c1');

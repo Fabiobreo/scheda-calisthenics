@@ -265,7 +265,7 @@ export function AuthScreen({ invite }: { invite?: string }) {
                   <>
                     <PlaceFields value={place} error={errors.place} onChange={(v) => (setPlace(v), errors.place && setErrors({ ...errors, place: undefined }))} />
                     <p className="hint">
-                      Il luogo serve per le classifiche. Il tuo profilo nasce <b>privato</b>: il nome lo vede solo chi ti segue, finché non decidi altrimenti da Account.{' '}
+                      Il luogo serve per le classifiche. Nome, luogo, livello e punti li vedono tutti gli iscritti; record, novità e allenamenti condivisi solo gli amici che accetti. Il peso corporeo non lo vede nessuno.{' '}
                       <Link to="/privacy">Informativa sulla privacy</Link>
                     </p>
                   </>

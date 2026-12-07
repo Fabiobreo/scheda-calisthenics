@@ -154,6 +154,25 @@ impostazione, con stile, sfondo e caratteri di Home e Livello e **al massimo 3�
 | 39 | [Home: amici, novità, condivisione](39-home-amici.md) | 3 | Full-stack + UX | XL | fatto il 25/11, unito su main: migration `0018` (seguire, cerca persone, link, novità, allenamenti condivisi, blocchi) provata su PGlite, **non** su Supabase; Home sulla rotta `/` e prima voce della barra, pagina Persone, condivisione di record e allenamenti; provato nel browser solo con un finto Supabase; **ricerca per nome spenta finché manca l'email dell'informativa**; il mockup Home non è nel repository; da far vedere a Fabio e Michael |
 | 40 | [Punteggi del 26 novembre: skill e handbalance](40-punteggi-26-novembre.md) | 4 | TypeScript + backend | M | fatto il 26/11, **non unito**: skill a 1300 senza Base, Frog stand, punti e fasce nuovi, complessivo 0–6800, migration `0019` provata su PGlite, **non** su Supabase; 4 punti da far confermare a Michael |
 | 41 | [Correzioni grafiche del 25 novembre](41-correzioni-grafiche-25-novembre.md) | 4 | Frontend + UI designer | M | fatto il 26/11, **non unito**: oro tenue, caratteri più piccoli, sfondo, le 5 pagine riviste, niente tipo né peso a tempo in Scheda, lettere dei livelli girate; da far approvare a Michael |
+| 42 | [Punteggi v3: Skill, Zavorre, Endurance, Altro](42-punteggi-v3.md) | 4 | TypeScript + backend + frontend | L | motore fatto il 3/12 (`src/lib/levels/v3`, con test), **l'app usa ancora la v2**: mancano database, pagina Livello, Home e classifiche. **Da rivedere**: i PDF del 4–6/12 cambiano Skill, Zavorre (OAP quinto esercizio, pentagono) ed Endurance; risposte di Michael del 7/12 nel ticket |
+
+---
+
+# Backlog — Materiale di Michael del 7 dicembre 2026
+
+Fonte: la cartella `Kalos` (3 PDF dei punteggi, 12 immagini dei busti) e tre segnalazioni sull'app. I PDF dei
+punteggi stanno nel ticket 42, sezione "Revisione del 4–6 dicembre".
+
+| # | Ticket | Figura principale | Stima | Stato |
+|---|--------|-------------------|-------|-------|
+| 42 | [Punteggi v3, revisione del 4–6 dicembre](42-punteggi-v3.md) | TypeScript + backend + frontend | L | fatto il 7/12, non committato: motore, migration `0025`, pagina Livello, Home, profilo, Atleti; provato su PGlite e nel browser in demo, non su Supabase |
+| 44 | [Profilo di una persona: un solo record per catena](44-storico-record-profilo.md) | Backend | S | fatto il 7/12, non committato; migration `0023` provata su PGlite |
+| 45 | [Un busto per livello, in due versioni](45-busti-per-livello.md) | Frontend + UI designer | M | fatto il 7/12, non committato; da vedere nelle pagine vere e da far confermare a Michael l'abbinamento ai fondi |
+| 46 | [Profili tutti pubblici, con l'amicizia](46-profili-tutti-pubblici.md) | PO (privacy) + full-stack | M | fatto il 7/12, non committato; migration `0024` provata su PGlite; informativa da rileggere (Fabio) |
+| 47 | [Confronta con un'altra persona](47-confronta.md) | Frontend + UI designer | M | fatto il 7/12, non committato; provato nel browser in demo; colori e "solo punti" da confermare a Michael |
+
+Ordine: 44 subito → 42 → 45 → 46 dopo le decisioni → 47.
+Il numero 43 è l'aspetto in Account (Notte/Marmo, metalli), fatto senza file di ticket.
 
 ### Ordine e rilasci
 

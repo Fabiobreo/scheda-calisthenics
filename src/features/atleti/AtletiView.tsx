@@ -33,6 +33,7 @@ import { defaultType } from '../../lib/catalog';
 import { byDay, dayCount, offPlan } from '../../lib/plan';
 import { adherence, adherenceText, athleteAlerts, dayMarks, lastTrainingDate, movedText, summarizeStatuses, weekStatuses, type Alert } from '../../lib/adherence';
 import { chainRule } from '../../lib/levels';
+import { fmtInt } from '../classifiche/rankingView';
 import { GraficiView } from '../grafici/GraficiView';
 import { LivelloView } from '../livello/LivelloView';
 import { SchedeCard } from './SchedeView';
@@ -176,8 +177,8 @@ function AthletesCard({ selected }: { selected?: string }) {
 }
 
 /**
- * Atleta in elenco: busto, nome, livello (nome e % dentro il livello) e data del collegamento. Va dentro il suo `AthleteScope`: il livello usa la
- * stessa cache della sua scheda Livello.
+ * Atleta in elenco: busto (ritagliato sul viso), nome, livello generale v3 (Skill + Zavorre: nome e punti su 1200) e
+ * data del collegamento. Va dentro il suo `AthleteScope`: il livello usa la stessa cache della sua scheda Livello.
  */
 function AthleteHead({ name, since }: { name: string | null; since: string }) {
   const { summary, records, isLoading, error } = useLevel();
@@ -199,7 +200,7 @@ function AthleteHead({ name, since }: { name: string | null; since: string }) {
             'Nessun record'
           ) : (
             <>
-              <b>{summary.name}</b> {summary.percent}%
+              <b>{summary.name}</b> · {fmtInt(summary.total)} pt
             </>
           )}
         </div>

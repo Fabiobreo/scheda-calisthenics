@@ -5,7 +5,7 @@ import { useLevel, useProfile } from '../data/hooks';
 /**
  * Testata comune di tutte le pagine (ticket 33, al posto di marchio e riepilogo del 12): nome grande con il livello
  * sotto (toccandoli si va ad Account, l'icona accanto lo dice) e a destra il cerchio "Totale", che porta a Livello.
- * I numeri sono quelli del motore v2 (`useLevel`): sotto il nome il livello complessivo col suo nome ("Avanzato"),
+ * I numeri sono quelli del motore v3 (`useLevel`): sotto il nome il livello generale col suo nome ("Avanzato"),
  * nel cerchio la % dentro quel livello (30, decisione 1). Altezza fissa: il contenuto non salta quando i dati arrivano.
  */
 export function TopBar({ email, end }: { email: string | null; end?: ReactNode }) {

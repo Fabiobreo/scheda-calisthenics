@@ -3,15 +3,16 @@ import { ConfirmButton, Field, Select } from '../../components/ui';
 import { useCreateLevelRecord, useDeleteLevelRecord, useProfile, useUpdateLevelRecord, type LevelRow } from '../../data/hooks';
 import { shortDate, todayStr } from '../../lib/dates';
 import { numInput, parseNum } from '../../lib/format';
-import { availableEntries, levelSummary, validateRecord, type ChainId, type LevelRecord, type LevelSummary } from '../../lib/levels';
+import { entryOptions, levelSummary, validateRecord, type ChainId, type LevelRecord, type LevelSummary } from '../../lib/levels';
 import {
+  allChains,
   celebrations,
-  chainLevelText,
   chainName,
   chainPercent,
-  entryLevelsText,
+  chainPointsText,
   errorField,
   lastBodyweight,
+  legacyNoWeight,
   missingBodyweight,
   recordText,
   validationMessage,
@@ -27,18 +28,20 @@ const bwText = (records: readonly Row[]) => {
 };
 
 /**
- * Foglio del record di una catena (ticket 34): livello attuale, inserimento di un record e storico.
- * - "Esercizio" propone solo le voci ancora da completare (`availableEntries`): una voce sparisce quando tutti i suoi
- *   livelli sono pieni, anche se li ha riempiti un record più alto.
- * - Il peso corporeo si chiede solo se la formula della voce lo usa, dentro il record, precompilato con l'ultimo.
+ * Foglio del record di una catena (ticket 34, motore v3 dal ticket 42): punti della catena, inserimento di un record e
+ * storico.
+ * - "Esercizio" propone tutte le voci della catena (`entryOptions`): nella v3 non c'è più una voce "completa".
+ * - Il peso corporeo si chiede dove la voce lo usa (tutto tranne le verticali), dentro il record, precompilato con
+ *   l'ultimo.
  * - I controlli sono quelli del motore (`validateRecord`): fuori dai limiti c'è un messaggio e non si salva niente.
- * - Lo storico resta visibile e correggibile, anche per le voci già complete; a catena tutta completa non c'è il
- *   modulo, solo "Catena completata" e lo storico.
+ * - Lo storico resta visibile e correggibile; un record della v2 senza peso si può correggere anche senza aggiungerlo
+ *   (resta sulla stessa voce: il database lo accetta), ma il modulo lo propone.
  * - "Non condividere con gli amici" (ticket 39): il record non diventa una novità per chi segue l'utente. Compare solo
  *   se la condivisione dei record è accesa in Account.
  */
 export function RecordSheet({
   chainId,
+  entry,
   records,
   summary,
   onClose,
@@ -46,6 +49,8 @@ export function RecordSheet({
   readOnly = false,
 }: {
   chainId: ChainId;
+  /** voce da proporre per prima (dall'Endurance: la voce a ripetizioni) */
+  entry?: string;
   records: Row[];
   summary: LevelSummary<Row>;
   onClose: () => void;
@@ -53,14 +58,14 @@ export function RecordSheet({
   /** il trainer legge i record dell'atleta: niente inserimento, modifica o eliminazione */
   readOnly?: boolean;
 }) {
-  const score = summary.categories.flatMap((c) => c.chains).find((c) => c.chainId === chainId)!;
-  // tutte le voci della catena coi limiti del campo (senza record nessuna è piena) e quelle ancora da completare
-  const all = useMemo(() => availableEntries(chainId, []), [chainId]);
-  const todo = availableEntries(chainId, records);
+  const score = allChains(summary).find((c) => c.chainId === chainId)!;
+  // tutte le voci della catena coi limiti del campo
+  const all = useMemo(() => entryOptions(chainId), [chainId]);
+  const first = all.find((o) => o.entryId === entry)?.entryId ?? all[0]?.entryId ?? '';
   const history = records.filter((r) => r.chainId === chainId).sort((a, b) => (b.date === a.date ? b.createdAt.localeCompare(a.createdAt) : b.date.localeCompare(a.date)));
 
   const [editing, setEditing] = useState<Row | null>(null);
-  const [entryId, setEntryId] = useState(() => todo[0]?.entryId ?? '');
+  const [entryId, setEntryId] = useState(first);
   const [value, setValue] = useState('');
   const [date, setDate] = useState(todayStr());
   const [bw, setBw] = useState(() => bwText(records));
@@ -91,8 +96,7 @@ export function RecordSheet({
     };
   }, []);
 
-  // correggendo un record la sua voce resta tra le scelte anche se è già completa
-  const options = editing ? all.filter((o) => o.entryId === editing.stage || todo.some((t) => t.entryId === o.entryId)) : todo;
+  const options = all;
   const opt = options.find((o) => o.entryId === entryId) ?? options[0];
   const known = (r: Row) => all.some((o) => o.entryId === r.stage);
 
@@ -116,7 +120,7 @@ export function RecordSheet({
 
   const cancelEdit = () => {
     setEditing(null);
-    setEntryId(todo[0]?.entryId ?? '');
+    setEntryId(first);
     setValue('');
     setDate(todayStr());
     setBw(bwText(records));
@@ -132,9 +136,10 @@ export function RecordSheet({
     // il peso corporeo va nel record solo se la formula della voce lo usa
     const bodyweightKg = opt.usesBodyweight ? (bw.trim() ? Math.round(parseNum(bw) * 10) / 10 : null) : null;
     const rec: LevelRecord = { chainId, entry: opt.entryId, value: parseNum(value), bodyweightKg };
-    // un record nuovo deve stare su una voce ancora da completare; una correzione no (30, decisione 6)
-    const bad = validateRecord(rec, editing ? undefined : records);
-    if (bad) {
+    // un record della v2 senza peso, corretto sulla stessa voce, resta valido senza peso (lo accetta anche il database)
+    const legacy = !!editing && editing.bodyweightKg === null && editing.stage === opt.entryId && bodyweightKg === null;
+    const bad = validateRecord(rec);
+    if (bad && !(legacy && bad === 'bodyweight-missing')) {
       const msg = validationMessage(bad, opt);
       return errorField(bad) === 'bodyweight' ? setBwErr(msg) : setErr(msg);
     }
@@ -146,8 +151,6 @@ export function RecordSheet({
     if (editing) update.mutate({ id: editing.id, patch: { stage: opt.entryId, value: rec.value, bodyweightKg, date, shared: !noShare } }, { onSuccess: done });
     else create.mutate({ subId: chainId, stage: opt.entryId, value: rec.value, bodyweightKg, date, note: null, shared: !noShare }, { onSuccess: done });
   };
-
-  const levelText = chainLevelText(score);
 
   return (
     <div className="sheet-back" onClick={(e) => e.target === e.currentTarget && onClose()}>
@@ -161,12 +164,10 @@ export function RecordSheet({
           </button>
         </div>
         <p className="rec-now">
-          {levelText && <b>{chainPercent(score)}%</b>}
-          <span>{levelText ?? 'Ancora nessun livello'}</span>
+          {score.points > 0 && <b>{chainPercent(score)}%</b>}
+          <span>{chainPointsText(score)}</span>
         </p>
         <p className="hint">{score.best ? `Record: ${recordText(score.best)} · ${shortDate(score.best.date)}` : 'Ancora nessun record'}</p>
-
-        {!readOnly && !opt && <p className="coach-note rec-done">Catena completata: hai riempito tutti i livelli.</p>}
 
         {!readOnly && opt && (
           <form className="form" onSubmit={save} noValidate>
@@ -180,10 +181,6 @@ export function RecordSheet({
                 clearErrors();
               }}
             />
-            <p className="hint">
-              {entryLevelsText(chainId, opt)}
-              {opt.levels.length > 1 ? ': quale raggiungi lo decide il valore.' : '.'}
-            </p>
             <Field
               label={valueLabel(opt)}
               inputMode={opt.measure === 'kg' ? 'decimal' : 'numeric'}
@@ -202,7 +199,11 @@ export function RecordSheet({
                 inputMode="decimal"
                 autoComplete="off"
                 value={bw}
-                hint="Il tuo peso il giorno del record: serve a calcolarne i punti."
+                hint={
+                  editing && editing.bodyweightKg === null
+                    ? 'Questo record non aveva il peso: aggiungilo e i punti terranno conto del tuo peso.'
+                    : 'Il tuo peso il giorno del record: serve a calcolarne i punti.'
+                }
                 error={bwErr ?? undefined}
                 onChange={(e) => {
                   setBw(e.target.value);
@@ -251,6 +252,7 @@ export function RecordSheet({
                   <b>{recordText(r)}</b>
                   {score.best?.id === r.id && <span className="pr"> · migliore</span>}
                   {missingBodyweight(r) && <span className="warn"> · manca il peso: non conta</span>}
+                  {legacyNoWeight(r) && <span className="rec-old"> · senza peso: vale come a 60 kg{readOnly ? '' : ', correggilo col tuo peso'}</span>}
                   <small>
                     {shortDate(r.date)}
                     {r.bodyweightKg !== null && ` · peso ${numInput(r.bodyweightKg)} kg`}

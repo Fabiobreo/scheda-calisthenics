@@ -1,3 +1,5 @@
+import type { EnduranceId, ExerciseId, ScoreMetric } from '../lib/levels';
+
 export interface Profile {
   /** nome mostrato agli altri (es. al trainer); null = non ancora scelto */
   displayName: string | null;
@@ -9,8 +11,6 @@ export interface Profile {
   province: string | null;
   /** regione ricavata dalla provincia dal database: si legge soltanto */
   region: string | null;
-  /** true (valore di partenza) = nelle classifiche il nome lo vede solo chi segue l'utente */
-  isPrivate: boolean;
   /** true (valore di partenza) = un record che migliora il punteggio diventa una novità per chi mi segue (ticket 39) */
   shareRecords: boolean;
 }
@@ -22,8 +22,11 @@ export type ProfilePatch = Partial<Omit<Profile, 'region'>>;
 export type RankingScope = 'amici' | 'provincia' | 'regione' | 'nazione' | 'mondo';
 export const RANKING_SCOPES: readonly RankingScope[] = ['amici', 'provincia', 'regione', 'nazione', 'mondo'];
 
-/** Metrica di una classifica: il punteggio complessivo ("Generale") o una delle 5 categorie del motore. */
-export type RankingMetric = 'generale' | 'fondamentali-tirata' | 'fondamentali-spinta' | 'skill-tirata' | 'skill-spinta' | 'handbalance';
+/**
+ * Metrica di una classifica (ticket 42): generale, Skill, Zavorre, i 14 esercizi, i 4 di Endurance
+ * (`SCORE_METRICS` in src/lib/levels/scores.ts). Nelle metriche di Endurance il punteggio è la percentuale.
+ */
+export type RankingMetric = ScoreMetric;
 
 /** Dove sono in una classifica. */
 export interface RankingPlace {
@@ -31,11 +34,11 @@ export interface RankingPlace {
   metric: RankingMetric;
   /** false se l'ambito non vale per me: provincia e regione fuori dall'Italia, o luogo non ancora indicato */
   available: boolean;
-  /** 1 = primo; a pari punti stessa posizione; null se non ho ancora punti */
+  /** 1 = primo; a pari punti stessa posizione (Endurance: mai pari); null se non ho ancora punti */
   position: number | null;
-  /** quanti hanno almeno un punto nell'ambito (contano anche i profili privati) */
+  /** quanti hanno almeno un punto nella metrica nell'ambito, o un record di Endurance (contano anche chi non ha un nome e chi è bloccato) */
   participants: number;
-  /** i miei punti nella metrica */
+  /** i miei punti nella metrica; nell'Endurance la mia percentuale su tutti gli utenti */
   score: number | null;
 }
 
@@ -205,18 +208,18 @@ export interface PlanChanges {
 export const DEFAULT_REST = 90;
 
 /**
- * Record di livello (ticket 09, formato v2 del ticket 32): voce + valore in una data, col peso corporeo dentro
- * quando la formula della voce lo usa. Il punteggio si calcola sempre dai record, non si salva.
+ * Record di livello (ticket 09, formato del ticket 32, lo stesso col motore v3): voce + valore in una data, col peso
+ * corporeo dentro quando la voce lo usa. Il punteggio si calcola sempre dai record, non si salva.
  */
 export interface LevelRecordRow {
   id: string;
-  /** catena (es. 'planche'), vedi src/lib/levels/v2/rules.ts */
+  /** catena (es. 'planche'), vedi src/lib/levels/v3/rules.ts */
   subId: string;
-  /** voce della catena nel motore v2 (es. 'straddle', 'zavorra', 'massimale') */
+  /** voce della catena (es. 'straddle', 'zavorra', 'massimale') */
   stage: string;
   /** ripetizioni, secondi o kg secondo la voce */
   value: number;
-  /** peso corporeo (kg) al momento del record: solo se la voce lo usa (`usesBodyweight`), altrimenti null */
+  /** peso corporeo (kg) al momento del record: solo se la voce lo usa (`usesBodyweight`), altrimenti null; null anche nei record v2 di voci che allora non lo chiedevano */
   bodyweightKg: number | null;
   /** YYYY-MM-DD */
   date: string;
@@ -236,15 +239,15 @@ export type LevelRecordInput = Omit<LevelRecordRow, 'id' | 'createdAt' | 'shared
 export type FollowState = 'none' | 'pending' | 'accepted';
 
 /**
- * Quello che si può vedere di una persona: nome e livello (la fascia, non i punti) sempre; il luogo solo se il suo
- * profilo è pubblico o se la seguo. Record e peso corporeo non arrivano mai.
+ * La scheda di una persona: nome, livello (la fascia) e luogo, se l'ha indicato (dal ticket 46 tutti i profili sono
+ * pubblici). Record e peso corporeo non arrivano mai. Il database manda ancora `isPrivate` (sempre false) per le app
+ * installate prima: qui non serve più.
  */
 export interface PersonCard {
   userId: string;
   name: string | null;
-  /** fascia del livello complessivo: 0 = Base … 5 = Leggenda */
+  /** fascia del livello generale v3: 0 = Base … 5 = Leggenda (chi ha solo punti v2: 0) */
   band: number;
-  isPrivate: boolean;
   /** io verso di lei */
   relation: FollowState;
   /** lei verso di me */
@@ -254,24 +257,32 @@ export interface PersonCard {
   region: string | null;
 }
 
-/** Punti di una persona: complessivo e le 5 categorie (fondamentali tirata e spinta, skill tirata e spinta, handbalance). */
+/** Endurance di una persona in un esercizio: percentuale e posizione su tutti gli utenti (mai ripetizioni o peso). */
+export interface EndurancePlace {
+  percent: number;
+  position: number;
+  participants: number;
+}
+
+/** Punti v3 di una persona (migration 0025): generale, sezioni, i 14 esercizi e l'Endurance. */
 export interface PersonScores {
-  total: number;
-  ft: number;
-  fs: number;
-  st: number;
-  ss: number;
-  hb: number;
+  general: number;
+  skill: number;
+  zavorre: number;
+  exercises: Record<ExerciseId, number>;
+  /** null in un esercizio senza record */
+  endurance: Record<EnduranceId, EndurancePlace | null>;
 }
 
 /**
- * Il profilo di una persona (migration 0021). Punti e record condivisi arrivano solo se la seguo con richiesta
- * accettata (`visible`); altrimenti c'è solo la scheda. Il peso corporeo e i record non condivisi non arrivano mai.
+ * Il profilo di una persona (migration 0021, 0024). I punti arrivano a tutti; i record condivisi solo se la seguo con
+ * richiesta accettata (`visible`). Il peso corporeo e i record non condivisi non arrivano mai.
  */
 export interface PersonProfile {
   card: PersonCard;
+  /** true se la seguo con richiesta accettata (o se sono io): solo allora arrivano i record */
   visible: boolean;
-  /** null: non la seguo, o non ha ancora punti */
+  /** null: non ha ancora punti v3 né record di Endurance */
   scores: PersonScores | null;
   /** i record che ha condiviso, dal più recente: come il `payload` di una novità "record" */
   records: Record<string, unknown>[];

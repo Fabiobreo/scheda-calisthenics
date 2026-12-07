@@ -7,7 +7,9 @@ interface ImportMetaEnv {
   readonly VITE_SUPPORT_EMAIL?: string;
   /**
    * Email di contatto del titolare del trattamento, scritta nell'informativa sulla privacy (ticket 38). Finché manca
-   * l'informativa è incompleta e i profili non si possono rendere pubblici.
+   * l'informativa è incompleta e la ricerca per nome resta spenta (ticket 46).
    */
   readonly VITE_PRIVACY_EMAIL?: string;
+  /** '1' = modalità demo, solo col server di sviluppo: niente accesso né Supabase, dati finti (src/demo, `.env.demo`). */
+  readonly VITE_DEMO?: string;
 }

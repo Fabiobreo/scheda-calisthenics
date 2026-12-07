@@ -1,8 +1,10 @@
--- Classifiche (migration 0017, ticket 38): luogo e visibilità del profilo, punti sul server, posizioni nei 5 ambiti
--- e nelle 6 metriche, profili privati invisibili fuori da chi li segue, nessuna lettura di record e peso altrui.
+-- Classifiche (migration 0017, ticket 38): luogo del profilo, punti sul server, posizioni nei 5 ambiti, nessuna
+-- lettura di record e peso altrui. Dal ticket 42 (0025) le metriche sono quelle del motore v3: generale, Skill,
+-- Zavorre, i 14 esercizi (partecipa chi ha almeno un punto in quella metrica) e l'Endurance (endurance.test.sql). Dal ticket 46 (0024) tutti i profili sono pubblici: si vede la
+-- riga di chiunque abbia punti e un nome; chi non ha un nome conta nelle posizioni ma la sua riga non si vede.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(74);
+select plan(80);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000a1', 'anna@test.local'),
@@ -16,8 +18,8 @@ insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-000000000093', 'ivo@test.local'),
   ('00000000-0000-0000-0000-000000000094', 'katia@test.local');
 
-select is((select count(*)::int from public.profiles where id::text like '00000000-0000-0000-0000-0000000000%' and is_private), 10,
-  'chi si iscrive nasce privato');
+select is((select count(*)::int from public.profiles where id::text like '00000000-0000-0000-0000-0000000000%' and not is_private), 10,
+  'chi si iscrive nasce pubblico (ticket 46)');
 select is((select count(*)::int from public.provinces), 107, '107 province');
 select is((select count(distinct region)::int from public.provinces), 20, '20 regioni');
 
@@ -33,42 +35,65 @@ select is((select coalesce(country, '-') || '/' || coalesce(province, '-') from 
 select is((select country || '/' || coalesce(province, '-') from public.profiles where id = '00000000-0000-0000-0000-000000000097'),
   'DE/-', 'registrazione: fuori dall''Italia niente provincia');
 
---            nome     nazione  provincia  privato   ft    fs   st   ss   hb   totale
--- Anna       IT       MI       no        1000   800  400  300  500   3000
--- Bruno      IT       MI       sì         500   500  500  500  500   2500   (Furio lo segue)
--- Carla      IT       BG       no         400   400  400  400  400   2000
--- Dario      IT       RM       no         300   300  300  300  300   1500
--- Elena      FR       —        no         800   800  800  800  800   4000
--- Furio      IT       MI       sì         100   200  300  400    0   1000
--- Gina       IT       MI       no           0     0    0    0    0      0   (nessun punto: non partecipa)
--- Hugo       —        —        no         100   100  100  100  100    500
--- Ivo        IT       MI       sì         nessuna riga di punti
--- Katia      IT       MI       sì         600   600  600  500  500   2800   (richiesta di Furio in attesa)
-update public.profiles p set display_name = v.name, country = v.country, province = v.province, is_private = v.priv
+--            nome     nazione  provincia   esercizi di Skill  di Zavorre   altro            generale
+-- Anna       IT       MI          300                300          —                600
+-- Bruno      IT       MI          250                250          military 50      500   (Furio lo segue)
+-- Carla      IT       BG          200                200          —                400
+-- Dario      IT       RM          150                150          —                300
+-- Elena      FR       —           400                400          —                800
+-- Furio      IT       MI          100 (tir. st. 150) 100          military 50      210
+-- Gina       IT       MI            0                  0          —                  0   (nessun punto: non partecipa)
+-- Hugo       —        —            50                 50          —                100
+-- Ivo        IT       MI          senza nome, nessuna riga di punti
+-- Katia      IT       MI          280                280          military 80      560   (richiesta di Furio in attesa)
+update public.profiles p set display_name = v.name, country = v.country, province = v.province
 from (values
-  ('00000000-0000-0000-0000-0000000000a1'::uuid, 'Anna', 'IT', 'MI', false),
-  ('00000000-0000-0000-0000-0000000000b1', 'Bruno', 'IT', 'MI', true),
-  ('00000000-0000-0000-0000-0000000000c1', 'Carla', 'IT', 'BG', false),
-  ('00000000-0000-0000-0000-0000000000d1', 'Dario', 'IT', 'RM', false),
-  ('00000000-0000-0000-0000-0000000000e1', 'Elena', 'FR', null, false),
-  ('00000000-0000-0000-0000-0000000000f1', 'Furio', 'IT', 'MI', true),
-  ('00000000-0000-0000-0000-000000000091', 'Gina', 'IT', 'MI', false),
-  ('00000000-0000-0000-0000-000000000092', 'Hugo', null, null, false),
-  ('00000000-0000-0000-0000-000000000093', null, 'IT', 'MI', true),
-  ('00000000-0000-0000-0000-000000000094', 'Katia', 'IT', 'MI', true)
-) as v (id, name, country, province, priv)
+  ('00000000-0000-0000-0000-0000000000a1'::uuid, 'Anna', 'IT', 'MI'),
+  ('00000000-0000-0000-0000-0000000000b1', 'Bruno', 'IT', 'MI'),
+  ('00000000-0000-0000-0000-0000000000c1', 'Carla', 'IT', 'BG'),
+  ('00000000-0000-0000-0000-0000000000d1', 'Dario', 'IT', 'RM'),
+  ('00000000-0000-0000-0000-0000000000e1', 'Elena', 'FR', null),
+  ('00000000-0000-0000-0000-0000000000f1', 'Furio', 'IT', 'MI'),
+  ('00000000-0000-0000-0000-000000000091', 'Gina', 'IT', 'MI'),
+  ('00000000-0000-0000-0000-000000000092', 'Hugo', null, null),
+  ('00000000-0000-0000-0000-000000000093', null, 'IT', 'MI'),
+  ('00000000-0000-0000-0000-000000000094', 'Katia', 'IT', 'MI')
+) as v (id, name, country, province)
 where p.id = v.id;
 
-insert into public.level_scores (user_id, ft, fs, st, ss, hb, total, rules_version) values
-  ('00000000-0000-0000-0000-0000000000a1', 1000, 800, 400, 300, 500, 3000, 1),
-  ('00000000-0000-0000-0000-0000000000b1', 500, 500, 500, 500, 500, 2500, 1),
-  ('00000000-0000-0000-0000-0000000000c1', 400, 400, 400, 400, 400, 2000, 1),
-  ('00000000-0000-0000-0000-0000000000d1', 300, 300, 300, 300, 300, 1500, 1),
-  ('00000000-0000-0000-0000-0000000000e1', 800, 800, 800, 800, 800, 4000, 1),
-  ('00000000-0000-0000-0000-0000000000f1', 100, 200, 300, 400, 0, 1000, 1),
-  ('00000000-0000-0000-0000-000000000091', 0, 0, 0, 0, 0, 0, 1),
-  ('00000000-0000-0000-0000-000000000092', 100, 100, 100, 100, 100, 500, 1),
-  ('00000000-0000-0000-0000-000000000094', 600, 600, 600, 500, 500, 2800, 1);
+-- Punti v3 di un utente, coerenti come li scrive l'app: i 5 esercizi di Skill a `s`, i 5 di Zavorre a `z`, Altro a 0,
+-- più gli esercizi in `extra` (colonna → punti); Skill, Zavorre e generale ricalcolati come nel motore.
+create function pg_temp.punti(u uuid, s int, z int, extra jsonb default '{}') returns void language plpgsql as $$
+declare
+  r public.level_scores;
+begin
+  r := jsonb_populate_record(null::public.level_scores, jsonb_build_object(
+    'user_id', u, 'rules_version', 3,
+    'verticale', s, 'tirata_statica', s, 'tirata_dinamica', s, 'spinta_statica', s, 'spinta_dinamica', s,
+    'trazioni', z, 'muscle_up', z, 'oap', z, 'dip', z, 'hspu', z,
+    'military', 0, 'panca_piana', 0, 'stacco', 0, 'squat', 0) || extra);
+  r.skill := (r.verticale + r.tirata_statica + r.tirata_dinamica + r.spinta_statica + r.spinta_dinamica) / 5;
+  r.zavorre := (r.trazioni + r.muscle_up + r.oap + r.dip + r.hspu) / 5;
+  r.generale := r.skill + r.zavorre;
+  insert into public.level_scores (user_id, generale, skill, zavorre, verticale, tirata_statica, tirata_dinamica, spinta_statica,
+    spinta_dinamica, trazioni, muscle_up, oap, dip, hspu, military, panca_piana, stacco, squat, rules_version)
+  values (r.user_id, r.generale, r.skill, r.zavorre, r.verticale, r.tirata_statica, r.tirata_dinamica, r.spinta_statica,
+    r.spinta_dinamica, r.trazioni, r.muscle_up, r.oap, r.dip, r.hspu, r.military, r.panca_piana, r.stacco, r.squat, r.rules_version)
+  on conflict (user_id) do update set generale = excluded.generale, skill = excluded.skill, zavorre = excluded.zavorre,
+    verticale = excluded.verticale, tirata_statica = excluded.tirata_statica, tirata_dinamica = excluded.tirata_dinamica,
+    spinta_statica = excluded.spinta_statica, spinta_dinamica = excluded.spinta_dinamica, trazioni = excluded.trazioni,
+    muscle_up = excluded.muscle_up, oap = excluded.oap, dip = excluded.dip, hspu = excluded.hspu, military = excluded.military,
+    panca_piana = excluded.panca_piana, stacco = excluded.stacco, squat = excluded.squat, rules_version = excluded.rules_version;
+end $$;
+select pg_temp.punti('00000000-0000-0000-0000-0000000000a1', 300, 300);
+select pg_temp.punti('00000000-0000-0000-0000-0000000000b1', 250, 250, '{"military": 50}');
+select pg_temp.punti('00000000-0000-0000-0000-0000000000c1', 200, 200);
+select pg_temp.punti('00000000-0000-0000-0000-0000000000d1', 150, 150);
+select pg_temp.punti('00000000-0000-0000-0000-0000000000e1', 400, 400);
+select pg_temp.punti('00000000-0000-0000-0000-0000000000f1', 100, 100, '{"tirata_statica": 150, "military": 50}');
+select pg_temp.punti('00000000-0000-0000-0000-000000000091', 0, 0);
+select pg_temp.punti('00000000-0000-0000-0000-000000000092', 50, 50);
+select pg_temp.punti('00000000-0000-0000-0000-000000000094', 280, 280, '{"military": 80}');
 
 insert into public.follows (follower, followee, status) values
   ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000000b1', 'accepted'),
@@ -93,33 +118,34 @@ create function pg_temp.pos(r jsonb) returns text language sql as $$
 $$;
 
 select is((select province || '/' || region || '/' || is_private from public.level_scores where user_id = '00000000-0000-0000-0000-0000000000c1'),
-  'BG/Lombardia/false', 'i punti portano la copia di luogo e visibilità del profilo');
+  'BG/Lombardia/false', 'i punti portano la copia del luogo del profilo (e della visibilità, sempre pubblica)');
 
--- Furio: privato, Milano, segue Bruno (accettato) e ha chiesto a Katia (in attesa).
+-- Furio: Milano, segue Bruno (accettato) e ha chiesto a Katia (in attesa).
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000f1');
 select is(pg_temp.pos(public.ranking('mondo', 'generale')), '7/8', 'mondo: settimo su 8 (chi ha 0 punti o nessuna riga non partecipa)');
 select is(pg_temp.pos(public.ranking('nazione', 'generale')), '6/6', 'nazione: sesto su 6');
 select is(pg_temp.pos(public.ranking('regione', 'generale')), '5/5', 'regione: quinto su 5');
 select is(pg_temp.pos(public.ranking('provincia', 'generale')), '4/4', 'provincia: quarto su 4');
 select is(pg_temp.pos(public.ranking('amici', 'generale')), '2/2', 'amici: chi seguo (accettato) più me');
-select is(pg_temp.names(public.ranking('mondo', 'generale')), 'Elena 1, Anna 2, Bruno 4, Carla 5, Dario 6, Furio 7, Hugo 8',
-  'mondo: prime 3 visibili e vicini; Katia (privata, richiesta in attesa) non compare ma occupa la terza posizione');
-select is(pg_temp.names(public.ranking('provincia', 'generale')), 'Anna 1, Bruno 3, Furio 4', 'provincia: Katia è seconda e non si vede');
+select is(pg_temp.names(public.ranking('mondo', 'generale')), 'Elena 1, Anna 2, Katia 3, Carla 5, Dario 6, Furio 7, Hugo 8',
+  'mondo: prime 3 e vicini; Katia si vede anche con la richiesta in attesa, Bruno (che seguo) è fuori dai vicini');
+select is(pg_temp.names(public.ranking('provincia', 'generale')), 'Anna 1, Katia 2, Bruno 3, Furio 4', 'provincia: tutte le righe');
 select is(pg_temp.names(public.ranking('amici', 'generale')), 'Bruno 1, Furio 2', 'amici: le due righe');
-select is((public.ranking('mondo', 'generale') ->> 'score')::int, 1000, 'i miei punti nella metrica');
+select is((public.ranking('mondo', 'generale') ->> 'score')::int, 210, 'i miei punti nella metrica');
 select is((select count(*)::int from jsonb_array_elements(public.ranking('mondo', 'generale') -> 'rows') x where (x ->> 'me')::boolean), 1, 'una sola riga è la mia');
 select is((select array_agg(k order by k) from jsonb_object_keys(public.ranking('mondo', 'generale') -> 'rows' -> 0) k),
   array['me', 'name', 'position', 'score', 'userId'], 'di una riga escono solo nome, punti, posizione e identificativo');
 
--- Le 5 categorie.
-select is(pg_temp.pos(public.ranking('mondo', 'fondamentali-tirata')), '7/8', 'fondamentali tirata: settimo a pari merito con Hugo');
-select is(pg_temp.pos(public.ranking('mondo', 'fondamentali-spinta')), '7/8', 'fondamentali spinta');
-select is(pg_temp.pos(public.ranking('mondo', 'skill-tirata')), '6/8', 'skill tirata: sesto a pari merito con Dario');
-select is(pg_temp.pos(public.ranking('mondo', 'skill-spinta')), '4/8', 'skill spinta: quarto a pari merito con Carla');
-select is(pg_temp.pos(public.ranking('mondo', 'handbalance')), '8/8', 'handbalance: 0 punti nella categoria, ultimo');
-select is(pg_temp.pos(public.ranking('provincia', 'skill-spinta')), '3/4', 'una categoria dentro la provincia');
-select is(pg_temp.names(public.ranking('nazione', 'skill-spinta')), 'Bruno 1, Carla 3, Furio 3, Anna 5, Dario 5',
-  'a pari punti stessa posizione');
+-- Sezioni ed esercizi.
+select is(pg_temp.pos(public.ranking('mondo', 'skill')), '7/8', 'Skill: settimo');
+select is(pg_temp.pos(public.ranking('mondo', 'zavorre')), '7/8', 'Zavorre: settimo');
+select is(pg_temp.pos(public.ranking('mondo', 'tirata-statica')), '6/8', 'Skill tirata statica: sesto a pari merito con Dario');
+select is(pg_temp.pos(public.ranking('mondo', 'military')), '2/3', 'Military (Altro): partecipa solo chi ha punti nell''esercizio');
+select is(pg_temp.pos(public.ranking('mondo', 'squat')), '-/0', 'Squat: nessuno ha punti, nessun partecipante');
+select is(pg_temp.pos(public.ranking('provincia', 'tirata-statica')), '4/4', 'un esercizio dentro la provincia');
+select is(pg_temp.names(public.ranking('nazione', 'military')), 'Katia 1, Bruno 2, Furio 2', 'a pari punti stessa posizione');
+select is((public.ranking('mondo', 'handbalance') ->> 'available')::boolean, false,
+  'le categorie della v2 (app installata prima): classifica non disponibile, senza errore');
 
 -- I 5 riquadri in una chiamata.
 select is((select string_agg(k || ' ' || pg_temp.pos(v), ', ' order by k) from jsonb_each(public.ranking_overview('generale')) as t (k, v)),
@@ -136,26 +162,33 @@ select is((select count(*)::int from public.follows), 2, 'vedo le mie due righe 
 select throws_ok($$ insert into public.follows (follower, followee, status) values ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000000a1', 'accepted') $$,
   '42501', null, 'non si segue scrivendo nella tabella');
 update public.follows set status = 'accepted';
-select throws_ok($$ insert into public.level_scores (user_id, ft, fs, st, ss, hb, total, rules_version) values ('00000000-0000-0000-0000-000000000093', 1, 0, 0, 0, 0, 1, 1) $$,
+select throws_ok($$ select pg_temp.punti('00000000-0000-0000-0000-000000000093', 5, 0) $$,
   '42501', null, 'non scrivo i punti di un altro');
-update public.level_scores set total = 7000, ft = 1400, fs = 1400, st = 1400, ss = 1400, hb = 1400;
+update public.level_scores set generale = 1200, skill = 600, zavorre = 600, verticale = 600, tirata_statica = 600, tirata_dinamica = 600, spinta_statica = 600, spinta_dinamica = 600, trazioni = 600, muscle_up = 600, oap = 600, dip = 600, hspu = 600, military = 600, panca_piana = 600, stacco = 600, squat = 600;
 select is(pg_temp.pos(public.ranking('mondo', 'generale')), '1/8', 'un aggiornamento senza filtro tocca solo la mia riga');
-select is(pg_temp.names(public.ranking('mondo', 'generale')), 'Furio 1, Elena 2, Anna 3', 'e Katia resta nascosta (richiesta ancora in attesa)');
+select is(pg_temp.names(public.ranking('mondo', 'generale')), 'Furio 1, Elena 2, Anna 3', 'e le righe sono le prime 3 e i vicini');
 
 -- Vincoli dei punti.
-select throws_ok($$ update public.level_scores set total = 999 $$, '23514', null, 'il complessivo è la somma delle categorie');
-select throws_ok($$ update public.level_scores set ft = 1401, total = 7001 $$, '23514', null, 'una categoria arriva a 1400');
-select throws_ok($$ update public.level_scores set ft = -1, total = 6999 $$, '23514', null, 'niente punti negativi');
-select lives_ok($$ update public.level_scores set ft = 100, fs = 200, st = 300, ss = 400, hb = 0, total = 1000, rules_version = 2 $$, 'punti ricalcolati con regole nuove');
-select throws_ok($$ update public.level_scores set rules_version = 1 $$, '23514', 'Punti calcolati con regole vecchie: aggiorna l''app e riprova',
-  'un''app con regole vecchie non sovrascrive');
-select lives_ok($$ insert into public.level_scores (ft, fs, st, ss, hb, total, rules_version) values (100, 200, 300, 400, 0, 1000, 2)
-  on conflict (user_id) do update set ft = excluded.ft, fs = excluded.fs, st = excluded.st, ss = excluded.ss, hb = excluded.hb, total = excluded.total, rules_version = excluded.rules_version $$,
+select throws_ok($$ update public.level_scores set generale = 1199 $$, '23514', null, 'il generale è Skill + Zavorre');
+select throws_ok($$ update public.level_scores set squat = 601 $$, '23514', null, 'un esercizio arriva a 600');
+select throws_ok($$ update public.level_scores set squat = -1 $$, '23514', null, 'niente punti negativi');
+select lives_ok($$ update public.level_scores set verticale = 599, skill = 599, generale = 1199 $$, 'Skill è la media per difetto dei suoi 5 esercizi');
+select throws_ok($$ update public.level_scores set ft = 100, fs = 0, st = 0, ss = 0, hb = 0, total = 100, rules_version = 2 $$, '23514', 'Punti calcolati con regole vecchie: aggiorna l''app e riprova',
+  'un''app con le regole v2 non sovrascrive');
+select lives_ok($$ insert into public.level_scores (generale, skill, zavorre, verticale, tirata_statica, tirata_dinamica, spinta_statica, spinta_dinamica,
+    trazioni, muscle_up, oap, dip, hspu, military, panca_piana, stacco, squat, rules_version)
+  values (200, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 0, 0, 0, 0, 3)
+  on conflict (user_id) do update set generale = excluded.generale, skill = excluded.skill, zavorre = excluded.zavorre,
+    verticale = excluded.verticale, tirata_statica = excluded.tirata_statica, tirata_dinamica = excluded.tirata_dinamica,
+    spinta_statica = excluded.spinta_statica, spinta_dinamica = excluded.spinta_dinamica, trazioni = excluded.trazioni,
+    muscle_up = excluded.muscle_up, oap = excluded.oap, dip = excluded.dip, hspu = excluded.hspu, military = excluded.military,
+    panca_piana = excluded.panca_piana, stacco = excluded.stacco, squat = excluded.squat, rules_version = excluded.rules_version $$,
   'l''app salva con un upsert');
+select is((select coalesce(total, -1) + coalesce(ft, -1) from public.level_scores), -2, 'una riga v3 non ha i punti della v2');
 
--- Luogo e visibilità: li decide il profilo, la copia nei punti segue.
-update public.level_scores set is_private = false, province = 'RM', region = 'Lazio', country = 'FR';
-select is((select country || '/' || province || '/' || region || '/' || is_private from public.level_scores), 'IT/MI/Lombardia/true',
+-- Luogo: lo decide il profilo, la copia nei punti segue.
+update public.level_scores set is_private = true, province = 'RM', region = 'Lazio', country = 'FR';
+select is((select country || '/' || province || '/' || region || '/' || is_private from public.level_scores), 'IT/MI/Lombardia/false',
   'scrivere luogo e visibilità nella riga dei punti non ha effetto');
 update public.profiles set province = 'RM', region = 'Sicilia';
 select is((select province || '/' || region from public.profiles), 'RM/Lazio', 'la regione la decide la provincia');
@@ -168,22 +201,24 @@ select is((select coalesce(province, '-') || '/' || coalesce(region, '-') from p
 select is((public.ranking('provincia', 'generale') ->> 'available')::boolean, false, 'provincia non disponibile fuori dall''Italia');
 select is((public.ranking('regione', 'generale') ->> 'available')::boolean, false, 'regione non disponibile fuori dall''Italia');
 select is(pg_temp.pos(public.ranking('nazione', 'generale')), '2/2', 'nazione: ora la Francia, con Elena');
-update public.profiles set country = 'IT', province = 'MI', is_private = false;
-select is((select is_private from public.level_scores), false, 'diventando pubblico cambia anche la copia nei punti');
+-- L'app installata prima del ticket 46 può ancora scrivere "privato": resta pubblico, anche nella copia dei punti.
+update public.profiles set country = 'IT', province = 'MI', is_private = true;
+select is((select is_private from public.profiles), false, 'scrivere is_private = true non rende privati (app vecchia)');
+select is((select is_private from public.level_scores), false, 'nemmeno nella copia nei punti');
 
--- Anna: pubblica, non segue nessuno. Vede Furio (ora pubblico) ma non Bruno e Katia.
+-- Anna non segue nessuno: vede comunque le righe di tutti (anche di Bruno e Katia, che prima erano privati).
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
 select is(pg_temp.pos(public.ranking('mondo', 'generale')), '2/8', 'Anna seconda nel mondo');
-select is(pg_temp.names(public.ranking('mondo', 'generale')), 'Elena 1, Anna 2, Carla 5, Dario 6',
-  'Anna non vede i privati Katia e Bruno, che restano contati nelle posizioni');
-select is(pg_temp.names(public.ranking('provincia', 'generale')), 'Anna 1, Furio 4', 'provincia: i due privati in mezzo non compaiono');
+select is(pg_temp.names(public.ranking('mondo', 'generale')), 'Elena 1, Anna 2, Katia 3, Bruno 4',
+  'Anna vede Katia e Bruno senza seguirli');
+select is(pg_temp.names(public.ranking('provincia', 'generale')), 'Anna 1, Katia 2, Bruno 3', 'provincia: le prime 3, senza righe nascoste');
 select is(pg_temp.pos(public.ranking('amici', 'generale')), '1/1', 'senza seguire nessuno, tra gli amici ci sono solo io');
 select is((select count(*)::int from public.level_records), 0, 'Anna non legge record e peso di Bruno');
 
--- Bruno, privato: vede la propria riga e la propria posizione.
+-- Bruno: vede la propria riga e la propria posizione.
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000b1');
-select is(pg_temp.names(public.ranking('mondo', 'generale')), 'Elena 1, Anna 2, Bruno 4, Carla 5, Dario 6',
-  'un privato vede la sua riga; chi lo segue non gli compare tra gli amici');
+select is(pg_temp.names(public.ranking('mondo', 'generale')), 'Elena 1, Anna 2, Katia 3, Bruno 4, Carla 5, Dario 6',
+  'Bruno vede la sua riga e i vicini');
 select is(pg_temp.pos(public.ranking('amici', 'generale')), '1/1', 'essere seguito non rende amico: conta chi seguo io');
 
 -- Elena (Francia), Hugo (senza luogo), Gina (0 punti), Ivo (nessuna riga).
@@ -195,10 +230,10 @@ select is((public.ranking('nazione', 'generale') ->> 'available')::boolean, fals
 select is(pg_temp.pos(public.ranking('mondo', 'generale')), '8/8', 'ma nel mondo c''è');
 select pg_temp.as_user('00000000-0000-0000-0000-000000000091');
 select is(pg_temp.pos(public.ranking('mondo', 'generale')), '-/8', 'con 0 punti non ho una posizione');
-select is(pg_temp.names(public.ranking('mondo', 'generale')), 'Elena 1, Anna 2, Carla 5', 'e vedo le prime 3 visibili');
+select is(pg_temp.names(public.ranking('mondo', 'generale')), 'Elena 1, Anna 2, Katia 3', 'e vedo le prime 3');
 select pg_temp.as_user('00000000-0000-0000-0000-000000000093');
 select is(pg_temp.pos(public.ranking('provincia', 'generale')), '-/4', 'senza riga di punti: nessuna posizione, partecipanti contati');
-select throws_ok($$ update public.profiles set is_private = false $$, '23514', null, 'senza nome non si diventa pubblici');
+select lives_ok($$ update public.profiles set is_private = true $$, 'anche senza nome scrivere la visibilità non dà errore (app vecchia)');
 
 -- Tra amici la classifica esce per intero (0020), non solo le prime 3 righe e i vicini: Anna ne segue 7.
 reset role;
@@ -212,6 +247,20 @@ select is(pg_temp.names(public.ranking('amici', 'generale')), 'Elena 1, Anna 2, 
 select is(pg_temp.names(public.ranking('nazione', 'generale')), 'Anna 1, Katia 2, Bruno 3',
   'gli altri ambiti restano alle prime 3 e ai vicini');
 
+-- Un profilo senza nome con punti (Olga): conta nelle posizioni, ma la sua riga non esce; scelto il nome, compare.
+reset role;
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('00000000-0000-0000-0000-000000000098', 'olga@test.local', '{"country": "IT", "province": "MI"}');
+select pg_temp.punti('00000000-0000-0000-0000-000000000098', 600, 600);
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
+select is(pg_temp.pos(public.ranking('mondo', 'generale')), '3/9', 'Olga, senza nome, conta: Anna scende terza su 9');
+select is(pg_temp.names(public.ranking('mondo', 'generale')), 'Elena 2, Anna 3, Katia 4, Bruno 5', 'ma la riga di Olga non si vede');
+reset role;
+update public.profiles set display_name = 'Olga' where id = '00000000-0000-0000-0000-000000000098';
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
+select is(pg_temp.names(public.ranking('mondo', 'generale')), 'Olga 1, Elena 2, Anna 3, Katia 4, Bruno 5',
+  'scelto il nome, Olga compare senza altri passi');
+
 -- Chi non ha fatto l'accesso non legge niente.
 select set_config('role', 'anon', true), set_config('request.jwt.claims', '', true);
 select throws_ok($$ select public.ranking('mondo', 'generale') $$, '42501', null, 'senza accesso niente classifiche');
@@ -221,7 +270,7 @@ select is((select count(*)::int from public.level_scores), 0, 'né punti');
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000f1');
 select public.delete_own_account();
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
-select is(pg_temp.pos(public.ranking('mondo', 'generale')), '2/7', 'account eliminato: un partecipante in meno');
+select is(pg_temp.pos(public.ranking('mondo', 'generale')), '3/8', 'account eliminato: un partecipante in meno');
 reset role;
 select is((select count(*)::int from public.follows where follower = '00000000-0000-0000-0000-0000000000f1')
         + (select count(*)::int from public.level_scores where user_id = '00000000-0000-0000-0000-0000000000f1'), 0,

@@ -1,9 +1,9 @@
 import { dehydrate, hydrate, type QueryClient, type QueryKey } from '@tanstack/react-query';
 import { K } from './hooks';
-import { CACHE_KEY, dequeue, isStale, pendingFor, type QueueItem, type QueueOp } from './offline';
+import { CACHE_KEY, dequeue, isStale as isStaleFormat, pendingFor, QUEUE_FORMAT, type QueueItem, type QueueOp } from './offline';
 import type { Repo } from './repo';
 import { shortDate } from '../lib/dates';
-import { chainRule } from '../lib/levels';
+import { chainRule, validateRecord } from '../lib/levels';
 import type { Entry, EntryInput, Exercise, LevelRecordInput, LevelRecordRow, PlanItem, SharedWorkoutInput } from './types';
 
 /**
@@ -41,6 +41,21 @@ export const callOp = (repo: Repo, op: QueueOp, args: unknown[]) =>
 
 /** Doppione: la riga creata offline era già arrivata (la risposta si era persa). Conta come inviata. */
 const isDuplicate = (e: unknown) => (e as { code?: string }).code === '23505';
+
+/**
+ * Record nuovo messo in coda dall'app di prima del ticket 42 senza il peso corporeo, su una voce che ora lo vuole
+ * (australian, bench dip, muscle up a ripetizioni, push up): il database lo rifiuterebbe. Le correzioni no: un record
+ * vecchio senza peso si può ancora correggere sulla stessa voce.
+ */
+export function isStaleRecord(item: Pick<QueueItem, 'v' | 'op' | 'args'>): boolean {
+  if (item.op !== 'createLevelRecord' || (item.v ?? 0) >= QUEUE_FORMAT) return false;
+  const input = item.args[0] as Partial<LevelRecordInput> | undefined;
+  if (!input || typeof input.subId !== 'string' || typeof input.stage !== 'string') return false;
+  return validateRecord({ chainId: input.subId, entry: input.stage, value: Number(input.value), bodyweightKg: input.bodyweightKg }) === 'bodyweight-missing';
+}
+
+/** Salvataggio di una versione vecchia dell'app che il server non accetterebbe mai. */
+export const isStale = (item: QueueItem) => isStaleFormat(item) || isStaleRecord(item);
 
 /** Motivo del rifiuto di un salvataggio fatto con una versione vecchia dell'app (vedi `isStale`). */
 export const STALE_REASON = "Salvato con una versione vecchia dell'app";

@@ -1,39 +1,67 @@
 import { useState } from 'react';
 import { Sheet } from '../../components/Sheet';
-import { Seg } from '../../components/ui';
+import { Select } from '../../components/ui';
 import type { LevelRow } from '../../data/hooks';
-import type { LevelSummary } from '../../lib/levels';
-import { CARDS, SIGLA, categoryName, ladder, type LadderScope } from './levelView';
+import { ENDURANCE, EXERCISES, enduranceAverage, enduranceLevelOf, type EnduranceId, type LevelPosition, type LevelSummary } from '../../lib/levels';
+import { enduranceInBand, isEnduranceScope, ladder, nextText, type LadderScope, type Places } from './levelView';
 
 const pts = (n: number) => n.toLocaleString('it-IT');
 
+const OPTIONS: { v: LadderScope; l: string }[] = [
+  { v: 'generale', l: 'Generale (Skill + Zavorre)' },
+  { v: 'skill', l: 'Skill' },
+  { v: 'zavorre', l: 'Zavorre' },
+  { v: 'endurance', l: 'Endurance (media)' },
+  ...EXERCISES.map((e) => ({ v: e.id as LadderScope, l: e.name })),
+  ...ENDURANCE.map((e) => ({ v: `endurance-${e.id}` as LadderScope, l: `Endurance · ${e.name}` })),
+];
+
+/** Livello e valore di una scala: punti per generale, sezioni ed esercizi; percentuale per l'Endurance. */
+function positionOf(summary: LevelSummary<LevelRow>, places: Places, scope: LadderScope): LevelPosition & { points: number } {
+  if (scope === 'generale') return { band: summary.band, name: summary.name, percent: summary.percent, points: summary.total };
+  if (scope === 'skill' || scope === 'zavorre') return { ...summary[scope], points: summary[scope].points ?? 0 };
+  if (scope === 'endurance') {
+    if (!ENDURANCE.some((e) => places?.[e.id])) return { band: null, name: 'Nessuno', percent: 0, points: 0 };
+    const avg = enduranceAverage(ENDURANCE.map((e) => places?.[e.id]?.percent ?? 0));
+    return { band: avg.band, name: avg.name, percent: enduranceInBand(avg.percent), points: avg.percent };
+  }
+  if (isEnduranceScope(scope)) {
+    const p = places?.[scope.slice('endurance-'.length) as EnduranceId];
+    if (!p) return { band: null, name: 'Nessuno', percent: 0, points: 0 };
+    return { ...enduranceLevelOf(p.percent), percent: enduranceInBand(p.percent), points: p.percent };
+  }
+  return [summary.skill, summary.zavorre, summary.altro].flatMap((s) => s.exercises).find((e) => e.exerciseId === scope)!;
+}
+
+const titleOf = (scope: LadderScope) => OPTIONS.find((o) => o.v === scope)?.l ?? scope;
+
 /**
- * Foglio "I livelli": i livelli (Base…Leggenda) con le fasce di punti, per il complessivo e per ogni categoria
- * (le fasce cambiano da categoria a categoria; le skill partono da Intermedio). Segna i livelli superati e quello attuale, e dice quanti punti mancano
- * al prossimo. I numeri sono quelli del motore: qui si leggono soltanto.
+ * Foglio "I livelli": i sei livelli (Base…Leggenda) con le fasce, per il generale (200 punti a livello, 0–1200), per
+ * sezioni ed esercizi a punti (100 punti a livello, 0–600) e per l'Endurance (fasce in percentuale su tutti gli
+ * utenti). Segna i livelli superati e quello attuale, e dice quanto manca al prossimo. I numeri sono quelli del
+ * motore: qui si leggono soltanto. `initial`: la scala con cui si apre (dalla testata il generale, da una sezione la
+ * sua).
  */
-export function LevelsSheet({ summary, onClose }: { summary: LevelSummary<LevelRow>; onClose: () => void }) {
-  const [scope, setScope] = useState<LadderScope>('complessivo');
-  const cat = scope === 'complessivo' ? null : summary.categories.find((c) => c.categoryId === scope)!;
-  const pos = cat ?? summary;
-  const l = ladder(scope, pos.band, cat ? cat.points : summary.total);
-  const options = [{ v: 'complessivo' as LadderScope, l: 'Totale' }, ...CARDS.map((id) => ({ v: id as LadderScope, l: SIGLA[id] }))];
+export function LevelsSheet({ summary, places, initial = 'generale', onClose }: { summary: LevelSummary<LevelRow>; places: Places; initial?: LadderScope; onClose: () => void }) {
+  const [scope, setScope] = useState<LadderScope>(initial);
+  const pos = positionOf(summary, places, scope);
+  const l = ladder(scope, pos.band, pos.points);
+  const unit = (n: number) => (l.unit === '%' ? `${n}%` : `${pts(n)} punti`);
 
   return (
-    <Sheet title="I livelli" sub="Da Base a Leggenda. Le fasce di punti cambiano da categoria a categoria: le skill partono da Intermedio." className="lvl-sheet" onClose={onClose}>
+    <Sheet
+      title="I livelli"
+      sub="Da Base a Leggenda. Generale: 200 punti a livello. Sezioni ed esercizi: 100 punti a livello. Endurance: la tua percentuale su tutti gli utenti."
+      className="lvl-sheet"
+      onClose={onClose}
+    >
       <div className="lvl-scope">
-        <Seg label="Scala" value={scope} options={options} onChange={setScope} />
+        <Select label="Scala" value={scope} options={OPTIONS} onChange={setScope} />
       </div>
       <p className="lvl-now">
-        <b>{scope === 'complessivo' ? 'Livello complessivo' : categoryName(scope)}</b>: {pos.name} {pos.percent}% · {pts(l.points)} punti
+        <b>{titleOf(scope)}</b>: {pos.band ? `${pos.name} ${pos.percent}%` : 'nessun livello'} · {unit(l.points)}
         <br />
-        {l.next ? (
-          <>
-            Mancano <b>{pts(l.next.missing)}</b> punti per {l.next.name}
-          </>
-        ) : (
-          'Hai raggiunto il livello più alto'
-        )}
+        {nextText(l)}
       </p>
       <ol className="lvl-list">
         {l.rows.map((r) => (
@@ -44,10 +72,9 @@ export function LevelsSheet({ summary, onClose }: { summary: LevelSummary<LevelR
             <span className="lvl-name">
               {r.name}
               {r.state === 'current' && <small> · sei qui</small>}
+              {r.state === 'done' && <span className="sr-only"> (superato)</span>}
             </span>
-            <span className="lvl-range">
-              {pts(r.from)}–{pts(r.to)} punti
-            </span>
+            <span className="lvl-range">{l.unit === '%' ? `${r.from}–${r.to}%` : `${pts(r.from)}–${pts(r.to)} punti`}</span>
             {r.state === 'current' && (
               <span className="zbar thin" aria-hidden="true">
                 {pos.percent > 0 && <i style={{ width: `${pos.percent}%` }} />}

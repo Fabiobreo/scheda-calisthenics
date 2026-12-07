@@ -1,14 +1,16 @@
 /**
- * Dati dell'informativa sulla privacy (ticket 38, audit A05).
+ * Dati dell'informativa sulla privacy (ticket 38, audit A05; profili tutti pubblici dal ticket 46).
  *
  * Il titolare del trattamento è Fabio Brea, come persona (deciso il 25 novembre 2026). L'email di contatto per le
- * richieste sui dati NON è ancora stata decisa: arriva da `VITE_PRIVACY_EMAIL`. Finché manca l'informativa è
- * incompleta, e per questo nessun profilo si può rendere pubblico (`publicProfilesEnabled`): nome e luogo non
- * diventano visibili ad altri prima che l'informativa dica a chi scrivere.
+ * richieste sui dati arriva da `VITE_PRIVACY_EMAIL` (impostata: decisione del 7 dicembre 2026). Se in un ambiente manca,
+ * l'informativa è incompleta: l'app lo dice nella pagina Privacy e spegne la ricerca per nome (`peopleSearchEnabled`),
+ * che è il modo di trovare chiunque sia iscritto partendo dal nulla. Il resto (classifiche, profili delle persone, link
+ * "seguimi") lo decide il database e funziona comunque: dal ticket 46 non c'è più una scelta "profilo pubblico" da
+ * tenere spenta.
  */
 export const PRIVACY_CONTROLLER = 'Fabio Brea';
 
-export const PRIVACY_UPDATED = '25 novembre 2026';
+export const PRIVACY_UPDATED = '7 dicembre 2026';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -18,5 +20,5 @@ export function privacyEmail(raw: string | undefined = import.meta.env.VITE_PRIV
   return EMAIL_RE.test(v) ? v : null;
 }
 
-/** I profili pubblici si possono accendere solo con l'informativa completa. */
-export const publicProfilesEnabled = (raw?: string) => privacyEmail(raw) !== null;
+/** La ricerca per nome si accende solo con l'informativa completa. */
+export const peopleSearchEnabled = (raw?: string) => privacyEmail(raw) !== null;

@@ -529,23 +529,11 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
   .party { animation: none; }
 }
 
-/* Pagina Livello (ticket 34). A categorie chiuse sta tutta in una schermata: testata, busto e pentagono, 5 schede
-   categoria, barra. Le schede e gli spazi seguono l'altezza dello schermo (clamp), busto e pentagono prendono quello
-   che resta: 186 px = spazio sopra (18) + testata (82) + stacco (6) + barra in basso (78) + 2 di margine. Sotto i
-   640 px di altezza il blocco in alto si ferma a 150 px e la pagina scorre invece di tagliare. */
-.lv {
-  --lv-card: clamp(50px, 7.8dvh, 72px); --lv-gap: clamp(6px, 1dvh, 10px);
-  display: flex; flex-direction: column; gap: var(--lv-gap); min-width: 0;
-}
-/* in questa pagina niente spazio in fondo per il timer di recupero: farebbe scorrere la schermata fissa. Torna se il timer c'è. */
-body:has(.lv:not(.nested)):not(:has(.timer)) { padding-bottom: calc(var(--tabbar) + env(safe-area-inset-bottom, 0px)); }
-.lv-hero {
-  display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); grid-template-rows: minmax(0, 1fr); align-items: stretch; gap: 4px; min-height: 0;
-  height: max(150px, calc(100dvh - 186px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 5 * var(--lv-card) - 5 * var(--lv-gap)));
-}
-/* nella vista del trainer la pagina sta dentro un'altra: altezze fisse */
-.lv.nested { --lv-card: 60px; --lv-gap: 10px; }
-.lv.nested .lv-hero { height: clamp(200px, 34dvh, 300px); }
+/* Pagina Livello (ticket 34; ticket 42 fase B): testata col livello generale, selettore delle 4 sezioni (resta in
+   alto mentre la pagina scorre), sezione con titolo, grafico, "Inserimento record" e barre. Con 4 sezioni e il grafico
+   a tutta larghezza la pagina scorre: la "prima schermata fissa" del 34 non vale più. Il resto delle regole della
+   pagina sta in fondo al file ("Livello, ticket 42 fase B"). */
+.lv { --lv-gap: 10px; display: flex; flex-direction: column; gap: var(--lv-gap); min-width: 0; }
 /* busto dorato: immagine col fondo trasparente, alone in CSS */
 .bust {
   position: relative; display: grid; place-items: center; min-width: 0; min-height: 0; height: 100%;
@@ -556,7 +544,9 @@ body:has(.lv:not(.nested)):not(:has(.timer)) { padding-bottom: calc(var(--tabbar
   flex: none; width: 44px; height: 44px; border-radius: 50%; overflow: hidden; border: 1px solid var(--gold-deep);
   background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--gold) 26%, var(--surface2)), var(--bg));
 }
-.bust.sm img { max-width: none; max-height: none; width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; filter: none; }
+/* nel cerchio piccolo il viso, non il busto intero (ticket 42, fase C): l'immagine è grande 1,8 volte il cerchio e il
+   centro del viso (50% in larghezza, 40% in altezza in tutti i busti) cade al centro: 22 − 0,4 × 79 ≈ −22% del cerchio */
+.bust.sm img { position: absolute; left: -40%; top: -22%; max-width: none; max-height: none; width: 180%; height: 180%; object-fit: contain; filter: none; }
 .lv-party { position: fixed; z-index: 25; top: calc(104px + env(safe-area-inset-top, 0px)); left: max(16px, env(safe-area-inset-left, 0px)); right: max(16px, env(safe-area-inset-right, 0px)); max-width: 608px; margin: 0 auto; pointer-events: none; }
 .lv-party:empty { display: none; }
 .lv-party .party { box-shadow: var(--shadow), var(--glow-elite); }
@@ -585,13 +575,13 @@ body:has(.lv:not(.nested)):not(:has(.timer)) { padding-bottom: calc(var(--tabbar
 .penta-label { fill: var(--muted); font-family: var(--f-body); font-size: 12.5px; font-weight: 700; letter-spacing: .03em; }
 .penta-val { fill: var(--gold); font-variant-numeric: tabular-nums; letter-spacing: 0; }
 
-/* schede categoria: nome, livello, % in oro, freccia, barra dorata; l'intestazione è il pulsante della tendina.
-   --lv-card è l'altezza della scheda chiusa, bordo compreso: il pulsante è 2 px più basso. */
+/* barre degli esercizi: nome, livello e punti, % dentro il livello in oro, freccia, barra dorata; l'intestazione è il
+   pulsante della tendina */
 .lv-cats { display: flex; flex-direction: column; gap: var(--lv-gap); min-width: 0; }
 .lv-cat { padding: 0; overflow: hidden; border-radius: 18px; }
 .card .lv-cat-t { margin: 0; font: inherit; letter-spacing: 0; color: inherit; }
 .lv-cat-h {
-  width: 100%; height: calc(var(--lv-card) - 2px); background: none; border: 0; border-radius: 18px; text-align: left; padding: 0 12px 0 14px; display: grid;
+  width: 100%; min-height: 62px; background: none; border: 0; border-radius: 18px; text-align: left; padding: 0 12px 0 14px; display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: 'ico name pc chev' 'ico lvl pc chev' 'bar bar bar bar';
   column-gap: 10px; row-gap: 1px; align-items: center; align-content: center;
 }
@@ -622,17 +612,16 @@ body:has(.lv:not(.nested)):not(:has(.timer)) { padding-bottom: calc(var(--tabbar
 @media (hover: hover) { .lv-cat-h:hover .lv-cat-name, .lv-chain:hover .lv-ch-name { color: var(--gold); } }
 @media (prefers-reduced-motion: reduce) { .penta-rim { animation: none; } .lv-chev { transition: none; } }
 @media (min-width: 1024px) {
-  /* schermo largo: busto e pentagono a sinistra, categorie a destra */
-  .lv { --lv-card: 68px; --lv-gap: 12px; }
-  .lv:not(.nested) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 20px; align-items: start; }
-  .lv:not(.nested) > * { grid-column: 1; }
-  .lv:not(.nested) > .lv-cats { grid-column: 2; grid-row: 1 / span 4; }
-  .lv:not(.nested) .lv-hero { height: 380px; }
+  /* schermo largo: titolo, grafico e "Inserimento record" a sinistra, barre a destra */
+  .lv { --lv-gap: 12px; }
+  .lv:not(.nested) .lv-panel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px; align-items: start; }
+  .lv:not(.nested) .lv-panel > * { grid-column: 2; }
+  .lv:not(.nested) .lv-panel > .lv-sec { grid-column: 1; grid-row: 1 / span 3; }
+  .lv:not(.nested) .lv-panel > .lv-ins { grid-column: 1 / -1; }
   .lv-party { left: calc(var(--side) + 32px); right: 32px; }
 }
 
-/* livello complessivo sopra il busto: apre il foglio "I livelli" */
-.lv-hero { position: relative; }
+/* (i) accanto a un livello: apre il foglio "I livelli" */
 .lv-info {
   position: absolute; top: -6px; right: -6px; z-index: 1; width: 44px; height: 44px; display: grid; place-items: center; padding: 0;
   border: 0; border-radius: 50%; background: none; color: var(--muted); cursor: pointer;
@@ -1265,6 +1254,48 @@ input[type='search']::-webkit-search-cancel-button { filter: grayscale(1) bright
   .rk-place { display: block; min-height: 0; font-size: 13px; }
   .rk-tile b { font-size: 20px; }
 }
+/* ---- Ticket 42, fase C: metrica in due passi, righe, profilo di una persona */
+/* primo passo, la sezione: pastiglie come quelle di prima, alte 36 px a vista e 44 al tocco (::after) */
+.rk-pick { margin-top: 8px; }
+.rk-pick .seg { background: none; border: 0; padding: 0; border-radius: 0; }
+/* le cinque sezioni stanno in una riga anche su un telefono largo 360 px: si allargano a riempirla */
+.rk-pick .seg-in { gap: 6px; border-radius: 0; padding-block: 4px; margin-block: -4px; }
+.rk-pick .seg button {
+  position: relative; flex: 1 0 auto; min-height: 36px; padding: 6px 10px; font-size: 13px; color: var(--fg);
+  background: color-mix(in srgb, var(--surface) 82%, transparent); border: 1px solid var(--line);
+}
+.rk-pick .seg button::after { content: ''; position: absolute; inset: -4px 0; }
+/* scelta: non solo il colore, anche il grassetto e il bordo */
+.rk-pick .seg button.on { font-weight: 700; color: var(--gold); background: color-mix(in srgb, var(--gold) 14%, var(--surface)); border-color: color-mix(in srgb, var(--gold) 45%, transparent); box-shadow: none; }
+/* secondo passo, dentro la sezione: una barra di schede sottolineate, più leggera delle pastiglie */
+.rk-sub { margin-top: 8px; padding: 0 6px; background: color-mix(in srgb, var(--surface) 82%, transparent); border: 1px solid var(--line); border-radius: 14px; }
+.rk-pick .rk-sub .seg-in { gap: 2px; padding-block: 0; margin-block: 0; }
+.rk-pick .rk-sub .seg button { min-height: 44px; padding: 8px 10px; background: none; border: 0; border-radius: 0; color: var(--muted); font-weight: 500; }
+.rk-pick .rk-sub .seg button::after { content: none; }
+.rk-pick .rk-sub .seg button.on { color: var(--fg); font-weight: 700; background: none; box-shadow: inset 0 -2px 0 var(--gold); }
+@media (hover: hover) { .rk-pick .rk-sub .seg button:not(.on):hover { color: var(--fg); } }
+.rk-note { margin: 6px 2px 0; font-size: 12px; color: var(--muted); }
+.rk-who-in { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.rk-sheet-sub b { color: var(--fg); font-weight: 600; }
+/* profilo: busto del SUO livello a sinistra, livello e punti generali a destra */
+.ps-hero { margin-top: 10px; display: grid; grid-template-columns: 128px minmax(0, 1fr); align-items: center; gap: 12px; }
+.ps-bust { height: 128px; min-width: 0; }
+.ps-id { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.ps-lvl { margin: 0; display: flex; flex-direction: column; }
+.ps-lvl small { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.ps-lvl b { font-family: var(--f-display); font-size: 24px; font-weight: 700; letter-spacing: -.02em; line-height: 1.15; color: var(--gold-hi); }
+.ps-total b { font-size: 20px; color: var(--fg); }
+.ps-total.none { font-size: 13px; }
+.ps-follow { display: flex; flex-wrap: wrap; gap: 6px; }
+.ps-follow .btn { min-height: 44px; }
+/* una sezione per volta, col selettore come nella pagina Livello */
+.ps-sec { margin-top: 16px; }
+.ps-sheet .seg button { flex: 1 1 0; min-height: 44px; padding: 8px 4px; }
+.ps-sec-h { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-top: 14px; }
+.ps-sec-h h3 { margin: 0; font-size: 15px; font-weight: 700; color: var(--fg); }
+.ps-sec-h span { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ps-sec-h b { color: var(--gold); font-weight: 700; }
+.ps-penta { height: 188px; max-width: 280px; margin: 4px auto 0; }
 .nv-list { margin-top: 8px; display: flex; flex-direction: column; gap: 8px; }
 .nv-list .nv-row { min-height: 0; padding: 10px 12px; gap: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--edge); }
 .nv-list .nv-row.new { border-color: color-mix(in srgb, var(--gold) 38%, var(--line)); }
@@ -1337,24 +1368,122 @@ input[type='search']::-webkit-search-cancel-button { filter: grayscale(1) bright
   html:has(.gr:not(.nested)) { overflow: hidden; overscroll-behavior: none; }
 }
 
-/* ---- Livello: schede delle categorie più alte e senza pittogramma, come nel mockup; valori del pentagono in bianco */
-.lv { --lv-card: clamp(56px, 8.7dvh, 78px); --lv-gap: clamp(6px, 1.1dvh, 10px); }
-.lv-cat-h { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: 'name pc chev' 'lvl pc chev' 'bar bar bar'; padding: 0 14px 0 16px; column-gap: 6px; }
+/* ---- Livello: schede degli esercizi senza pittogramma, come nel mockup; valori del pentagono in bianco */
+.lv-cat-h { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: 'name pc chev' 'lvl pc chev' 'bar bar bar'; padding: 11px 14px 12px 16px; column-gap: 6px; }
 .lv-cat-name { font-size: 14px; }
-.lv-cat-lvl { font-size: 11px; font-weight: 500; color: var(--muted); }
+.lv-cat-lvl { font-size: 11.5px; font-weight: 500; color: var(--muted); }
 .lv-cat-pc { font-size: 19px; }
-/* freccia in giù da chiusa, in su da aperta */
+.lv-cat-pc.zero { color: var(--muted); }
+/* freccia in giù da chiusa, in su da aperta; a destra dove apre un foglio (Endurance, voci dell'inserimento) */
 .lv-chev { font-size: 16px; transform: rotate(90deg); }
 .lv-cat.open .lv-chev { transform: rotate(-90deg); }
-.lv-cat-h .zbar { margin-top: 7px; }
+.lv-end .lv-chev, .lv-entry .lv-chev { transform: none; }
+.lv-cat-h .zbar { margin-top: 7px; height: 5px; }
 .zbar i { box-shadow: none; }
 .lv-ch-name { font-size: 13.5px; }
 .lv-ch-lvl, .lv-ch-best { font-size: 11.5px; }
 .lv-ch-pc { font-size: 15px; }
 .penta-val { fill: var(--fg); }
 .bust { background: radial-gradient(closest-side circle at 50% 48%, color-mix(in srgb, var(--metal) 30%, transparent), color-mix(in srgb, var(--metal) 9%, transparent) 60%, transparent); }
-@media (min-width: 1024px) { .lv { --lv-card: 68px; --lv-gap: 12px; } }
-.lv.nested { --lv-card: 60px; --lv-gap: 10px; }
+
+/* ---- Livello, ticket 42 fase B */
+/* testata: busto e livello generale (Skill + Zavorre, 0–1200); (i) apre "I livelli" */
+.lv-head { position: relative; display: grid; grid-template-columns: 112px minmax(0, 1fr); align-items: center; gap: 12px; }
+.lv-head .bust { width: 112px; height: 112px; }
+.lv-gen { min-width: 0; display: flex; flex-direction: column; gap: 2px; padding-right: 36px; }
+.lv-gen .lv-eyebrow { font-size: 12px; font-weight: 600; letter-spacing: 0; color: var(--muted); }
+.lv-gen-name { margin: 0; font-family: var(--f-display); font-size: 26px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; color: var(--gold-hi); }
+.lv-gen-pts { margin: 0; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.lv-gen-pts b { font-family: var(--f-display); font-size: 17px; font-weight: 700; color: var(--fg); }
+.lv-gen .zbar { height: 6px; margin: 5px 0 3px; }
+.lv-gen-next { margin: 0; font-size: 11.5px; color: var(--muted); }
+.lv-head > .lv-info { top: -8px; right: -10px; }
+/* selettore delle sezioni: resta in alto mentre la pagina scorre. La scelta ha bordo, fondo e una lineetta sotto: non
+   solo il colore. */
+.lv-tabs {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 6; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px;
+  margin: 0 -6px; padding: 6px;
+  background: color-mix(in srgb, var(--bg) 94%, transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+}
+.lv.nested .lv-tabs { position: static; background: none; padding-top: 0; }
+.lv-tabs button {
+  position: relative; min-width: 0; min-height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  padding: 5px 2px 8px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); cursor: pointer;
+}
+.lv-tab-n, .lv-tabs small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.2; }
+.lv-tab-n { font-size: 13px; font-weight: 600; }
+.lv-tabs small { font-size: 11px; font-weight: 500; color: var(--muted); }
+.lv-tabs .on { border-color: color-mix(in srgb, var(--gold) 55%, transparent); background: color-mix(in srgb, var(--gold) 13%, var(--surface)); }
+.lv-tabs .on .lv-tab-n { color: var(--gold); font-weight: 700; }
+.lv-tabs .on small { color: var(--fg); }
+.lv-tabs .on::after { content: ''; position: absolute; left: 32%; right: 32%; bottom: 3px; height: 2px; border-radius: 2px; background: var(--gold); }
+@media (hover: hover) { .lv-tabs button:not(.on):hover .lv-tab-n { color: var(--gold); } }
+/* sezione: titolo col punteggio, grafico, "Inserimento record" */
+.lv-panel { display: flex; flex-direction: column; gap: var(--lv-gap); min-width: 0; }
+.lv-panel h2 { scroll-margin-top: 76px; }
+.lv-sec { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.lv-sec-h { position: relative; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 2px 38px 0 2px; }
+.lv-sec-t { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.lv-sec-t h2 { font-size: var(--fs-1); color: var(--fg); }
+.lv-sec-lvl { font-size: 12.5px; font-weight: 600; color: var(--gold-dim); }
+.lv-sec-val { flex: none; margin: 0; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lv-sec-val b { font-family: var(--f-display); font-size: 26px; font-weight: 700; letter-spacing: -.02em; color: var(--gold); }
+.lv-sec-h > .lv-info { top: 2px; right: -8px; }
+.lv-sec-note { padding: 0 2px; }
+.lv-chart { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; }
+.penta.full { height: auto; max-width: 440px; aspect-ratio: 340 / 272; }
+.penta.full .penta-label { font-size: 13px; font-weight: 600; letter-spacing: 0; }
+.penta.full .penta-val { font-weight: 700; }
+.lv-chart figcaption { text-align: center; }
+.lv-insert { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; margin-top: 4px; }
+.lv-sec .empty-state { padding-top: 6px; }
+/* record senza peso: un avviso che non blocca niente */
+.lv-notice { display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 14px; border-radius: 16px; border: 1px solid color-mix(in srgb, var(--danger) 40%, var(--line)); background: var(--surface); }
+.lv-notice p { margin: 0; flex: 1 1 auto; min-width: 0; font-size: 12.5px; }
+.lv-notice .btn { flex: none; min-height: 44px; }
+.lv-notice-t { margin: 0; padding: 10px 12px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--danger) 40%, var(--line)); font-size: 12.5px; }
+.rec-old { color: var(--gold-dim); }
+/* Endurance: posizione in classifica alla fine della barra, sotto il dato reale */
+.lv-cat-h.lv-end { grid-template-areas: 'name pc chev' 'lvl pc chev' 'bar bar bar' 'real real real'; }
+.lv-end-bar { grid-area: bar; display: flex; align-items: center; gap: 10px; min-width: 0; margin-top: 7px; }
+.lv-cat-h .lv-end-bar .zbar { flex: 1 1 auto; margin: 0; }
+.lv-end-pos { flex: none; font-size: 12px; font-weight: 700; color: var(--fg); font-variant-numeric: tabular-nums; }
+.lv-end-real { grid-area: real; margin-top: 4px; font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+/* "Inserimento record": tutte le voci della sezione */
+.lv-ins { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.lv-ins-top { display: flex; align-items: center; gap: 4px; min-height: 48px; }
+.lv-ins-top h2 { font-size: var(--fs-1); color: var(--fg); min-width: 0; }
+.lv-ins-top h2:focus { outline: none; }
+.lv-back { flex: none; min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; gap: 2px; padding: 0 8px 0 2px; border: 0; border-radius: 12px; background: none; color: var(--gold); font-weight: 600; font-size: 13px; cursor: pointer; }
+.lv-back span { font-size: 24px; line-height: 1; margin-top: -2px; }
+.lv-ins-g { padding: 14px 14px 4px; }
+.lv-ins-g h3 { font-size: var(--fs-2); font-weight: 700; letter-spacing: 0; color: var(--fg); }
+.lv-ins-g > .hint { margin-top: 2px; }
+.lv-ins-c h4 { margin: 12px 0 0; font-size: 12px; font-weight: 600; color: var(--gold-dim); }
+.lv-entries { list-style: none; margin: 4px 0 0; padding: 0; }
+.lv-entries li + li { border-top: 1px solid var(--line); }
+.lv-entry {
+  width: 100%; min-height: 52px; padding: 9px 0; border: 0; background: none; text-align: left; cursor: pointer; display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: 'name val chev' 'kind det chev' 'flag flag flag'; gap: 1px 10px; align-items: center;
+}
+.lv-en-name { grid-area: name; font-size: 13.5px; font-weight: 600; color: var(--fg); }
+.lv-en-kind { grid-area: kind; font-size: 11.5px; color: var(--muted); }
+.lv-en-val { grid-area: val; justify-self: end; font-family: var(--f-display); font-size: 15px; font-weight: 700; color: var(--gold); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lv-en-val.none { font-family: var(--f-body); font-size: 12.5px; font-weight: 600; }
+.lv-en-det { grid-area: det; justify-self: end; font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+.lv-en-flag { grid-area: flag; margin-top: 2px; font-size: 11.5px; }
+.lv-entry .lv-chev { grid-area: chev; }
+.lv-ins-end { margin-top: 2px; }
+@media (hover: hover) { .lv-entry:hover .lv-en-name { color: var(--gold); } .lv-back:hover { text-decoration: underline; text-underline-offset: 3px; } }
+/* caricamento ed errore */
+.lv-skel .lv-skel-head { height: 116px; }
+.lv-skel .lv-skel-tabs { height: 50px; border-radius: 14px; }
+.lv-skel .lv-skel-chart { height: 280px; }
+.lv-fail { margin-top: 8px; }
+@media (min-width: 1024px) {
+  .lv-head { grid-template-columns: 150px minmax(0, 1fr); }
+  .lv-head .bust { width: 150px; height: 150px; }
+}
 /* novità vuote (o in caricamento) e avvisi della classifica: senza la scheda intorno servono un fondo loro */
 .nv > .empty-state, .nv > .empty, .nv > .skel, .rk > .empty { margin-top: 8px; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; }
 /* campi: più bassi, il testo resta a 16 px (sotto, l'iPhone ingrandisce la pagina quando li tocchi) */
@@ -1413,14 +1542,16 @@ input[type='checkbox'] { min-height: 0; padding: 0; }
 :root[data-ground='marmo'] input[type='search']::-webkit-search-cancel-button { filter: none; }
 
 /* il busto è un'immagine dorata: con un altro metallo va in scala di grigi e il metallo ci torna sopra come tinta,
-   ritagliata sulla sua sagoma (stessa immagine come maschera, stesse misure dell'<img>). Con l'oro resta com'è. */
+   ritagliata sulla sua sagoma (stessa immagine come maschera, stesse misure dell'<img>). Con l'oro resta com'è.
+   L'immagine cambia con livello e fondo (ticket 45): `Bust` la passa in --bust-mask. */
 :root[data-metal]:not([data-metal='oro']) .bust img { filter: grayscale(1) brightness(.94) drop-shadow(var(--shadow-bust)); }
 :root[data-metal]:not([data-metal='oro']) .bust.sm img { filter: grayscale(1) brightness(.94); }
 :root[data-metal]:not([data-metal='oro']) .bust::after {
   content: ''; position: absolute; inset: 4%; background: var(--metal); mix-blend-mode: color; pointer-events: none;
-  -webkit-mask: url('/avatar/busto-270.webp') center / contain no-repeat; mask: url('/avatar/busto-270.webp') center / contain no-repeat;
+  -webkit-mask: var(--bust-mask, url('/avatar/base-270.webp')) center / contain no-repeat; mask: var(--bust-mask, url('/avatar/base-270.webp')) center / contain no-repeat;
 }
-:root[data-metal]:not([data-metal='oro']) .bust.sm::after { inset: 0; -webkit-mask-size: cover; mask-size: cover; -webkit-mask-position: 50% 12%; mask-position: 50% 12%; }
+/* la sagoma segue il ritaglio sul viso dell'<img> (left −40%, top −22%, 180%): in percentuale di posizione 50% 27,5% */
+:root[data-metal]:not([data-metal='oro']) .bust.sm::after { inset: 0; -webkit-mask-size: 180% 180%; mask-size: 180% 180%; -webkit-mask-position: 50% 27.5%; mask-position: 50% 27.5%; }
 
 /* scheda Aspetto: fondo e metallo. I medaglioni sono monete coniate, con la luce dall'alto come i bottoni; ognuno
    porta `data-metal` e quindi il suo metallo, qualunque sia quello dell'app. */
@@ -1447,3 +1578,53 @@ input[type='checkbox'] { min-height: 0; padding: 0; }
 .look-foot { margin-top: 10px; }
 .look-foot b { color: var(--gold-dim); font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { .coin i { transition: none; } }
+
+/* ===== Ticket 47: Confronta — i miei punti accanto a quelli di un'altra persona =====
+   Due colori fuori dai quattro ori, voluti: chi è avanti. Sono i toni di stato che ci sono già (--ok, --danger), con
+   i loro valori per Notte e per Marmo (su --surface: Notte 9,5:1 e 6,6:1, Marmo 5,8:1 e 5,5:1), uguali con ogni
+   metallo. Il colore rinforza soltanto: freccia e segno ("+35", "−20") dicono già chi è avanti. La mia sagoma è quella
+   di sempre (piena, nel metallo); la sua è un contorno tratteggiato nel bianco caldo dei titoli, senza colore nuovo. */
+.ps-cmp-btn { align-self: flex-start; min-height: 44px; }
+.cmp { margin-top: 4px; }
+.cmp-back { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 10px 0 0; margin-left: -4px; background: none; border: 0; color: var(--gold); font-size: 13.5px; font-weight: 600; cursor: pointer; }
+.cmp-none { margin-top: 8px; }
+.cmp-head { margin-top: 8px; }
+.cmp-sides { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.cmp-side { min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-tile); background: var(--surface2); }
+.cmp-who { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 12px; font-weight: 600; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cmp-side > b { font-family: var(--f-display); font-size: 18px; font-weight: 700; letter-spacing: -.02em; line-height: 1.2; color: var(--gold-hi); overflow-wrap: anywhere; }
+.cmp-pts { font-size: 12.5px; color: var(--muted); }
+.cmp-pts b { font-size: 18px; font-weight: 700; color: var(--fg); font-variant-numeric: tabular-nums; }
+.cmp-total { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 10px 0 0; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--muted); }
+/* chi è avanti: verde se io, rosso se lei, solo sulla differenza; a parità il grigio dei testi */
+.cmp-total.up, .cmp-d.up { color: var(--ok); }
+.cmp-total.down, .cmp-d.down { color: var(--danger); }
+.cmp-arrow { flex: none; fill: currentColor; }
+/* la legenda: quadratino pieno nel metallo (io), tratteggiato nel bianco caldo (lei), come le due sagome */
+.cmp-key { flex: none; display: inline-block; width: 12px; height: 12px; border-radius: 3px; }
+.cmp-key.me { background: color-mix(in srgb, var(--gold) 45%, transparent); border: 1.5px solid var(--gold); }
+.cmp-key.them { border: 1.5px dashed var(--fg); }
+.cmp-sec-v { display: inline-flex; align-items: center; gap: 8px; }
+.cmp-sec-v b { display: inline-flex; align-items: center; gap: 3px; color: inherit; }
+.ps-sec-h .cmp-sec-v.up b { color: var(--ok); }
+.ps-sec-h .cmp-sec-v.down b { color: var(--danger); }
+.ps-sec-h .cmp-sec-v:not(.up):not(.down) b { color: var(--muted); }
+.cmp-legend { display: flex; justify-content: center; gap: 18px; margin: 14px 0 0; font-size: 12px; color: var(--muted); }
+.cmp-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.cmp-sum { margin: 10px 0 0; font-size: 13px; font-weight: 600; color: var(--fg); }
+/* righe: nome | io | lei | differenza. A 360 px restano 120 px abbondanti per il nome */
+.cmp-cols, .cmp-row { display: grid; grid-template-columns: minmax(0, 1fr) 50px 50px 76px; gap: 6px; align-items: center; }
+.cmp-cols { margin-top: 12px; padding: 0 2px; font-size: 11px; font-weight: 600; color: var(--muted); text-align: right; }
+.cmp-cols span:nth-child(3) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cmp-rows { list-style: none; margin: 4px 0 0; padding: 0; }
+.cmp-rows li { border-top: 1px solid var(--line); }
+.cmp-row { min-height: 46px; padding: 6px 2px; }
+.cmp-name { min-width: 0; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.cmp-v { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--gold-hi); }
+.cmp-v.them { color: var(--fg); }
+.cmp-v small { display: block; font-size: 11px; font-weight: 500; color: var(--muted); }
+.cmp-d { display: flex; align-items: center; justify-content: flex-end; gap: 3px; font-size: 13.5px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--muted); }
+.cmp-d.none { font-size: 11.5px; font-weight: 500; line-height: 1.2; text-align: right; }
+/* la sua sagoma nel grafico */
+.penta-other { fill: none; stroke: var(--fg); stroke-width: 1.6; stroke-dasharray: 4 3; stroke-linejoin: round; opacity: .9; }
+.penta-other-dot { fill: var(--surface); stroke: var(--fg); stroke-width: 1.4; }

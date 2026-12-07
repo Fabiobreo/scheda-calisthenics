@@ -1,14 +1,37 @@
 import { describe, expect, it } from 'vitest';
 import type { FeedEvent } from '../../data/types';
-import { BANDS } from '../../lib/levels';
-import { bandName, followButton, followLink, initial, newsLine, overtakeMetric, personName, personPlace, personSub, recordNews, requestsText, scoresSummary, sharedRecord, timeAgo } from './socialView';
+import { BAND_ORDER, BAND_WIDTH, CHAINS, EXERCISES, POINT_METRICS, SCORE_METRICS } from '../../lib/levels';
+import { metricTitle } from '../classifiche/rankingView';
+import {
+  bandName,
+  bestRecords,
+  followButton,
+  followLink,
+  initial,
+  newsLine,
+  overtakeMetric,
+  personHero,
+  personName,
+  personPlace,
+  personSub,
+  PROFILE_SECTIONS,
+  profileSection,
+  recordLabel,
+  recordNews,
+  recordsLockedText,
+  requestsText,
+  scoresSummary,
+  sharedRecord,
+  timeAgo,
+  type RecordNews,
+} from './socialView';
 
 /**
- * Il database dà il livello di una persona come fascia (`level_band`, migration 0018), senza far uscire i punti: le
- * soglie devono essere quelle di `BANDS.complessivo`. Se cambiano nelle regole, serve una migration che riscrive la
- * funzione.
+ * Il database dà il livello di una persona come fascia (`level_band`, migration 0018, riscritta dalla 0025), senza far
+ * uscire i punti: le soglie devono essere quelle del livello generale del motore v3 (`totalLevelOf`, 200 punti a
+ * livello). Se cambiano nelle regole, serve una migration che riscrive la funzione.
  */
-it('level_band nel database ha le soglie del livello complessivo del motore', () => {
+it('level_band nel database ha le soglie del livello generale del motore', () => {
   const files = import.meta.glob<string>('../../../supabase/migrations/*.sql', { query: '?raw', import: 'default', eager: true });
   const sql = Object.keys(files)
     .sort()
@@ -17,8 +40,21 @@ it('level_band nel database ha le soglie del livello complessivo del motore', ()
   const body = [...sql.matchAll(/function public\.level_band\(p_total integer\)[\s\S]*?\$\$;/g)].at(-1)?.[0];
   expect(body, 'funzione level_band').toBeTruthy();
   const ends = [...body!.matchAll(/<= (\d+) then (\d+)/g)].map((m) => [Number(m[2]), Number(m[1])]);
-  expect(ends).toEqual(BANDS.complessivo.slice(0, -1).map((b, i) => [i, b.to]));
-  expect(body).toMatch(new RegExp(`else ${BANDS.complessivo.length - 1}\\b`));
+  expect(ends).toEqual(BAND_ORDER.slice(0, -1).map((_, i) => [i, (i + 1) * BAND_WIDTH.total]));
+  expect(body).toMatch(new RegExp(`else ${BAND_ORDER.length - 1}\\b`));
+});
+
+/** Ticket 46: nell'ultima versione di follow_user() un "Segui" nuovo nasce sempre come richiesta. */
+it('follow_user nel database crea sempre una richiesta', () => {
+  const files = import.meta.glob<string>('../../../supabase/migrations/*.sql', { query: '?raw', import: 'default', eager: true });
+  const sql = Object.keys(files)
+    .sort()
+    .map((f) => files[f])
+    .join('\n');
+  const body = [...sql.matchAll(/function public\.follow_user\(p_user uuid\)[\s\S]*?\n\$\$;/g)].at(-1)?.[0];
+  expect(body, 'funzione follow_user').toBeTruthy();
+  expect(body).toMatch(/values \(me, p_user, 'pending'\)/);
+  expect(body).not.toMatch(/'accepted'/);
 });
 
 describe('una persona', () => {
@@ -34,7 +70,7 @@ describe('una persona', () => {
     expect(personPlace({ country: 'FR', province: null })).toBe('Francia');
     expect(personPlace({ country: null, province: null })).toBeNull();
     expect(personSub({ band: 2, country: 'IT', province: 'MI' })).toBe('Avanzato · Milano');
-    // profilo privato che non seguo: solo il livello
+    // chi non ha indicato il luogo: solo il livello
     expect(personSub({ band: 2, country: null, province: null })).toBe('Avanzato');
   });
 
@@ -63,11 +99,49 @@ const event = (kind: string, payload: Record<string, unknown>, workoutId: string
 describe('novità', () => {
   it('record: la voce e il valore, col bottone "Record"', () => {
     const e = event('record', { subId: 'planche', stage: 'straddle', value: 8, date: '2026-11-25', gained: 35 });
-    expect(newsLine(e)).toEqual({ text: 'nuovo record: Straddle · 8 s', action: 'Record' });
+    // "Straddle" c'è in sei catene: davanti va il nome della catena
+    expect(newsLine(e)).toEqual({ text: 'nuovo record: Planche straddle · 8 s', action: 'Record' });
     expect(recordNews(e)).toEqual({ subId: 'planche', stage: 'straddle', value: 8, date: '2026-11-25', gained: 35 });
     // il valore arriva dal database come numero o come testo ("30.00")
     expect(recordNews(event('record', { subId: 'trazioni', stage: 'zavorra', value: '30.00' }))).toMatchObject({ value: 30, gained: null });
     expect(newsLine(event('record', { subId: 'trazioni', stage: 'zavorra', value: 30 })).text).toBe('nuovo record: Trazioni zavorrate 30 kg');
+  });
+
+  it('record v3: ogni voce di ogni catena si legge da sola, senza confondersi con un\'altra', () => {
+    const all = CHAINS.flatMap((c) => c.entries.map((e) => ({ chain: c, entry: e, text: recordLabel({ subId: c.id, stage: e.id, value: 5 }) })));
+    // due voci diverse non danno mai lo stesso testo (Tuck di planche, front lever, pulls, push ups, press…)
+    expect(new Set(all.map((x) => x.text)).size).toBe(all.length);
+    for (const { chain, entry, text } of all) {
+      // il nome della voce c'è sempre; il valore con la sua unità
+      expect(text.toLowerCase(), `${chain.id}/${entry.id}`).toContain(entry.name.toLowerCase());
+      expect(text).toMatch(entry.measure === 'kg' ? /5 kg$/ : entry.measure === 'seconds' ? /· 5 s$/ : /· 5 rip\.$/);
+    }
+  });
+
+  it('record v3: i nomi nuovi e quelli ambigui', () => {
+    const line = (subId: string, stage: string, value: number) => newsLine(event('record', { subId, stage, value })).text;
+    // i "pulls" accanto ai "pull ups", e la voce che apre la catena
+    expect(line('front-lever-pulls', 'tuck', 6)).toBe('nuovo record: Front lever pulls tuck · 6 rip.');
+    // una voce sparita (il tuck FL pull-up): almeno la catena
+    expect(line('front-lever-pull-up', 'tuck', 6)).toBe('nuovo record: Front lever pull ups · 6');
+    expect(line('front-lever-pull-up', 'advanced-tuck', 3)).toBe('nuovo record: Front lever pull ups tuck advanced · 3 rip.');
+    expect(line('front-lever-pulls', 'skin-the-cat', 6)).toBe('nuovo record: Skin the cat · 6 rip.');
+    expect(line('front-lever-pulls', 'victorian', 2)).toBe('nuovo record: Victorian pulls · 2 rip.');
+    expect(line('front-lever', 'inverted-hang', 12)).toBe('nuovo record: Inverted hang · 12 s');
+    expect(line('front-lever-touch', 'wide', 4)).toBe('nuovo record: Front lever touch wide full · 4 s');
+    expect(line('planche', 'lean', 15)).toBe('nuovo record: Planche lean · 15 s');
+    expect(line('planche-push-up', 'pseudo', 8)).toBe('nuovo record: Pseudo planche push up · 8 rip.');
+    expect(line('planche-press', 'full', 1)).toBe('nuovo record: Planche press full · 1 rip.');
+    // le sigle restano maiuscole
+    expect(line('verticale', 'oahs', 12)).toBe('nuovo record: OAHS full · 12 s');
+    // OAP in Zavorre, coi nomi suoi
+    expect(line('oap', 'ripetizioni', 3)).toBe('nuovo record: OAP libero · 3 rip.');
+    expect(line('oap', 'zavorra', 5)).toBe('nuovo record: OAP zavorrato 5 kg');
+    expect(line('oap', 'bicipite', 4)).toBe('nuovo record: OAP assistenza mano-bicipite · 4 rip.');
+    // Altro
+    expect(line('squat', 'massimale', 120)).toBe('nuovo record: Squat massimale 120 kg');
+    expect(line('panca-piana', 'push-up', 40)).toBe('nuovo record: Push up · 40 rip.');
+    expect(line('stacco', 'massimale', 180.5)).toBe('nuovo record: Stacco da terra massimale 180,5 kg');
   });
 
   it('nessuna percentuale del peso corporeo e nessun peso corporeo nei testi', () => {
@@ -80,8 +154,21 @@ describe('novità', () => {
     expect(newsLine(event('workout', { name: 'Push day', exercises: 5 }, 'w1'))).toEqual({ text: "ha condiviso l'allenamento «Push day»", action: 'Vedi' });
     expect(newsLine(event('workout', {}, null))).toEqual({ text: "ha condiviso l'allenamento «Allenamento»", action: null });
     expect(newsLine(event('overtake', { metric: 'generale' }))).toEqual({ text: 'ti ha superato in classifica: Generale', action: 'Classifica' });
-    expect(newsLine(event('overtake', { metric: 'skill-tirata' })).text).toBe('ti ha superato in classifica: Skill tirata');
-    expect(overtakeMetric(event('overtake', { metric: 'handbalance' }))).toBe('handbalance');
+    expect(newsLine(event('overtake', { metric: 'tirata-statica' })).text).toBe('ti ha superato in classifica: Skill · Tirata statica');
+    expect(newsLine(event('overtake', { metric: 'oap' })).text).toBe('ti ha superato in classifica: Zavorre · OAP');
+    expect(newsLine(event('overtake', { metric: 'zavorre' })).text).toBe('ti ha superato in classifica: Zavorre');
+    expect(overtakeMetric(event('overtake', { metric: 'squat' }))).toBe('squat');
+    // un sorpasso nato prima del ticket 42, in una categoria della v2: si legge, non si apre
+    expect(newsLine(event('overtake', { metric: 'handbalance' }))).toEqual({ text: 'ti ha superato in classifica', action: null });
+  });
+
+  it('sorpassi: ogni metrica che il database può mandare si legge col nome delle pastiglie e apre la classifica', () => {
+    // le metriche dei sorpassi sono quelle di score_metrics() (migration 0025): generale, sezioni, i 14 esercizi
+    for (const m of POINT_METRICS) expect(newsLine(event('overtake', { metric: m })), m).toEqual({ text: `ti ha superato in classifica: ${metricTitle(m)}`, action: 'Classifica' });
+    // l'Endurance non dà sorpassi, ma se arrivasse si leggerebbe lo stesso
+    for (const m of SCORE_METRICS) expect(overtakeMetric(event('overtake', { metric: m }))).toBe(m);
+    // nessun nome si ripete
+    expect(new Set(POINT_METRICS.map((m) => newsLine(event('overtake', { metric: m })).text)).size).toBe(POINT_METRICS.length);
   });
 
   it('una novità scritta in modo inatteso resta leggibile e non si apre', () => {
@@ -105,18 +192,116 @@ describe('novità', () => {
 });
 
 describe('profilo di una persona', () => {
-  it('dai punti: livello complessivo e delle 5 categorie, come li dà il motore', () => {
-    const s = scoresSummary({ total: 1100, ft: 500, fs: 300, st: 0, ss: 200, hb: 100 });
-    expect(s.total).toBe(1100);
+  it('dai punti v3: generale, sezioni, esercizi ed Endurance, come li legge il motore', () => {
+    const exercises = Object.fromEntries(EXERCISES.map((e) => [e.id, 0])) as Record<(typeof EXERCISES)[number]['id'], number>;
+    exercises.trazioni = 350;
+    exercises.verticale = 100;
+    const s = scoresSummary({
+      general: 450,
+      skill: 200,
+      zavorre: 250,
+      exercises,
+      endurance: { trazioni: { percent: 97, position: 2, participants: 40 }, 'muscle-up': null, dip: null, 'push-up': null },
+    });
+    expect(s.general).toBe(450);
     expect(s.name).toBe(bandName(2));
-    expect(s.categories.map((c) => c.points)).toEqual([500, 300, 0, 200, 100]);
-    expect(s.categories.map((c) => c.categoryId)).toEqual(['fondamentali-tirata', 'fondamentali-spinta', 'skill-tirata', 'skill-spinta', 'handbalance']);
-    // le skill non hanno Base: a 0 punti sono Intermedio 0%
-    expect(s.categories[2]).toMatchObject({ name: 'Intermedio', percent: 0, label: 'Skill tirata' });
+    expect(s.skill).toMatchObject({ points: 200, name: 'Intermedio', percent: 100 });
+    expect(s.exercises.find((e) => e.exerciseId === 'trazioni')).toMatchObject({ points: 350, name: 'Elite', percent: 50, label: 'Trazioni zavorrate', section: 'zavorre' });
+    expect(s.exercises.find((e) => e.exerciseId === 'dip')).toMatchObject({ points: 0, name: 'Nessuno' });
+    expect(s.endurance[0]).toMatchObject({ id: 'trazioni', name: 'Leggenda', place: { position: 2 } });
+    expect(s.endurance[1]).toMatchObject({ id: 'muscle-up', name: 'Nessuno', place: null });
+  });
+
+  const someone = () => {
+    const exercises = Object.fromEntries(EXERCISES.map((e) => [e.id, 0])) as Record<(typeof EXERCISES)[number]['id'], number>;
+    Object.assign(exercises, { verticale: 250, 'tirata-statica': 120, trazioni: 350, oap: 101, squat: 420 });
+    return scoresSummary({
+      general: 450,
+      skill: 74,
+      zavorre: 90,
+      exercises,
+      endurance: { trazioni: { percent: 97, position: 2, participants: 40 }, 'muscle-up': null, dip: { percent: 30, position: 31, participants: 40 }, 'push-up': null },
+    });
+  };
+
+  it('testata: busto e livello generale della persona, dai suoi punti', () => {
+    expect(personHero({ band: 0 }, someone())).toEqual({ band: 'avanzato', level: 'Avanzato', points: 450 });
+    // senza punti: la fascia della sua scheda, nessun numero
+    expect(personHero({ band: 3 }, null)).toEqual({ band: 'elite', level: 'Elite', points: null });
+    expect(personHero({ band: 42 }, null).band).toBe('leggenda');
+  });
+
+  it('una sezione per volta: Skill e Zavorre col pentagono e 5 esercizi', () => {
+    expect(PROFILE_SECTIONS.map((s) => s.label)).toEqual(['Skill', 'Zavorre', 'Endurance', 'Altro']);
+    const skill = profileSection(someone(), 'skill');
+    expect(skill).toMatchObject({ title: 'Skill', level: 'Base', value: '74', unit: 'pt' });
+    expect(skill.rows.map((r) => `${r.label} ${r.level} ${r.value}`)).toEqual(['Verticale Avanzato 250', 'Tirata statica Intermedio 120', 'Tirata dinamica Nessuno 0', 'Spinta dinamica Nessuno 0', 'Spinta statica Nessuno 0']);
+    expect(skill.chart?.axes.map((a) => a.id)).toEqual(['verticale', 'tirata-statica', 'tirata-dinamica', 'spinta-dinamica', 'spinta-statica']);
+    const zav = profileSection(someone(), 'zavorre');
+    expect(zav.rows.map((r) => r.label)).toEqual(['Trazioni', 'Muscle up', 'OAP', 'Dip', 'HSPU']);
+    expect(zav.chart?.axes).toHaveLength(5);
+  });
+
+  it('Endurance: percentuale e posizione, mai ripetizioni', () => {
+    const e = profileSection(someone(), 'endurance');
+    // media delle 4 percentuali, per difetto: (97 + 0 + 30 + 0) / 4 = 31
+    expect(e).toMatchObject({ level: 'Intermedio', value: '31', unit: '%' });
+    expect(e.rows.map((r) => [r.label, r.level, r.value, r.unit, r.note])).toEqual([
+      ['Trazioni', 'Leggenda', '97', '%', '2° su 40'],
+      ['Muscle up', 'Nessun record', '—', '', null],
+      ['Dip', 'Intermedio', '30', '%', '31° su 40'],
+      ['Push up', 'Nessun record', '—', '', null],
+    ]);
+    expect(e.chart?.axes).toHaveLength(4);
+    expect(JSON.stringify(e)).not.toMatch(/rip|reps|kg|peso/i);
+    const none = profileSection(scoresSummary({ ...someone(), general: 0, endurance: { trazioni: null, 'muscle-up': null, dip: null, 'push-up': null } } as never), 'endurance');
+    expect(none).toMatchObject({ level: null, value: null, note: 'Nessun record di Endurance finora.' });
+  });
+
+  it('Altro in elenco, senza grafico e senza punteggio di sezione', () => {
+    const a = profileSection(someone(), 'altro');
+    expect(a).toMatchObject({ level: null, value: null, chart: null, note: 'Altro non conta nel punteggio generale.' });
+    expect(a.rows.map((r) => `${r.label} ${r.level} ${r.value}`)).toEqual(['Military Nessuno 0', 'Panca piana Nessuno 0', 'Stacco da terra Nessuno 0', 'Squat Titano 420']);
+  });
+
+  it('i punti si vedono sempre, i record solo da amici (ticket 46)', () => {
+    expect(recordsLockedText('Anna', 'accepted', true)).toBeNull();
+    // il mio profilo: visibile senza seguirmi
+    expect(recordsLockedText('Io', 'none', true)).toBeNull();
+    expect(recordsLockedText('Anna', 'pending', false)).toBe('La tua richiesta aspetta una risposta: i record che Anna condivide si vedono quando la accetta.');
+    expect(recordsLockedText('Anna', 'none', false)).toMatch(/^I record che Anna condivide si vedono quando accetta la tua richiesta/);
+    // nessun testo parla più di profili privati
+    for (const r of ['none', 'pending'] as const) expect(recordsLockedText('Anna', r, false)).not.toMatch(/privat/);
   });
 
   it('un record condiviso scritto male non si mostra', () => {
     expect(sharedRecord({ subId: 'planche', stage: 'straddle', value: 8 })).toMatchObject({ subId: 'planche', value: 8, date: null });
     expect(sharedRecord({ subId: 'planche' })).toBeNull();
+  });
+});
+
+describe('record condivisi nel profilo: uno per catena (ticket 44)', () => {
+  // come arrivano da person_profile: dal più recente
+  const rec = (subId: string, stage: string, value: number, date: string): RecordNews => ({ subId, stage, value, date, gained: null });
+  const rows = (records: RecordNews[]) => bestRecords(records).map((r) => `${r.subId} ${r.stage} ${r.value}`);
+
+  it('Tuck e poi Advanced tuck della stessa catena: solo Advanced tuck', () => {
+    expect(rows([rec('front-lever', 'advanced-tuck', 5, '2026-12-05'), rec('front-lever', 'tuck', 10, '2026-11-20')])).toEqual(['front-lever advanced-tuck 5']);
+    // la variante più avanti vince anche se è più vecchia
+    expect(rows([rec('front-lever', 'tuck', 30, '2026-12-05'), rec('front-lever', 'advanced-tuck', 5, '2026-11-20')])).toEqual(['front-lever advanced-tuck 5']);
+  });
+
+  it('due record della stessa variante: il più alto, a parità il più recente', () => {
+    expect(rows([rec('front-lever', 'tuck', 8, '2026-12-05'), rec('front-lever', 'tuck', 12, '2026-11-20')])).toEqual(['front-lever tuck 12']);
+    const [newer, older] = [rec('front-lever', 'tuck', 12, '2026-12-05'), rec('front-lever', 'tuck', 12, '2026-11-20')];
+    expect(bestRecords([older, newer])).toEqual([newer]);
+  });
+
+  it('catene diverse restano due righe, nell\'ordine in cui arrivano', () => {
+    expect(rows([rec('front-lever-touch', 'advanced-tuck', 6, '2026-12-05'), rec('front-lever', 'advanced-tuck', 5, '2026-11-20'), rec('front-lever', 'tuck', 10, '2026-11-01')])).toEqual([
+      'front-lever-touch advanced-tuck 6',
+      'front-lever advanced-tuck 5',
+    ]);
+    expect(bestRecords([])).toEqual([]);
   });
 });

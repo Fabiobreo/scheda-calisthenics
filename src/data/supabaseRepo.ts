@@ -1,9 +1,10 @@
 import type { Db } from '../lib/supabase';
-import type { LevelScores } from '../lib/levels';
+import { POINT_METRICS, scoreColumn, type EnduranceBestRow, type EnduranceId, type ExerciseId, type LevelScores } from '../lib/levels';
 import type { Repo } from './repo';
 import type {
   CatalogExercise,
   CoachLink,
+  EndurancePlace,
   Entry,
   EntryInput,
   Exercise,
@@ -12,19 +13,19 @@ import type {
   FollowState,
   LevelRecordInput,
   LevelRecordRow,
-  PlanItem,
-  PlanItemInput,
   People,
   PersonCard,
   PersonProfile,
+  PlanItem,
+  PlanItemInput,
   Profile,
   ProfilePatch,
-  Ranking,
-  RankingPlace,
-  RankingScope,
   Program,
   ProgramItem,
   ProgramItemInput,
+  Ranking,
+  RankingPlace,
+  RankingScope,
   Scheme,
   SharedItem,
   SharedWorkout,
@@ -339,7 +340,8 @@ function must(res: { data: unknown; error: { message: string; code?: string } | 
 
 type Table = 'exercises' | 'entries' | 'plan_items' | 'level_records';
 
-const PROFILE_COLS = 'display_name, is_trainer, country, province, region, is_private, share_records';
+// `is_private` resta nel database per le app installate prima del ticket 46, sempre false: qui non si legge più
+const PROFILE_COLS = 'display_name, is_trainer, country, province, region, share_records';
 
 interface ProfileRow {
   display_name: string | null;
@@ -347,19 +349,39 @@ interface ProfileRow {
   country: string | null;
   province: string | null;
   region: string | null;
-  is_private: boolean;
   share_records: boolean;
 }
 
-interface ScoreRow {
-  total: number;
-  ft: number;
-  fs: number;
-  st: number;
-  ss: number;
-  hb: number;
+/**
+ * Riga di `level_scores` (migration 0025): una colonna per metrica a punti, col nome della metrica e `_` al posto di
+ * `-`. Una riga della v2 (scritta dall'app di prima) ha le colonne v3 vuote: per questa app vale "nessun punto, regole
+ * 2", e al primo calcolo si riscrive.
+ */
+type ScoreRow = Record<string, number | null> & { rules_version: number };
+const SCORE_COLS = [...POINT_METRICS.map(scoreColumn), 'rules_version'].join(', ');
+
+function toScores(r: ScoreRow): LevelScores {
+  const v = (col: string) => r[col] ?? 0;
+  const exercises = {} as Record<ExerciseId, number>;
+  for (const m of POINT_METRICS) if (m !== 'generale' && m !== 'skill' && m !== 'zavorre') exercises[m] = v(scoreColumn(m));
+  return { general: v('generale'), skill: v('skill'), zavorre: v('zavorre'), exercises, rulesVersion: r.rules_version };
+}
+
+function scoreRow(s: LevelScores): Record<string, number> {
+  const row: Record<string, number> = { generale: s.general, skill: s.skill, zavorre: s.zavorre, rules_version: s.rulesVersion };
+  for (const [id, points] of Object.entries(s.exercises)) row[scoreColumn(id as ExerciseId)] = points;
+  return row;
+}
+
+interface EnduranceRow {
+  exercise: EnduranceId;
+  reps: number;
+  bodyweight_kg: number | string | null;
+  equivalent: number;
+  recorded_at: string;
   rules_version: number;
 }
+const ENDURANCE_COLS = 'exercise, reps, bodyweight_kg, equivalent, recorded_at, rules_version';
 
 /**
  * Repo dei dati di `userId`. Ogni query filtra per utente in modo esplicito: le policy RLS non bastano a
@@ -380,7 +402,6 @@ export function createSupabaseRepo(sb: Db, userId: string): Repo {
         country: row.country,
         province: row.province,
         region: row.region,
-        isPrivate: row.is_private,
         shareRecords: row.share_records,
       } satisfies Profile;
     },
@@ -391,19 +412,47 @@ export function createSupabaseRepo(sb: Db, userId: string): Repo {
       if (patch.country !== undefined) row.country = patch.country;
       // fuori dall'Italia la provincia non esiste (la svuota comunque il database)
       if (patch.province !== undefined) row.province = patch.province;
-      if (patch.isPrivate !== undefined) row.is_private = patch.isPrivate;
       if (patch.shareRecords !== undefined) row.share_records = patch.shareRecords;
       must(await sb.from('profiles').update(row).eq('id', userId));
     },
 
     async getLevelScore() {
-      const rows = must(await sb.from('level_scores').select('total, ft, fs, st, ss, hb, rules_version').eq('user_id', userId)) as ScoreRow[];
-      const r = rows[0];
-      return r ? { total: r.total, ft: r.ft, fs: r.fs, st: r.st, ss: r.ss, hb: r.hb, rulesVersion: r.rules_version } : null;
+      const rows = must(await sb.from('level_scores').select(SCORE_COLS).eq('user_id', userId)) as unknown as ScoreRow[];
+      return rows[0] ? toScores(rows[0]) : null;
     },
     async saveLevelScore(s: LevelScores) {
-      const row = { user_id: userId, total: s.total, ft: s.ft, fs: s.fs, st: s.st, ss: s.ss, hb: s.hb, rules_version: s.rulesVersion };
-      must(await sb.from('level_scores').upsert(row, { onConflict: 'user_id' }));
+      must(await sb.from('level_scores').upsert({ user_id: userId, ...scoreRow(s) }, { onConflict: 'user_id' }));
+    },
+    async listEnduranceBests() {
+      const rows = must(await sb.from('endurance_bests').select(ENDURANCE_COLS).eq('user_id', userId)) as unknown as EnduranceRow[];
+      return rows.map(
+        (r): EnduranceBestRow => ({
+          exercise: r.exercise,
+          reps: r.reps,
+          bodyweightKg: r.bodyweight_kg === null ? null : Number(r.bodyweight_kg),
+          equivalent: r.equivalent,
+          recordedAt: r.recorded_at,
+          rulesVersion: r.rules_version,
+        }),
+      );
+    },
+    async saveEnduranceBests(save, removed) {
+      if (save.length) {
+        const rows = save.map((b) => ({
+          user_id: userId,
+          exercise: b.exercise,
+          reps: b.reps,
+          bodyweight_kg: b.bodyweightKg,
+          equivalent: b.equivalent,
+          recorded_at: b.recordedAt,
+          rules_version: b.rulesVersion,
+        }));
+        must(await sb.from('endurance_bests').upsert(rows, { onConflict: 'user_id,exercise' }));
+      }
+      if (removed.length) must(await sb.from('endurance_bests').delete().eq('user_id', userId).in('exercise', removed));
+    },
+    async endurancePlaces(id) {
+      return (must(await sb.rpc('endurance_places', { p_user: id })) as Record<EnduranceId, EndurancePlace | null> | null) ?? null;
     },
     async ranking(scope, metric) {
       return must(await sb.rpc('ranking', { p_scope: scope, p_metric: metric })) as Ranking;

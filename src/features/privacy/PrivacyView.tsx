@@ -3,9 +3,9 @@ import { PageTitle } from '../../components/ui';
 import { PRIVACY_CONTROLLER, PRIVACY_UPDATED, privacyEmail } from '../../lib/privacy';
 
 /**
- * Informativa sulla privacy (ticket 38, audit A05). Si legge anche senza account: `signedIn` decide solo dove porta
- * "indietro". Il contatto del titolare arriva da `VITE_PRIVACY_EMAIL`: finché manca la pagina lo dice e i profili non
- * si possono rendere pubblici (vedi `src/lib/privacy.ts`).
+ * Informativa sulla privacy (ticket 38, audit A05; profili tutti pubblici dal ticket 46). Si legge anche senza account:
+ * `signedIn` decide solo dove porta "indietro". Il contatto del titolare arriva da `VITE_PRIVACY_EMAIL`: finché manca
+ * la pagina lo dice e la ricerca per nome resta spenta (vedi `src/lib/privacy.ts`).
  */
 export function PrivacyView({ signedIn }: { signedIn: boolean }) {
   const email = privacyEmail();
@@ -25,7 +25,7 @@ export function PrivacyView({ signedIn }: { signedIn: boolean }) {
             </>
           ) : (
             <>
-              L'indirizzo a cui scrivere per le richieste sui dati <b>non è ancora stato indicato</b>: sarà pubblicato qui, e fino ad allora nessun profilo può essere reso pubblico.
+              L'indirizzo a cui scrivere per le richieste sui dati <b>non è ancora stato indicato</b>: sarà pubblicato qui, e fino ad allora la ricerca delle persone per nome resta spenta.
             </>
           )}
         </p>
@@ -51,23 +51,23 @@ export function PrivacyView({ signedIn }: { signedIn: boolean }) {
             <b>Solo tu</b>: email, allenamenti, programma, note, peso corporeo e i record che non condividi.
           </li>
           <li>
-            <b>Chiunque usi l'app</b>, cercandoti per nome o aprendo il tuo link: il tuo nome e il tuo livello (Base, Intermedio… non i punti). Se il profilo è pubblico anche il luogo.
+            <b>Tutti gli iscritti all'app</b>, nelle classifiche, cercandoti per nome o aprendo il tuo profilo o il tuo link: il nome che scegli, il luogo (nazione e, in Italia, provincia e regione) se l'hai indicato, il tuo livello, i tuoi punti (il generale, Skill, Zavorre e ogni esercizio), la percentuale e la posizione nell'Endurance (mai le ripetizioni né il peso) e la tua posizione nelle classifiche del mondo, della tua nazione, regione e provincia. Tutti i profili sono visibili così: non c'è un profilo privato. Finché non scegli un nome nessuno ti trova per nome e la tua riga in classifica non si vede: conti solo nelle posizioni.
           </li>
           <li>
-            <b>Le persone che ti seguono</b> (se il profilo è privato le accetti tu, una per una): nome, punti e luogo, i record che condividi (esercizio, valore, data: mai il peso corporeo), gli allenamenti che condividi e il fatto che le hai superate in classifica. I record si condividono da soli quando migliorano il punteggio: lo spegni da Account, o record per record.
+            <b>Le persone che accetti</b>: per seguirti serve sempre una richiesta, e la accetti o la rifiuti tu, una per una. Chi hai accettato vede in più i record che condividi (esercizio, valore, data: mai il peso corporeo), le tue novità, gli allenamenti che condividi e il fatto che lo hai superato in classifica. I record si condividono da soli quando migliorano il punteggio: lo spegni da Account, o record per record.
           </li>
           <li>
             <b>Il trainer che colleghi</b>, finché resta collegato: nome, luogo, allenamenti, programma, record e peso dentro i record. Lo scolleghi quando vuoi da Account.
           </li>
           <li>
-            <b>Classifiche, profilo privato</b> (è così per tutti finché non lo cambi): nome e punti li vedono solo le persone che ti seguono dopo che le hai accettate. Per tutti gli altri conti come una posizione senza nome.
+            <b>Nessun altro iscritto</b>, nemmeno le persone che accetti: il peso corporeo e i record che non condividi.
           </li>
           <li>
-            <b>Classifiche, profilo pubblico</b> (lo scegli tu da Account): gli altri utenti dell'app vedono il tuo nome e i tuoi punti nelle classifiche del mondo, della tua nazione, regione e provincia.
+            <b>Chi blocchi</b> (o chi ti blocca) non ti trova nella ricerca, non apre il tuo profilo, non può seguirti e non vede la tua riga in classifica.
           </li>
         </ul>
         <p>
-          Record e peso corporeo non compaiono mai nelle classifiche. Puoi smettere di essere seguito da qualcuno, bloccarlo o segnalarlo dalla pagina Persone: una segnalazione la legge solo il titolare.
+          Record e peso corporeo non compaiono mai nelle classifiche. Puoi togliere qualcuno da chi ti segue, bloccarlo o segnalarlo dalla pagina Persone: una segnalazione la legge solo il titolare.
         </p>
 
         <h3>Dove stanno e per quanto</h3>
@@ -77,7 +77,7 @@ export function PrivacyView({ signedIn }: { signedIn: boolean }) {
 
         <h3>I tuoi diritti</h3>
         <p>
-          Puoi vedere e scaricare i tuoi dati (Account → Esporta i dati), correggerli, cancellarli (Account → Elimina account), tornare privato in ogni momento e opporti al trattamento scrivendo al titolare. Puoi anche presentare un reclamo al Garante per la protezione dei dati personali.
+          Puoi vedere e scaricare i tuoi dati (Account → Esporta i dati), correggerli, cancellarli (Account → Elimina account), cambiare il luogo, smettere di condividere i record, togliere chi ti segue e opporti al trattamento scrivendo al titolare. Puoi anche presentare un reclamo al Garante per la protezione dei dati personali.
         </p>
 
         <p className="mt-16">

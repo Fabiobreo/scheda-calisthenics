@@ -1,7 +1,8 @@
-import type { LevelScores } from '../lib/levels';
+import type { EnduranceBestRow, EnduranceId, LevelScores } from '../lib/levels';
 import type {
   CatalogExercise,
   CoachLink,
+  EndurancePlace,
   Entry,
   EntryInput,
   Exercise,
@@ -11,20 +12,20 @@ import type {
   FollowState,
   LevelRecordInput,
   LevelRecordRow,
-  PlanChanges,
-  PlanItem,
   People,
   PersonCard,
   PersonProfile,
-  Ranking,
-  RankingMetric,
-  RankingPlace,
-  RankingScope,
+  PlanChanges,
+  PlanItem,
   Profile,
   ProfilePatch,
   Program,
   ProgramItem,
   ProgramItemInput,
+  Ranking,
+  RankingMetric,
+  RankingPlace,
+  RankingScope,
   Scheme,
   SharedWorkout,
   SharedWorkoutInput,
@@ -48,6 +49,12 @@ export interface Repo {
   getLevelScore(): Promise<LevelScores | null>;
   /** scrive (o riscrive) i punti dell'utente: li calcola l'app dai record */
   saveLevelScore(scores: LevelScores): Promise<void>;
+  /** i miei migliori record di Endurance salvati sul server (ticket 42), uno per esercizio */
+  listEnduranceBests(): Promise<EnduranceBestRow[]>;
+  /** scrive i migliori record di Endurance cambiati e toglie gli esercizi rimasti senza record */
+  saveEnduranceBests(save: EnduranceBestRow[], remove: EnduranceId[]): Promise<void>;
+  /** percentuale e posizione di Endurance di un utente (io, un mio atleta, chiunque abbia un nome); null se non si può */
+  endurancePlaces(userId: string): Promise<Record<EnduranceId, EndurancePlace | null> | null>;
   /** una classifica: posizione, partecipanti e le righe intorno */
   ranking(scope: RankingScope, metric: RankingMetric): Promise<Ranking>;
   /** i 5 ambiti di una metrica in una chiamata, senza le righe */
@@ -60,7 +67,7 @@ export interface Repo {
   personProfile(userId: string): Promise<PersonProfile | null>;
   /** richieste ricevute, chi seguo, chi mi segue, chi ho bloccato */
   myPeople(): Promise<People>;
-  /** segue: subito se il profilo è pubblico ('accepted'), con una richiesta se è privato ('pending') */
+  /** chiede di seguire: sempre una richiesta da accettare ('pending'; ticket 46); se lo seguo già, lo stato che c'è */
   followUser(userId: string): Promise<FollowState>;
   /** smette di seguire, o ritira la richiesta */
   unfollowUser(userId: string): Promise<void>;

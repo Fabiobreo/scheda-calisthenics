@@ -8,7 +8,6 @@ import { CardHead, Field, PageTitle, PasswordField, Seg } from '../../components
 import { useData, useDeleteAccount, useLevel, useProfile, useUpdateProfile } from '../../data/hooks';
 import { BAND_NAMES } from '../../lib/levels';
 import { todayStr } from '../../lib/dates';
-import { publicProfilesEnabled } from '../../lib/privacy';
 import { supabase } from '../../lib/supabase';
 import { plural } from '../../lib/format';
 import { authMessage } from '../auth/errors';
@@ -52,8 +51,7 @@ function ProfileCard() {
   const save = () => {
     const displayName = value.trim();
     if (displayName.length > 60) return toast('Nome troppo lungo');
-    // un profilo pubblico compare col nome nelle classifiche: non può restare senza (ticket 38)
-    if (!displayName && profile.data && !profile.data.isPrivate) return toast('Un profilo pubblico ha bisogno del nome: prima torna privato');
+    // senza nome si resta fuori da ricerca e righe delle classifiche, e non si segue nessuno (ticket 46)
     update.mutate({ displayName: displayName || null }, { onSuccess: () => setName(null) });
   };
 
@@ -96,7 +94,7 @@ function LookCard() {
   const look = useLook();
   const { summary, isLoading } = useLevel();
   const toast = useToast();
-  const locked = METALS.filter((m) => m.from && m.v !== look.metal && (isLoading || !metalUnlocked(m.v, summary.band)));
+  const locked = METALS.filter((m) => m.from && m.v !== look.metal && (isLoading || !metalUnlocked(m.v, summary.band ?? 'base')));
   const name = (list: readonly { v: string; l: string }[], v: string) => list.find((o) => o.v === v)?.l ?? '';
   return (
     <section className="card look">
@@ -149,26 +147,14 @@ const IconLock = () => (
 );
 
 /**
- * Luogo e visibilità nelle classifiche (ticket 38). Il profilo nasce privato; si diventa pubblici solo da qui, con una
- * conferma che dice che cosa diventa visibile, e solo se c'è un nome e l'informativa sulla privacy è completa
- * (`publicProfilesEnabled`). Tornare privati è sempre possibile, senza conferma. Dal ticket 39 anche l'interruttore
- * "Condividi i nuovi record con gli amici" (acceso di partenza: lo vedono solo le persone che seguono l'utente).
+ * Luogo, classifiche e amici (ticket 38). Dal ticket 46 tutti i profili sono pubblici: non c'è più l'interruttore
+ * pubblico/privato, resta il luogo e una riga che dice chi vede cosa. Dal ticket 39 l'interruttore
+ * "Condividi i nuovi record con gli amici" (acceso di partenza: lo vedono solo le persone che l'utente ha accettato).
  */
 function RankingCard() {
   const profile = useProfile();
-  const update = useUpdateProfile('Visibilità salvata');
   const share = useUpdateProfile('Condivisione dei record salvata');
-  const [confirm, setConfirm] = useState(false);
   const p = profile.data;
-  const isPublic = p ? !p.isPrivate : false;
-  const enabled = publicProfilesEnabled();
-  const blocked = !p ? null : isPublic ? null : !enabled ? 'I profili pubblici si potranno attivare quando l’informativa sulla privacy sarà completa.' : !p.displayName ? 'Per diventare pubblico scegli prima il tuo nome, qui sopra.' : null;
-
-  const toggle = () => {
-    if (!p) return;
-    if (isPublic) update.mutate({ isPrivate: true });
-    else setConfirm(true);
-  };
 
   return (
     <section className="card">
@@ -180,36 +166,10 @@ function RankingCard() {
       </div>
       <p className="sub">Dove ti alleni decide in quali classifiche entri. Lo scegli da un elenco: l'app non usa la posizione del telefono.</p>
       <PlaceForm />
-      <label className="check-row mt-16">
-        <input type="checkbox" checked={isPublic} disabled={!p || update.isPending || (!isPublic && blocked !== null)} onChange={toggle} />
-        Profilo pubblico
-      </label>
-      <p className="hint mt-8">
-        {isPublic
-          ? 'Chi usa l’app vede il tuo nome e i tuoi punti nelle classifiche, e può seguirti senza chiedere. Peso corporeo e record che non condividi restano solo tuoi.'
-          : 'Ora sei privato: nelle classifiche il tuo nome lo vede solo chi ti segue, e per seguirti serve una richiesta che accetti tu. Per gli altri sei una posizione senza nome.'}
+      <p className="hint mt-16">
+        Chi usa l’app vede il tuo nome, il luogo, il livello, i punti e la posizione in classifica. Record condivisi, novità e allenamenti condivisi li vedono solo le persone che accetti: per seguirti serve sempre una richiesta. Peso corporeo e record che non condividi restano solo tuoi.
       </p>
-      {blocked && <p className="hint mt-8">{blocked}</p>}
-      {confirm && (
-        <div className="notice mt-12" role="alertdialog" aria-label="Conferma profilo pubblico">
-          <p>
-            Rendendo pubblico il profilo, <b>{p?.displayName}</b> e i tuoi punti saranno visibili a chiunque usi l'app nelle classifiche del mondo e del tuo luogo, chiunque potrà seguirti subito e le richieste in attesa saranno accettate. Puoi tornare privato quando vuoi: chi ti segue già resta.
-          </p>
-          <div className="row mt-10">
-            <button
-              type="button"
-              className="btn small"
-              disabled={update.isPending}
-              onClick={() => update.mutate({ isPrivate: false }, { onSettled: () => setConfirm(false) })}
-            >
-              Rendi pubblico
-            </button>
-            <button type="button" className="btn small ghost" onClick={() => setConfirm(false)}>
-              Annulla
-            </button>
-          </div>
-        </div>
-      )}
+      {p && !p.displayName && <p className="hint mt-8">Finché non scegli un nome, qui sopra, gli altri non ti trovano e in classifica non vedono la tua riga.</p>}
       <label className="check-row mt-16">
         <input type="checkbox" checked={p?.shareRecords ?? true} disabled={!p || share.isPending} onChange={() => p && share.mutate({ shareRecords: !p.shareRecords })} />
         Condividi i nuovi record con gli amici

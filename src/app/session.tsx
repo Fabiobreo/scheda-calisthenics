@@ -13,6 +13,19 @@ type SessionState =
 
 const Ctx = createContext<SessionState>({ status: 'loading' });
 
+/**
+ * Modalità demo, solo sviluppo (`VITE_DEMO=1`, vedi src/demo): utente e repository finti, impostati da main.tsx prima
+ * del primo disegno. Con la demo accesa la sessione è subito pronta e Supabase non si interroga mai.
+ */
+export interface DemoSession {
+  userId: string;
+  email: string | null;
+  /** repository dei dati di un utente (io, o un mio atleta) */
+  repoFor(userId: string): Repo;
+}
+let demo: DemoSession | null = null;
+export const setDemoSession = (d: DemoSession) => void (demo = d);
+
 export function SessionProvider({ children }: { children: ReactNode }) {
   const qc = useQueryClient();
   // undefined = sessione non ancora letta
@@ -20,6 +33,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const lastUser = useRef<string | null>(null);
 
   useEffect(() => {
+    if (demo) return;
     const { data } = supabase.auth.onAuthStateChange((event, s) => setSession(s ?? (event === 'INITIAL_SESSION' ? storedSession() : null)));
     // Senza rete e con il token scaduto auth-js riprova il rinnovo per 30 s prima di rispondere: dopo un secondo si
     // parte con la sessione salvata (ticket 27). Se poi auth-js dice altro, vale quello.
@@ -47,6 +61,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [loading, userId, qc]);
 
   const value = useMemo<SessionState>(() => {
+    if (demo) return { status: 'ready', userId: demo.userId, email: demo.email, repo: demo.repoFor(demo.userId) };
     if (loading) return { status: 'loading' };
     if (!userId) return { status: 'signed-out' };
     return { status: 'ready', userId, email, repo: createSupabaseRepo(supabase, userId) };
@@ -91,7 +106,10 @@ const ScopeCtx = createContext<Scope | null>(null);
 
 /** Le viste dentro leggono i dati dell'atleta invece che quelli dell'utente collegato. */
 export function AthleteScope({ athleteId, children }: { athleteId: string; children: ReactNode }) {
-  const value = useMemo<Scope>(() => ({ repo: createSupabaseRepo(supabase, athleteId), userId: athleteId, readOnly: true }), [athleteId]);
+  const value = useMemo<Scope>(
+    () => ({ repo: demo ? demo.repoFor(athleteId) : createSupabaseRepo(supabase, athleteId), userId: athleteId, readOnly: true }),
+    [athleteId],
+  );
   return <ScopeCtx.Provider value={value}>{children}</ScopeCtx.Provider>;
 }
 

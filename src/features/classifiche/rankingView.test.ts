@@ -1,8 +1,30 @@
 import { describe, expect, it } from 'vitest';
 import type { RankingPlace, RankingRow } from '../../data/types';
-import { CATEGORIES } from '../../lib/levels';
-import { privacyEmail, publicProfilesEnabled } from '../../lib/privacy';
-import { METRICS, metricName, homeRows, rowLevel, scopePlace, scopeTitle, tileLabel, tileText, unavailableText, withGaps } from './rankingView';
+import { EXERCISES } from '../../lib/levels';
+import { peopleSearchEnabled, privacyEmail } from '../../lib/privacy';
+import {
+  FEW,
+  friendsNote,
+  homeRows,
+  METRIC_SECTIONS,
+  metricForSection,
+  metricName,
+  metricNote,
+  METRICS,
+  metricTitle,
+  rankingNotes,
+  rowLevel,
+  rowView,
+  scoreUnit,
+  scopePlace,
+  scopeTitle,
+  sectionOf,
+  sectionOptions,
+  tileLabel,
+  tileText,
+  unavailableText,
+  withGaps,
+} from './rankingView';
 
 const MILANO = { country: 'IT', province: 'MI', region: 'Lombardia' };
 const PARIGI = { country: 'FR', province: null, region: null };
@@ -12,26 +34,160 @@ const place = (p: Partial<RankingPlace>): RankingPlace => ({ scope: 'mondo', met
 const row = (position: number, name: string, me = false): RankingRow => ({ position, userId: name, name, score: 1000 - position, me });
 
 describe('metriche', () => {
-  it('la prima è "Generale", poi le 5 categorie del motore coi loro nomi', () => {
-    expect(METRICS[0]).toBe('generale');
+  it('Generale, Skill, Zavorre, i 14 esercizi e i 4 di Endurance, coi loro nomi', () => {
+    expect(METRICS.slice(0, 3)).toEqual(['generale', 'skill', 'zavorre']);
+    expect(METRICS.slice(3, 17)).toEqual(EXERCISES.map((e) => e.id));
+    expect(METRICS.slice(17)).toEqual(['endurance-trazioni', 'endurance-muscle-up', 'endurance-dip', 'endurance-push-up']);
     expect(metricName('generale')).toBe('Generale');
-    expect([...METRICS.slice(1)].sort()).toEqual(CATEGORIES.map((c) => c.id).sort());
-    expect(metricName('skill-spinta')).toBe('Skill spinta');
+    expect(metricName('spinta-statica')).toBe('Skill · Spinta statica');
+    expect(metricName('endurance-push-up')).toBe('Endurance · Push up');
+    expect(scoreUnit('generale')).toBe('pt');
+    expect(scoreUnit('endurance-dip')).toBe('%');
   });
 
   it('il livello di una riga usa le fasce della sua metrica', () => {
-    expect(rowLevel('generale', 300)).toBe('Base');
-    expect(rowLevel('generale', 301)).toBe('Intermedio');
-    // le skill partono da Intermedio (0–100), poi Avanzato fino a 400
-    expect(rowLevel('skill-tirata', 0)).toBe('Intermedio');
-    expect(rowLevel('skill-tirata', 100)).toBe('Intermedio');
-    expect(rowLevel('skill-tirata', 300)).toBe('Avanzato');
-    expect(rowLevel('skill-spinta', 401)).toBe('Elite');
-    expect(rowLevel('handbalance', 0)).toBe('Base');
-    expect(rowLevel('handbalance', 300)).toBe('Avanzato');
-    expect(rowLevel('generale', 2300)).toBe('Avanzato');
-    expect(rowLevel('generale', 2301)).toBe('Elite');
-    expect(rowLevel('generale', 6800)).toBe('Leggenda');
+    // generale: 200 punti a livello, Base da 0
+    expect(rowLevel('generale', 0)).toBe('Base');
+    expect(rowLevel('generale', 200)).toBe('Base');
+    expect(rowLevel('generale', 201)).toBe('Intermedio');
+    expect(rowLevel('generale', 1200)).toBe('Leggenda');
+    // sezioni ed esercizi: 100 punti a livello, 0 = Nessuno
+    expect(rowLevel('trazioni', 0)).toBe('Nessuno');
+    expect(rowLevel('trazioni', 100)).toBe('Base');
+    expect(rowLevel('skill', 101)).toBe('Intermedio');
+    expect(rowLevel('squat', 600)).toBe('Leggenda');
+    // Endurance: sulla percentuale (Base fino a 20, Leggenda da 96)
+    expect(rowLevel('endurance-trazioni', 20)).toBe('Base');
+    expect(rowLevel('endurance-trazioni', 21)).toBe('Intermedio');
+    expect(rowLevel('endurance-trazioni', 96)).toBe('Leggenda');
+  });
+});
+
+describe('scelta della metrica in due passi', () => {
+  const opts = (s: Parameters<typeof sectionOptions>[0]) => sectionOptions(s).map((o) => `${o.metric}=${o.label}`);
+
+  it('prima la sezione: Generale, Skill, Zavorre, Endurance, Altro', () => {
+    expect(METRIC_SECTIONS.map((s) => s.label)).toEqual(['Generale', 'Skill', 'Zavorre', 'Endurance', 'Altro']);
+  });
+
+  it('poi "tutta la sezione" (solo Skill e Zavorre) o un esercizio, nell\'ordine dei grafici', () => {
+    expect(opts('generale')).toEqual([]);
+    expect(opts('skill')).toEqual([
+      'skill=Tutta la sezione',
+      'verticale=Verticale',
+      'tirata-statica=Tirata statica',
+      'tirata-dinamica=Tirata dinamica',
+      'spinta-dinamica=Spinta dinamica',
+      'spinta-statica=Spinta statica',
+    ]);
+    // l'OAP sta in Zavorre dal 7/12
+    expect(opts('zavorre')).toEqual(['zavorre=Tutta la sezione', 'trazioni=Trazioni', 'muscle-up=Muscle up', 'oap=OAP', 'dip=Dip', 'hspu=HSPU']);
+    expect(opts('endurance')).toEqual(['endurance-trazioni=Trazioni', 'endurance-muscle-up=Muscle up', 'endurance-dip=Dip', 'endurance-push-up=Push up']);
+    expect(opts('altro')).toEqual(['military=Military', 'panca-piana=Panca piana', 'stacco=Stacco da terra', 'squat=Squat']);
+  });
+
+  it('ogni metrica sta in una sola sezione e si sceglie in due passi', () => {
+    const reachable = METRIC_SECTIONS.flatMap((s) => (s.id === 'generale' ? ['generale'] : sectionOptions(s.id).map((o) => o.metric)));
+    expect([...reachable].sort()).toEqual([...METRICS].sort());
+    for (const m of METRICS) {
+      const s = sectionOf(m);
+      expect(s === 'generale' ? m === 'generale' : sectionOptions(s).some((o) => o.metric === m), m).toBe(true);
+    }
+  });
+
+  it('toccando una sezione: l\'ultima scelta lì, altrimenti la prima voce', () => {
+    expect(metricForSection('generale')).toBe('generale');
+    expect(metricForSection('skill')).toBe('skill');
+    expect(metricForSection('zavorre')).toBe('zavorre');
+    expect(metricForSection('endurance')).toBe('endurance-trazioni');
+    expect(metricForSection('altro')).toBe('military');
+    expect(metricForSection('skill', 'tirata-dinamica')).toBe('tirata-dinamica');
+    // una scelta di un'altra sezione non vale
+    expect(metricForSection('skill', 'dip')).toBe('skill');
+  });
+
+  it('il nome intero ripete la sezione, ed è diverso per ogni metrica', () => {
+    expect(metricTitle('generale')).toBe('Generale');
+    expect(metricTitle('skill')).toBe('Skill');
+    expect(metricTitle('zavorre')).toBe('Zavorre');
+    expect(metricTitle('oap')).toBe('Zavorre · OAP');
+    expect(metricTitle('verticale')).toBe('Skill · Verticale');
+    expect(metricTitle('endurance-dip')).toBe('Endurance · Dip');
+    expect(metricTitle('panca-piana')).toBe('Altro · Panca piana');
+    expect(new Set(METRICS.map(metricTitle)).size).toBe(METRICS.length);
+  });
+
+  it('una riga sotto le pastiglie solo per Endurance e Altro', () => {
+    expect(metricNote('generale')).toBeNull();
+    expect(metricNote('skill')).toBeNull();
+    expect(metricNote('hspu')).toBeNull();
+    expect(metricNote('endurance-push-up')).toMatch(/Percentuale/);
+    expect(metricNote('squat')).toMatch(/non conta nel punteggio generale/);
+  });
+});
+
+describe('righe della classifica', () => {
+  it('posizione, nome, livello nella metrica e valore con l\'unità', () => {
+    expect(rowView('generale', { position: 2, userId: 'a', name: 'Anna', score: 512, me: false })).toEqual({
+      name: 'Anna',
+      level: 'Avanzato',
+      value: '512',
+      unit: 'pt',
+      label: 'Posizione 2, Anna, Avanzato, 512 punti',
+    });
+    expect(rowView('trazioni', { position: 1, userId: 'a', name: 'Anna', score: 1, me: false }).label).toBe('Posizione 1, Anna, Base, 1 punto');
+    // Endurance: la percentuale, e il livello sulle fasce dell'Endurance
+    expect(rowView('endurance-dip', { position: 3, userId: 'b', name: 'Bruno', score: 97, me: false })).toMatchObject({ level: 'Leggenda', value: '97', unit: '%', label: 'Posizione 3, Bruno, Leggenda, 97 per cento' });
+    // la mia riga lo dice a parole, non solo col colore; chi non ha un nome
+    expect(rowView('generale', { position: 41214, userId: 'c', name: null, score: 1150, me: true })).toMatchObject({ name: 'Senza nome', value: '1150', label: 'Posizione 41.214, Senza nome (tu), Leggenda, 1150 punti' });
+  });
+});
+
+describe('classifiche vuote o quasi', () => {
+  const ranking = (p: { rows?: RankingRow[]; participants?: number; position?: number | null }) => ({ rows: [], participants: 0, position: null, ...p });
+  const texts = (n: ReturnType<typeof rankingNotes>) => n.notes.map((x) => x.text);
+
+  it('nessuno: lo dice in modo semplice, e dove si fanno i punti', () => {
+    const n = rankingNotes('mondo', 'generale', ranking({}));
+    expect(n.empty).toBe('Ancora nessuno in questa classifica.');
+    expect(texts(n)[0]).toBe('Non hai ancora punti qui: nascono dai test che inserisci in Livello.');
+    expect(n.notes[0].link?.to).toBe('/livello');
+    expect(texts(n)).toContain("Per ora sono in pochi: gli altri compaiono quando riaprono l'app.");
+    // nessun tecnicismo
+    for (const t of [n.empty, ...texts(n)]) expect(t).not.toMatch(/v3|version|regol|aggiorn|sincron/i);
+  });
+
+  it('Endurance: conta il record dell\'esercizio', () => {
+    const n = rankingNotes('nazione', 'endurance-push-up', ranking({}));
+    expect(n.empty).toBe('Nessuno ha ancora un record di Push up in questa classifica.');
+    expect(texts(n)[0]).toMatch(/^Non hai ancora un record di Push up/);
+  });
+
+  it('partecipanti senza nome: si contano ma le righe non si vedono', () => {
+    expect(rankingNotes('mondo', 'skill', ranking({ participants: 1 })).empty).toBe("C'è 1 persona in questa classifica, ma nessuna ha ancora scelto un nome da mostrare.");
+    expect(rankingNotes('mondo', 'skill', ranking({ participants: 3 })).empty).toMatch(/^Ci sono 3 persone/);
+  });
+
+  it('pochi partecipanti: la nota sparisce quando sono abbastanza', () => {
+    const rows = [row(1, 'Io', true)];
+    expect(texts(rankingNotes('provincia', 'generale', ranking({ rows, participants: FEW - 1, position: 1 })))).toContain("Per ora sono in pochi: gli altri compaiono quando riaprono l'app.");
+    const many = rankingNotes('provincia', 'generale', ranking({ rows, participants: FEW, position: 1 }));
+    expect(many.empty).toBeNull();
+    expect(texts(many)).toEqual(['Chi non ha ancora scelto un nome conta nelle posizioni ma la sua riga non si vede.']);
+  });
+
+  it('tra amici: da soli l\'invito a cercarli, altrimenti quando compaiono', () => {
+    const alone = rankingNotes('amici', 'generale', ranking({ rows: [row(1, 'Io', true)], participants: 1, position: 1 }));
+    expect(alone.notes).toEqual([{ text: 'Qui compaiono le persone che segui, quando hanno punti.', link: { to: '/persone', label: 'Cerca persone' } }]);
+    expect(texts(rankingNotes('amici', 'generale', ranking({ rows: [row(1, 'A'), row(2, 'Io', true)], participants: 2, position: 2 })))).toEqual(['Chi segui compare qui quando ha punti in questa classifica.']);
+  });
+
+  it('"Tra amici" nella Home', () => {
+    expect(friendsNote(3, [row(1, 'Anna'), row(2, 'Io', true)], 'generale')).toBeNull();
+    expect(friendsNote(0, [], 'generale')).toEqual({ text: 'Qui vedi la classifica con le persone che segui.', link: { to: '/persone', label: 'Cerca i tuoi amici' } });
+    // seguo persone che non hanno ancora punti qui (per esempio non hanno riaperto l'app)
+    expect(friendsNote(4, [row(1, 'Io', true)], 'generale')?.text).toBe('I tuoi amici compaiono qui quando hanno punti in questa classifica.');
+    expect(friendsNote(null, [], 'endurance-trazioni')?.text).toBe('I tuoi amici compaiono qui quando hanno un record di Trazioni.');
   });
 });
 
@@ -86,13 +242,13 @@ describe('righe coi salti', () => {
 });
 
 describe('informativa', () => {
-  it('senza un\'email di contatto valida i profili pubblici restano spenti', () => {
+  it('senza un\'email di contatto valida la ricerca per nome resta spenta', () => {
     expect(privacyEmail(undefined)).toBeNull();
     expect(privacyEmail('   ')).toBeNull();
     expect(privacyEmail('da decidere')).toBeNull();
-    expect(publicProfilesEnabled('')).toBe(false);
+    expect(peopleSearchEnabled('')).toBe(false);
     expect(privacyEmail(' privacy@example.com ')).toBe('privacy@example.com');
-    expect(publicProfilesEnabled('privacy@example.com')).toBe(true);
+    expect(peopleSearchEnabled('privacy@example.com')).toBe(true);
   });
 });
 

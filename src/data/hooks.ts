@@ -4,9 +4,9 @@ import { useRepo, useScope } from '../app/session';
 import { useToast } from '../app/toast';
 import type { Repo } from './repo';
 import { enqueue, netDown, newId, pendingFor, queue, QUEUE_FORMAT, type QueueOp } from './offline';
-import { scoreToSave } from './scoreSync';
+import { enduranceToSave, scoreToSave } from './scoreSync';
 import { todayStr } from '../lib/dates';
-import { levelScores, levelSummary, type LevelRecord } from '../lib/levels';
+import { enduranceBestRows, levelScores, levelSummary, type LevelRecord } from '../lib/levels';
 import { schemeOf, type CopyStep } from '../lib/share';
 import type {
   CatalogExercise,
@@ -39,6 +39,8 @@ export const K = {
   programItems: ['program-items'] as QueryKey,
   levelRecords: ['level-records'] as QueryKey,
   levelScore: ['level-score'] as QueryKey,
+  enduranceBests: ['endurance-bests'] as QueryKey,
+  endurance: ['endurance'] as QueryKey,
   ranking: ['ranking'] as QueryKey,
   /** tutto ciò che è social (ticket 39): persone, ricerca, novità, link "seguimi", allenamenti condivisi */
   social: ['social'] as QueryKey,
@@ -365,7 +367,7 @@ export function useLevelRecords() {
 export type LevelRow = LevelRecordRow & LevelRecord;
 
 /**
- * Livello calcolato dai soli record col motore v2 (`src/lib/levels`), ognuno col peso corporeo che porta dentro. Non
+ * Livello calcolato dai soli record col motore v3 (`src/lib/levels`), ognuno col peso corporeo che porta dentro. Non
  * si salva mai: cambiando un record o una soglia delle regole si ricalcola da solo.
  */
 export function useLevel() {
@@ -380,7 +382,8 @@ export function useLevel() {
 const toLevelRecords = (rows: LevelRecordRow[]): LevelRow[] => rows.map((r) => ({ ...r, chainId: r.subId, entry: r.stage }));
 
 /**
- * Tiene allineati i punti sul server (`level_scores`, ticket 38) al livello calcolato dai record: dopo un record
+ * Tiene allineati i punti sul server (`level_scores`, ticket 38) e i migliori record di Endurance (`endurance_bests`,
+ * ticket 42) al livello calcolato dai record: dopo un record
  * nuovo, corretto o eliminato, dopo l'invio dei salvataggi fatti offline, e all'avvio se i punti salvati sono di
  * regole più vecchie. Scrive solo quando record e punti salvati sono appena stati letti dal server, c'è rete e non c'è
  * niente in coda: i punti non devono mai arrivare prima dei record da cui nascono. Da montare una volta sola, sui dati
@@ -391,15 +394,18 @@ export function useScoreSync() {
   const qc = useQueryClient();
   const records = useLevelRecords();
   const saved = useQuery({ queryKey: useKey(K.levelScore), queryFn: () => repo.getLevelScore(), enabled: !readOnly });
+  const bests = useQuery({ queryKey: useKey(K.enduranceBests), queryFn: () => repo.listEnduranceBests(), enabled: !readOnly });
   const down = useSyncExternalStore(netDown.subscribe, netDown.get);
   const pending = pendingFor(userId, useSyncExternalStore(queue.subscribe, queue.get)).length > 0;
   /** ultimi punti che si è provato a scrivere: se il server li rifiuta non si riprova a ogni disegno */
   const tried = useRef<string | null>(null);
+  const triedEndurance = useRef<string | null>(null);
   const fresh = (q: { status: string; fetchStatus: string }) => q.status === 'success' && q.fetchStatus === 'idle';
   const ready = !readOnly && !down && !pending && fresh(records) && fresh(saved);
+  const readyEndurance = !readOnly && !down && !pending && fresh(records) && fresh(bests);
   // tornata la rete si può riprovare
   useEffect(() => {
-    if (down) tried.current = null;
+    if (down) tried.current = triedEndurance.current = null;
   }, [down]);
   useEffect(() => {
     if (!ready) return;
@@ -418,6 +424,35 @@ export function useScoreSync() {
       },
     );
   }, [ready, records.data, saved.data, repo, userId, qc]);
+  useEffect(() => {
+    if (!readyEndurance) return;
+    const local = enduranceBestRows(toLevelRecords(records.data ?? []));
+    const { save, remove } = enduranceToSave(local, bests.data ?? []);
+    if (!save.length && !remove.length) return;
+    const sig = `${userId}:${JSON.stringify([save, remove])}`;
+    if (triedEndurance.current === sig) return;
+    triedEndurance.current = sig;
+    repo.saveEnduranceBests(save, remove).then(
+      () => {
+        qc.setQueryData([...K.enduranceBests, userId], local);
+        void qc.invalidateQueries({ queryKey: K.endurance });
+        void qc.invalidateQueries({ queryKey: K.ranking });
+      },
+      () => {
+        /* come per i punti: si riprova al prossimo cambiamento o al ritorno della rete */
+      },
+    );
+  }, [readyEndurance, records.data, bests.data, repo, userId, qc]);
+}
+
+/**
+ * Percentuale e posizione di Endurance (ticket 42) dell'utente di cui si guardano i dati (io, o l'atleta del trainer):
+ * le calcola il server su tutti gli utenti. Cambiano anche quando sono gli altri a migliorare: si rileggono come le
+ * classifiche.
+ */
+export function useEndurancePlaces() {
+  const { repo, userId } = useScope();
+  return useQuery({ queryKey: [...K.endurance, userId], queryFn: () => repo.endurancePlaces(userId), staleTime: RANKING_STALE });
 }
 
 // Classifiche (ticket 38): cambiano quando qualcun altro migliora, quindi si rileggono spesso ma non a ogni tocco.
@@ -518,7 +553,7 @@ export function useFollowInvite(code: string | undefined) {
 // seguire cambia anche l'ambito "amici" delle classifiche
 const SOCIAL_KEYS = [K.social, K.ranking];
 
-/** "Segui": subito se il profilo è pubblico, una richiesta se è privato. Senza rete resta in coda (ticket 27). */
+/** "Segui": manda una richiesta che l'altro accetta (ticket 46). Senza rete resta in coda (ticket 27). */
 export const useFollow = () =>
   useQueuedMutation('followUser', (userId: string) => [userId], SOCIAL_KEYS, (r) => (r === 'pending' ? 'Richiesta inviata' : 'Hai iniziato a seguire'), true);
 

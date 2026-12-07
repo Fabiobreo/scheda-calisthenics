@@ -32,6 +32,18 @@ export default defineConfig({
       workbox: {
         // webp: la foto di sfondo (ticket 33), anche offline
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2,webp}'],
+        // busti per livello (ticket 45): 20 file, uno solo in uso. Nella cache dell'app entra solo Base, quello di chi
+        // comincia (anche senza rete); gli altri si scaricano quando servono e da lì restano (runtimeCaching qui sotto).
+        // StaleWhileRevalidate e non CacheFirst: i nomi non cambiano quando un'immagine si rifà (o si scambiano Notte e
+        // Marmo), così la volta dopo arriva quella nuova.
+        globIgnores: ['**/node_modules/**/*', 'avatar/*-notte-*.webp', 'avatar/*-marmo-*.webp', 'avatar/intermedio-*.webp'],
+        runtimeCaching: [
+          {
+            urlPattern: ({ url }) => url.origin === self.location.origin && url.pathname.startsWith('/avatar/'),
+            handler: 'StaleWhileRevalidate',
+            options: { cacheName: 'busti', expiration: { maxEntries: 30 } },
+          },
+        ],
         navigateFallback: '/index.html',
       },
     }),

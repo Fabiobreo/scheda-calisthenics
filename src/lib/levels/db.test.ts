@@ -1,13 +1,13 @@
 import { expect, it } from 'vitest';
-import { stageLimits } from './v2';
+import { stageLimits } from '.';
 
 /**
  * Il database controlla i record con la tabella `level_stages` (migration 0012, riscritta dalla 0015 per il motore
- * v2): deve avere le stesse voci, gli stessi limiti e lo stesso uso del peso corporeo di `v2/rules.ts`. Se cambi
- * voci o limiti, scrivi una migration che aggiorna `level_stages`: questo test legge l'ultimo `insert`, cioè lo
- * stato finale (una migration che cambia righe una per una va fatta leggere qui).
+ * v2 e dalla 0025 per il v3): deve avere le stesse voci, gli stessi limiti e lo stesso uso del peso corporeo di
+ * `v3/rules.ts`. Se cambi voci o limiti, scrivi una migration che aggiorna `level_stages`: questo test legge l'ultimo
+ * `insert`, cioè lo stato finale (una migration che cambia righe una per una va fatta leggere qui).
  */
-it('level_stages nel database coincide con le regole del motore v2', () => {
+it('level_stages nel database coincide con le regole del motore v3', () => {
   const files = import.meta.glob<string>('../../../supabase/migrations/*.sql', { query: '?raw', import: 'default', eager: true });
   const sql = Object.keys(files)
     .sort()
@@ -26,4 +26,10 @@ it('level_stages nel database coincide con le regole del motore v2', () => {
     usesBodyweight: m[7] === 'true',
   }));
   expect(rows).toEqual(stageLimits());
+});
+
+/** La 0025 controlla anche che in `level_stages` non resti nessuna voce fuori dall'elenco: tante quante le regole. */
+it('la migration 0025 si ferma se in level_stages restano voci che le regole non hanno', () => {
+  const sql = Object.values(import.meta.glob<string>('../../../supabase/migrations/0025_punteggi_v3.sql', { query: '?raw', import: 'default', eager: true }))[0];
+  expect(sql).toContain(`if (select count(*) from public.level_stages) <> ${stageLimits().length} then`);
 });
