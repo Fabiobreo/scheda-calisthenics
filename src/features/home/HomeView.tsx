@@ -90,7 +90,7 @@ export function HomeView() {
         </Link>
       )}
 
-      <RankingBoard metric={metric} onMetric={setMetric} onOpen={(scope) => setSheet({ kind: 'ranking', scope, metric })} onPerson={openPerson} profile={profile.data} friends={friends} />
+      <RankingBoard metric={metric} onMetric={setMetric} onOpen={(scope) => setSheet({ kind: 'ranking', scope, metric })} profile={profile.data} />
 
       <News
         onOpen={openEvent}

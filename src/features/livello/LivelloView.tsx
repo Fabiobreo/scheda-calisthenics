@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type RefObject } from 'react';
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from 'react';
+import { levelFocus } from '../../app/levelFocus';
 import { useScope } from '../../app/session';
 import { Bust } from '../../components/Bust';
 import { Pentagon } from '../../components/Pentagon';
@@ -9,28 +9,23 @@ import { useEndurancePlaces, useLevel, type LevelRow } from '../../data/hooks';
 import { netDown } from '../../data/offline';
 import { shortDate } from '../../lib/dates';
 import { whenIdle } from '../../lib/idle';
-import { ENDURANCE, enduranceBest, type ChainId, type ChainScore, type EnduranceId, type ExerciseScore, type LevelSummary, type SectionId } from '../../lib/levels';
+import { ENDURANCE, EXERCISES, enduranceBest, type ChainId, type ChainScore, type EnduranceId, type ExerciseScore, type LevelSummary, type SectionId } from '../../lib/levels';
 import { LevelsSheet } from './LevelsSheet';
 import {
   chainName,
   chainPercent,
   chainPointsText,
-  chartCaption,
   enduranceBar,
   enduranceScale,
   exerciseBar,
-  generalHead,
   legacyNoWeight,
   missingBodyweight,
   pentagonScale,
   recordText,
-  sectionEntries,
-  sectionHead,
+  sectionFocus,
   sectionName,
-  sectionRecords,
   sectionTabs,
   weightNotice,
-  type EntryGroup,
   type LadderScope,
   type Places,
 } from './levelView';
@@ -39,25 +34,23 @@ import {
 const loadRecordSheet = () => import('./RecordSheet');
 const RecordSheet = lazy(() => loadRecordSheet().then((m) => ({ default: m.RecordSheet })));
 
-/** Parametro dell'indirizzo della vista "Inserimento record": il tasto indietro del telefono la chiude. */
-const INSERT = 'inserisci';
-
 const smooth = (): ScrollBehavior => (window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
 
 /**
- * Pagina Livello (ticket 34; motore v3 e 4 sezioni dal ticket 42, grafica della fase B).
+ * Pagina Livello (ticket 34; motore v3 e 4 sezioni dal ticket 42; disposizione dal feedback di Michael del 7 dicembre
+ * 2026: la pagina torna "fissa" come prima del 42, con in più solo il selettore delle sezioni).
  *
- * - **Testata**: busto e livello generale (Skill + Zavorre, 0–1200): nome, punti, avanzamento dentro il livello.
- * - **Selettore** delle 4 sezioni (schede ARIA, frecce per passare), fisso in alto mentre la pagina scorre.
- * - **Sezione**: titolo col suo punteggio, grafico radar (pentagono per Skill e Zavorre, rombo per l'Endurance, niente
- *   per Altro), "Inserimento record", barre degli esercizi. Un esercizio a punti si apre sulle sue catene, una catena
- *   apre il foglio del record; un esercizio di Endurance apre direttamente il foglio della sua voce a ripetizioni.
- * - **Inserimento record** (`?inserisci=1`): tutte le voci della sezione, catena per catena, col record attuale;
- *   ognuna apre il foglio del record su quella voce (inserire, correggere, eliminare).
+ * - **Busto e grafico** affiancati: pentagono per Skill e Zavorre, rombo per Endurance e Altro. Il busto è quello del
+ *   livello della sezione scelta; grado e percentuale della sezione stanno nella testata dell'app (`levelFocus`),
+ *   non in un riquadro della pagina. Altro non ha un livello di sezione: busto e testata restano sul generale.
+ * - **Selettore** delle 4 sezioni (schede ARIA, frecce per passare), ognuna col suo livello.
+ * - **Barre** degli esercizi. Un esercizio a punti si apre sulle sue catene, una catena apre il foglio del record; un
+ *   esercizio di Endurance apre il foglio sulla sola voce a ripetizioni (lì si inserisce solo il massimo di
+ *   ripetizioni). I record si inseriscono solo da qui: non c'è più una vista "Inserimento record".
  *
  * I punti nascono solo dai record inseriti qui: niente allenamenti, niente "Oggi". Tutti i numeri arrivano dal
  * motore attraverso `useLevel`; percentuale e posizione dell'Endurance le calcola il server. Dentro `AthleteScope` è
- * il livello di un atleta visto dal suo trainer (ticket 15): si legge soltanto, niente inserimento.
+ * il livello di un atleta visto dal suo trainer (ticket 15): si legge soltanto, e la testata resta quella del trainer.
  */
 export function LivelloView() {
   const level = useLevel();
@@ -66,17 +59,11 @@ export function LivelloView() {
   const { readOnly } = useScope();
   const down = useSyncExternalStore(netDown.subscribe, netDown.get);
   const qc = useQueryClient();
-  const [params, setParams] = useSearchParams();
-  const location = useLocation();
-  const navigate = useNavigate();
   const [section, setSection] = useState<SectionId>('skill');
   const [open, setOpen] = useState<string | null>(null);
   const [sheet, setSheet] = useState<{ chainId: ChainId; entry?: string } | null>(null);
   const [party, setParty] = useState<string[]>([]);
   const [levels, setLevels] = useState<LadderScope | null>(null);
-  const insertBtn = useRef<HTMLButtonElement>(null);
-  const insertHead = useRef<HTMLHeadingElement>(null);
-  const inserting = !readOnly && params.get(INSERT) === '1';
   useEffect(() => whenIdle(() => void loadRecordSheet()), []);
 
   // la celebrazione resta qualche secondo, poi se ne va da sola
@@ -86,16 +73,14 @@ export function LivelloView() {
     return () => clearTimeout(id);
   }, [party]);
 
-  // entrando nell'inserimento il fuoco va sul suo titolo; uscendo torna sul bottone che l'ha aperto
-  const wasInserting = useRef(inserting);
+  // grado e percentuale della sezione scelta vanno nella testata dell'app; uscendo dalla pagina torna il generale
+  const focus = sectionFocus(section, level.summary, places.data);
+  const ready = !nested && !level.isLoading && !level.error;
   useEffect(() => {
-    if (inserting === wasInserting.current) return;
-    wasInserting.current = inserting;
-    if (inserting) {
-      insertHead.current?.focus({ preventScroll: true });
-      insertHead.current?.scrollIntoView({ block: 'start', behavior: smooth() });
-    } else insertBtn.current?.focus({ preventScroll: false });
-  }, [inserting]);
+    if (!ready) return;
+    levelFocus.set({ label: focus.label, name: focus.name, percent: focus.percent, aria: focus.aria });
+    return () => levelFocus.set(null);
+  }, [ready, focus.label, focus.name, focus.percent, focus.aria]);
 
   if (level.isLoading) return <LivelloSkeleton />;
 
@@ -120,9 +105,8 @@ export function LivelloView() {
 
   const { summary, records } = level;
   const empty = records.length === 0;
-  const pointsSec = section === 'skill' || section === 'zavorre' || section === 'altro' ? summary[section] : null;
-  const scale = section === 'endurance' ? enduranceScale(places.data) : section !== 'altro' && pointsSec ? pentagonScale(pointsSec) : null;
-  const head = sectionHead(section, summary, places.data);
+  const pointsSec = section === 'endurance' ? null : summary[section];
+  const scale = pointsSec ? pentagonScale(pointsSec) : enduranceScale(places.data);
   const notice = readOnly ? null : weightNotice(records);
   const placesState = places.isLoading ? 'loading' : places.isError && !places.data ? 'error' : 'ok';
 
@@ -131,28 +115,23 @@ export function LivelloView() {
     setOpen(null);
   };
 
-  const openInsert = (s: SectionId = section) => {
-    pick(s);
-    if (inserting) return;
-    const next = new URLSearchParams(params);
-    next.set(INSERT, '1');
-    setParams(next, { state: { lvInsert: true } });
-  };
-
-  const closeInsert = () => {
-    if ((location.state as { lvInsert?: boolean } | null)?.lvInsert) navigate(-1);
-    else {
-      const next = new URLSearchParams(params);
-      next.delete(INSERT);
-      setParams(next, { replace: true });
-    }
-  };
+  const show = (id: string) => requestAnimationFrame(() => document.getElementById(`lv-cat-${id}`)?.scrollIntoView({ behavior: smooth(), block: 'nearest' }));
 
   const toggle = (id: string) => {
     const next = open === id ? null : id;
     setOpen(next);
     // la tendina aperta può finire sotto la barra: la si porta in vista
-    if (next) requestAnimationFrame(() => document.getElementById(`lv-cat-${next}`)?.scrollIntoView({ behavior: smooth(), block: 'nearest' }));
+    if (next) show(next);
+  };
+
+  /** "Correggi" dell'avviso sul peso: apre l'esercizio del primo record senza peso, nella sua sezione. */
+  const fixWeight = () => {
+    const bad = records.find((r) => missingBodyweight(r) || legacyNoWeight(r));
+    const ex = bad && EXERCISES.find((e) => (e.chains as readonly string[]).includes(bad.chainId));
+    if (!ex) return;
+    setSection(ex.section);
+    setOpen(ex.id);
+    show(ex.id);
   };
 
   // frecce, Inizio e Fine passano da un'intestazione all'altra, come in ogni fisarmonica
@@ -172,102 +151,53 @@ export function LivelloView() {
     <>
       <PageTitle title="Livello" />
       <div className={nested ? 'lv nested' : 'lv'}>
-        <Head summary={summary} onInfo={() => setLevels('generale')} />
+        {/* grado e percentuale sono nella testata; nella vista del trainer la testata è la sua: qui c'è il grado dell'atleta */}
+        <section className="lv-hero" aria-label={focus.aria}>
+          <Bust band={focus.band} />
+          <Pentagon scale={scale} />
+          <button type="button" className="lv-info" onClick={() => setLevels(focus.scope)} aria-haspopup="dialog" aria-label={`${focus.aria}: vedi tutti i livelli`}>
+            <InfoIcon />
+          </button>
+        </section>
+
+        {nested && (
+          <p className="lv-grade">
+            {focus.label === 'Totale' ? 'Livello generale' : focus.label}: <b>{focus.name}</b>
+            {focus.band && ` · ${focus.percent}%`}
+          </p>
+        )}
 
         <SectionTabs section={section} onPick={pick} summary={summary} places={places.data} />
 
         <div className="lv-panel" id="lv-panel" role="tabpanel" aria-labelledby={`lv-tab-${section}`}>
-          {inserting ? (
-            <InsertView
-              section={section}
-              records={records}
-              down={down}
-              headRef={insertHead}
-              onBack={closeInsert}
-              onPick={(chainId, entry) => setSheet({ chainId, entry })}
-            />
-          ) : (
-            <>
-              <div className="lv-sec">
-                <div className="lv-sec-h">
-                  <div className="lv-sec-t">
-                    <h2>{head.title}</h2>
-                    {head.level && <span className="lv-sec-lvl">{head.level}</span>}
-                  </div>
-                  {head.value !== null && (
-                    <p className="lv-sec-val">
-                      <b>{head.value}</b> <small>{head.unit}</small>
-                    </p>
-                  )}
-                  {section !== 'altro' && (
-                    <button type="button" className="lv-info" onClick={() => setLevels(section)} aria-haspopup="dialog" aria-label={`I livelli di ${head.title}`}>
-                      <InfoIcon />
-                    </button>
-                  )}
-                </div>
-                <p className="hint lv-sec-note">{head.note}</p>
+          {empty && <p className="hint lv-empty">{readOnly ? 'Non ha ancora inserito record: li inserisce dalla sua pagina Livello.' : 'I punti nascono solo dai test: tocca un esercizio e scrivi il tuo massimo.'}</p>}
 
-                {empty ? (
-                  <EmptyState
-                    art={<EmptyRadar />}
-                    title={readOnly ? 'Nessun record' : 'Il tuo primo record'}
-                    actions={
-                      readOnly ? undefined : (
-                        <button ref={insertBtn} type="button" className="btn" onClick={() => openInsert()}>
-                          Inserisci un record
-                        </button>
-                      )
-                    }
-                  >
-                    {readOnly
-                      ? 'Non ha ancora inserito record: li inserisce dalla sua pagina Livello.'
-                      : 'I punti nascono solo dai test che inserisci qui: scegli una voce e scrivi il tuo massimo.'}
-                  </EmptyState>
-                ) : (
-                  scale && (
-                    <figure className="lv-chart">
-                      <Pentagon scale={scale} variant="full" />
-                      <figcaption className="hint">{chartCaption(scale)}</figcaption>
-                    </figure>
-                  )
-                )}
-
-                {!readOnly && !empty && (
-                  <button ref={insertBtn} type="button" className="btn block lv-insert" onClick={() => openInsert()}>
-                    <PlusIcon />
-                    Inserimento record
-                  </button>
-                )}
-              </div>
-
-              {notice && (
-                <div className="lv-notice" role="note">
-                  <p>{notice.text}</p>
-                  <button type="button" className="btn small ghost" onClick={() => openInsert(notice.sections[0] ?? section)}>
-                    Correggi
-                  </button>
-                </div>
-              )}
-
-              <section className="lv-cats" aria-label={`Esercizi di ${sectionName(section)}`} onKeyDown={onKeys}>
-                {pointsSec && section !== 'endurance'
-                  ? pointsSec.exercises.map((ex) => (
-                      <Exercise key={ex.exerciseId} ex={ex} open={open === ex.exerciseId} onToggle={() => toggle(ex.exerciseId)} onPick={(chainId) => setSheet({ chainId })} records={records} readOnly={readOnly} />
-                    ))
-                  : ENDURANCE.map((e) => (
-                      <EnduranceRow
-                        key={e.id}
-                        id={e.id}
-                        places={places.data}
-                        state={placesState}
-                        best={bests[e.id]}
-                        readOnly={readOnly}
-                        onPick={() => setSheet({ chainId: e.chainId, entry: e.entry })}
-                      />
-                    ))}
-              </section>
-            </>
+          {notice && (
+            <div className="lv-notice" role="note">
+              <p>{notice.text}</p>
+              <button type="button" className="btn small ghost" onClick={fixWeight}>
+                Correggi
+              </button>
+            </div>
           )}
+
+          <section className="lv-cats" aria-label={`Esercizi di ${sectionName(section)}`} onKeyDown={onKeys}>
+            {pointsSec
+              ? pointsSec.exercises.map((ex) => (
+                  <Exercise key={ex.exerciseId} ex={ex} open={open === ex.exerciseId} onToggle={() => toggle(ex.exerciseId)} onPick={(chainId) => setSheet({ chainId })} records={records} readOnly={readOnly} />
+                ))
+              : ENDURANCE.map((e) => (
+                  <EnduranceRow
+                    key={e.id}
+                    id={e.id}
+                    places={places.data}
+                    state={placesState}
+                    best={bests[e.id]}
+                    readOnly={readOnly}
+                    onPick={() => setSheet({ chainId: e.chainId, entry: e.entry })}
+                  />
+                ))}
+          </section>
         </div>
       </div>
 
@@ -287,7 +217,7 @@ export function LivelloView() {
 
       {sheet && (
         <Suspense fallback={null}>
-          <RecordSheet chainId={sheet.chainId} entry={sheet.entry} records={records} summary={summary} onClose={() => setSheet(null)} onCelebrate={setParty} readOnly={readOnly} />
+          <RecordSheet key={`${sheet.chainId}:${sheet.entry ?? ''}`} chainId={sheet.chainId} only={sheet.entry} records={records} summary={summary} onClose={() => setSheet(null)} onCelebrate={setParty} readOnly={readOnly} />
         </Suspense>
       )}
     </>
@@ -302,31 +232,7 @@ const InfoIcon = () => (
   </svg>
 );
 
-const PlusIcon = () => (
-  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
-    <path d="M12 5v14M5 12h14" />
-  </svg>
-);
-
-/** Disegno dello stato vuoto: un pentagono tratteggiato con la prima punta che spunta. */
-function EmptyRadar() {
-  const pts = (r: number) =>
-    Array.from({ length: 5 }, (_, i) => {
-      const a = -Math.PI / 2 + (i * 2 * Math.PI) / 5;
-      return `${(120 + Math.cos(a) * r).toFixed(1)},${(74 + Math.sin(a) * r).toFixed(1)}`;
-    }).join(' ');
-  return (
-    <svg className="empty-art" viewBox="0 0 240 140" aria-hidden="true">
-      <polygon className="ea-axis" points={pts(62)} />
-      <polygon className="ea-grid" points={pts(41)} />
-      <polygon className="ea-grid" points={pts(20)} />
-      <polyline className="ea-line" points={`120,74 120,30`} />
-      <circle className="ea-dot" cx="120" cy="30" r="7" />
-    </svg>
-  );
-}
-
-/** Segnaposto con la forma della pagina: testata, selettore, grafico, barre. */
+/** Segnaposto con la forma della pagina: busto e grafico, selettore, barre. */
 function LivelloSkeleton() {
   return (
     <>
@@ -334,40 +240,11 @@ function LivelloSkeleton() {
       <div className="skel lv-skel" role="status" aria-label="Caricamento">
         <i className="lv-skel-head" />
         <i className="lv-skel-tabs" />
-        <i className="lv-skel-chart" />
         <i className="skel-row" />
         <i className="skel-row" />
         <i className="skel-row" />
       </div>
     </>
-  );
-}
-
-/** Testata: busto e livello generale. Il bottone (i) apre "I livelli" sul generale. */
-function Head({ summary, onInfo }: { summary: LevelSummary<LevelRow>; onInfo: () => void }) {
-  const g = generalHead(summary);
-  return (
-    <section className="lv-head" aria-labelledby="lv-gen-h">
-      <Bust band={summary.band} />
-      <div className="lv-gen">
-        <h2 id="lv-gen-h" className="lv-eyebrow">
-          Livello generale
-        </h2>
-        <p className="lv-gen-name">{g.name}</p>
-        <p className="lv-gen-pts">
-          <b>{g.points.toLocaleString('it-IT')}</b> / {g.max.toLocaleString('it-IT')} punti
-        </p>
-        <span className="zbar" aria-hidden="true">
-          {g.percent > 0 && <i style={{ width: `${g.percent}%` }} />}
-        </span>
-        <p className="lv-gen-next">
-          {g.percent}% del livello · {g.next}
-        </p>
-      </div>
-      <button type="button" className="lv-info" onClick={onInfo} aria-haspopup="dialog" aria-label="Vedi tutti i livelli">
-        <InfoIcon />
-      </button>
-    </section>
   );
 }
 
@@ -504,8 +381,8 @@ function ChainRow({ chain, onPick, readOnly, noWeight, oldWeight }: { chain: Cha
 
 /**
  * Barra di un esercizio di Endurance: percentuale su tutti gli utenti, livello, posizione alla fine della barra (dal
- * server) e sotto il dato reale del miglior record ("42 reps · 95 kg"). Apre il foglio della catena del record, sulla
- * voce a ripetizioni.
+ * server; solo il posto, "3°": la classifica intera è nella Home) e sotto il dato reale del miglior record
+ * ("42 reps · 95 kg"). Apre il foglio del record sulla sola voce a ripetizioni.
  */
 function EnduranceRow({
   id,
@@ -546,76 +423,5 @@ function EnduranceRow({
         </button>
       </h3>
     </div>
-  );
-}
-
-/**
- * "Inserimento record": tutte le voci della sezione, esercizio per esercizio e catena per catena, col record attuale
- * di ognuna. Una voce apre il foglio del record su di lei: lì si inserisce, si corregge e si elimina.
- */
-function InsertView({
-  section,
-  records,
-  down,
-  headRef,
-  onBack,
-  onPick,
-}: {
-  section: SectionId;
-  records: readonly LevelRow[];
-  down: boolean;
-  headRef: RefObject<HTMLHeadingElement | null>;
-  onBack: () => void;
-  onPick: (chainId: ChainId, entry: string) => void;
-}) {
-  const groups: EntryGroup[] = sectionEntries(section, records);
-  const notice = weightNotice(sectionRecords(section, records));
-  return (
-    <section className="lv-ins" aria-labelledby="lv-ins-h">
-      <div className="lv-ins-top">
-        <button type="button" className="lv-back" onClick={onBack}>
-          <span aria-hidden="true">‹</span> Livello
-        </button>
-        <h2 id="lv-ins-h" ref={headRef} tabIndex={-1}>
-          Inserimento record · {sectionName(section)}
-        </h2>
-      </div>
-      <p className="hint">Tocca una voce per inserire un record nuovo, correggerlo o eliminarlo.</p>
-      {down && <p className="coach-note">Sei offline: i record si salvano sul telefono e partono appena torna la rete.</p>}
-      {notice && <p className="lv-notice-t">{notice.text}</p>}
-
-      {groups.map((g) => (
-        <div key={g.id} className="card lv-ins-g">
-          <h3>{g.title}</h3>
-          {g.note && <p className="hint">{g.note}</p>}
-          {g.chains.map((c) => (
-            <div key={c.chainId} className="lv-ins-c">
-              {c.name && <h4>{c.name}</h4>}
-              <ul className="lv-entries">
-                {c.entries.map((e) => (
-                  <li key={e.entryId}>
-                    <button type="button" className="lv-entry" onClick={() => onPick(e.chainId, e.entryId)} aria-haspopup="dialog" aria-label={e.aria}>
-                      <span className="lv-en-name">{e.name}</span>
-                      <span className="lv-en-kind">{e.kind}</span>
-                      <span className={e.current ? 'lv-en-val' : 'lv-en-val none'}>{e.current ? e.current.value : '+ Inserisci'}</span>
-                      {e.current && <span className="lv-en-det">{e.current.detail}</span>}
-                      {e.flag === 'not-counting' && <span className="lv-en-flag warn">Manca il peso: non conta</span>}
-                      {e.flag === 'no-weight' && <span className="lv-en-flag rec-old">Senza peso: correggilo col tuo peso</span>}
-                      <span className="lv-chev" aria-hidden="true">
-                        ›
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
-      ))}
-
-      <button type="button" className="btn ghost block lv-ins-end" onClick={onBack}>
-        Torna a Livello
-      </button>
-    </section>
   );
 }

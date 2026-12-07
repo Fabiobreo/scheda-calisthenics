@@ -215,19 +215,6 @@ export function rankingNotes(scope: RankingScope, metric: RankingMetric, r: Pick
   return { empty, notes };
 }
 
-/**
- * La classifica tra amici della Home quando non c'è nessun amico da mostrare: senza amici l'invito a cercarli, con
- * amici che non hanno ancora punti qui (non hanno ancora riaperto l'app, o non hanno record in questo esercizio)
- * una riga che lo dice. null se c'è almeno un amico in classifica. `friends`: quante persone seguo (null = non si sa).
- */
-export function friendsNote(friends: number | null, rows: readonly RankingRow[], metric: RankingMetric): RankingNote | null {
-  if (rows.some((r) => !r.me)) return null;
-  if (friends === 0) return { text: 'Qui vedi la classifica con le persone che segui.', link: { to: '/persone', label: 'Cerca i tuoi amici' } };
-  return enduranceOfMetric(metric)
-    ? { text: `I tuoi amici compaiono qui quando hanno un record di ${metricShort(metric)}.` }
-    : { text: 'I tuoi amici compaiono qui quando hanno punti in questa classifica.' };
-}
-
 export type ListItem = { kind: 'row'; row: RankingRow } | { kind: 'gap'; key: string };
 
 /**
@@ -250,15 +237,4 @@ function ties(rows: readonly RankingRow[], i: number): number {
   let n = 0;
   for (let k = i - 1; k >= 0 && rows[k].position === rows[i].position; k--) n++;
   return n;
-}
-
-/**
- * Le righe della classifica tra amici che stanno nella Home: le prime `max`; se la mia è più giù prende il posto
- * dell'ultima (il salto lo segna `withGaps`).
- */
-export function homeRows(rows: readonly RankingRow[], max: number): RankingRow[] {
-  const top = rows.slice(0, max);
-  const me = rows.find((r) => r.me);
-  if (!me || top.includes(me)) return top;
-  return [...top.slice(0, max - 1), me];
 }

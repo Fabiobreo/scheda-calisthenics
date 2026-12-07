@@ -3,13 +3,15 @@ import { ConfirmButton, Field, Select } from '../../components/ui';
 import { useCreateLevelRecord, useDeleteLevelRecord, useProfile, useUpdateLevelRecord, type LevelRow } from '../../data/hooks';
 import { shortDate, todayStr } from '../../lib/dates';
 import { numInput, parseNum } from '../../lib/format';
-import { entryOptions, levelSummary, validateRecord, type ChainId, type LevelRecord, type LevelSummary } from '../../lib/levels';
+import { ENDURANCE, enduranceBest, entryOptions, levelSummary, validateRecord, type ChainId, type LevelRecord, type LevelSummary } from '../../lib/levels';
 import {
   allChains,
   celebrations,
   chainName,
   chainPercent,
   chainPointsText,
+  enduranceRealText,
+  entryChoices,
   errorField,
   lastBodyweight,
   legacyNoWeight,
@@ -30,7 +32,10 @@ const bwText = (records: readonly Row[]) => {
 /**
  * Foglio del record di una catena (ticket 34, motore v3 dal ticket 42): punti della catena, inserimento di un record e
  * storico.
- * - "Esercizio" propone tutte le voci della catena (`entryOptions`): nella v3 non c'è più una voce "completa".
+ * - "Esercizio" propone le voci della catena dalla voce del miglior record in su (`entryChoices`): le propedeutiche
+ *   già superate non si propongono più (feedback di Michael, 7 dicembre 2026). Lo storico le mostra ancora.
+ * - Dall'Endurance (`only`) il foglio è della sola voce a ripetizioni: si inserisce solo il massimo di ripetizioni,
+ *   senza scelta dell'esercizio, e lo storico è quello di quella voce.
  * - Il peso corporeo si chiede dove la voce lo usa (tutto tranne le verticali), dentro il record, precompilato con
  *   l'ultimo.
  * - I controlli sono quelli del motore (`validateRecord`): fuori dai limiti c'è un messaggio e non si salva niente.
@@ -41,7 +46,7 @@ const bwText = (records: readonly Row[]) => {
  */
 export function RecordSheet({
   chainId,
-  entry,
+  only,
   records,
   summary,
   onClose,
@@ -49,8 +54,8 @@ export function RecordSheet({
   readOnly = false,
 }: {
   chainId: ChainId;
-  /** voce da proporre per prima (dall'Endurance: la voce a ripetizioni) */
-  entry?: string;
+  /** dall'Endurance: la sola voce che si può inserire (quella a ripetizioni) */
+  only?: string;
   records: Row[];
   summary: LevelSummary<Row>;
   onClose: () => void;
@@ -61,11 +66,13 @@ export function RecordSheet({
   const score = allChains(summary).find((c) => c.chainId === chainId)!;
   // tutte le voci della catena coi limiti del campo
   const all = useMemo(() => entryOptions(chainId), [chainId]);
-  const first = all.find((o) => o.entryId === entry)?.entryId ?? all[0]?.entryId ?? '';
-  const history = records.filter((r) => r.chainId === chainId).sort((a, b) => (b.date === a.date ? b.createdAt.localeCompare(a.createdAt) : b.date.localeCompare(a.date)));
+  const endurance = only ? ENDURANCE.find((e) => e.chainId === chainId && e.entry === only) : undefined;
+  const enduranceTop = endurance ? enduranceBest(records)[endurance.id] : null;
+  const bestId = only ? enduranceTop?.record.id : score.best?.id;
+  const history = records.filter((r) => r.chainId === chainId && (!only || r.stage === only)).sort((a, b) => (b.date === a.date ? b.createdAt.localeCompare(a.createdAt) : b.date.localeCompare(a.date)));
 
   const [editing, setEditing] = useState<Row | null>(null);
-  const [entryId, setEntryId] = useState(first);
+  const [entryId, setEntryId] = useState('');
   const [value, setValue] = useState('');
   const [date, setDate] = useState(todayStr());
   const [bw, setBw] = useState(() => bwText(records));
@@ -96,7 +103,8 @@ export function RecordSheet({
     };
   }, []);
 
-  const options = all;
+  // le voci tra cui scegliere: dall'Endurance una sola; altrimenti dalla voce del miglior record in su
+  const options = only ? all.filter((o) => o.entryId === only) : entryChoices(chainId, score.best?.stage, editing?.stage);
   const opt = options.find((o) => o.entryId === entryId) ?? options[0];
   const known = (r: Row) => all.some((o) => o.entryId === r.stage);
 
@@ -120,7 +128,7 @@ export function RecordSheet({
 
   const cancelEdit = () => {
     setEditing(null);
-    setEntryId(first);
+    setEntryId('');
     setValue('');
     setDate(todayStr());
     setBw(bwText(records));
@@ -157,30 +165,43 @@ export function RecordSheet({
       <div className="sheet rec-sheet" role="dialog" aria-modal="true" aria-labelledby="rec-title">
         <div className="card-h">
           <h2 id="rec-title" ref={title} tabIndex={-1}>
-            {chainName(chainId)}
+            {endurance ? `${endurance.name} · Endurance` : chainName(chainId)}
           </h2>
           <button type="button" className="x" onClick={onClose} aria-label="Chiudi">
             ×
           </button>
         </div>
-        <p className="rec-now">
-          {score.points > 0 && <b>{chainPercent(score)}%</b>}
-          <span>{chainPointsText(score)}</span>
-        </p>
-        <p className="hint">{score.best ? `Record: ${recordText(score.best)} · ${shortDate(score.best.date)}` : 'Ancora nessun record'}</p>
+        {only ? (
+          <>
+            <p className="rec-now">
+              <span>Massimo di ripetizioni consecutive</span>
+            </p>
+            <p className="hint">{enduranceTop ? `Record: ${enduranceRealText(enduranceTop)} · ${shortDate(enduranceTop.record.date)}` : 'Ancora nessun record'}</p>
+          </>
+        ) : (
+          <>
+            <p className="rec-now">
+              {score.points > 0 && <b>{chainPercent(score)}%</b>}
+              <span>{chainPointsText(score)}</span>
+            </p>
+            <p className="hint">{score.best ? `Record: ${recordText(score.best)} · ${shortDate(score.best.date)}` : 'Ancora nessun record'}</p>
+          </>
+        )}
 
         {!readOnly && opt && (
           <form className="form" onSubmit={save} noValidate>
             <h3 className="rec-h">{editing ? 'Modifica record' : 'Nuovo record'}</h3>
-            <Select
-              label="Esercizio"
-              value={opt.entryId}
-              options={options.map((o) => ({ v: o.entryId, l: o.name }))}
-              onChange={(v) => {
-                setEntryId(v);
-                clearErrors();
-              }}
-            />
+            {!only && (
+              <Select
+                label="Esercizio"
+                value={opt.entryId}
+                options={options.map((o) => ({ v: o.entryId, l: o.name }))}
+                onChange={(v) => {
+                  setEntryId(v);
+                  clearErrors();
+                }}
+              />
+            )}
             <Field
               label={valueLabel(opt)}
               inputMode={opt.measure === 'kg' ? 'decimal' : 'numeric'}
@@ -250,7 +271,7 @@ export function RecordSheet({
               <li key={r.id} className={editing?.id === r.id ? 'on' : undefined}>
                 <span>
                   <b>{recordText(r)}</b>
-                  {score.best?.id === r.id && <span className="pr"> · migliore</span>}
+                  {bestId === r.id && <span className="pr"> · migliore</span>}
                   {missingBodyweight(r) && <span className="warn"> · manca il peso: non conta</span>}
                   {legacyNoWeight(r) && <span className="rec-old"> · senza peso: vale come a 60 kg{readOnly ? '' : ', correggilo col tuo peso'}</span>}
                   <small>

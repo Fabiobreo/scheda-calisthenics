@@ -4,8 +4,6 @@ import { EXERCISES } from '../../lib/levels';
 import { peopleSearchEnabled, privacyEmail } from '../../lib/privacy';
 import {
   FEW,
-  friendsNote,
-  homeRows,
   METRIC_SECTIONS,
   metricForSection,
   metricName,
@@ -181,14 +179,6 @@ describe('classifiche vuote o quasi', () => {
     expect(alone.notes).toEqual([{ text: 'Qui compaiono le persone che segui, quando hanno punti.', link: { to: '/persone', label: 'Cerca persone' } }]);
     expect(texts(rankingNotes('amici', 'generale', ranking({ rows: [row(1, 'A'), row(2, 'Io', true)], participants: 2, position: 2 })))).toEqual(['Chi segui compare qui quando ha punti in questa classifica.']);
   });
-
-  it('"Tra amici" nella Home', () => {
-    expect(friendsNote(3, [row(1, 'Anna'), row(2, 'Io', true)], 'generale')).toBeNull();
-    expect(friendsNote(0, [], 'generale')).toEqual({ text: 'Qui vedi la classifica con le persone che segui.', link: { to: '/persone', label: 'Cerca i tuoi amici' } });
-    // seguo persone che non hanno ancora punti qui (per esempio non hanno riaperto l'app)
-    expect(friendsNote(4, [row(1, 'Io', true)], 'generale')?.text).toBe('I tuoi amici compaiono qui quando hanno punti in questa classifica.');
-    expect(friendsNote(null, [], 'endurance-trazioni')?.text).toBe('I tuoi amici compaiono qui quando hanno un record di Trazioni.');
-  });
 });
 
 describe('ambiti', () => {
@@ -249,24 +239,5 @@ describe('informativa', () => {
     expect(peopleSearchEnabled('')).toBe(false);
     expect(privacyEmail(' privacy@example.com ')).toBe('privacy@example.com');
     expect(peopleSearchEnabled('privacy@example.com')).toBe(true);
-  });
-});
-
-describe('classifica tra amici nella Home', () => {
-  const rows = [row(1, 'Anna'), row(2, 'Bruno'), row(3, 'Carla'), row(4, 'Dario'), row(5, 'Elena'), row(6, 'Furio'), row(7, 'Io', true)];
-  const names = (r: RankingRow[]) => r.map((x) => x.name);
-
-  it('se ci stanno, tutte', () => {
-    expect(homeRows(rows.slice(0, 3), 5)).toHaveLength(3);
-  });
-
-  it('le prime, e la mia al posto della quinta se sono più giù', () => {
-    expect(names(homeRows(rows, 5))).toEqual(['Anna', 'Bruno', 'Carla', 'Dario', 'Io']);
-    expect(withGaps(homeRows(rows, 5)).map((i) => i.kind)).toEqual(['row', 'row', 'row', 'row', 'gap', 'row']);
-  });
-
-  it('se sono tra le prime, o non ho punti, solo le prime', () => {
-    expect(names(homeRows([row(1, 'Io', true), ...rows.slice(1, 6)], 5))).toEqual(['Io', 'Bruno', 'Carla', 'Dario', 'Elena']);
-    expect(names(homeRows(rows.slice(0, 6), 5))).toEqual(['Anna', 'Bruno', 'Carla', 'Dario', 'Elena']);
   });
 });

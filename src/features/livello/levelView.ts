@@ -15,7 +15,6 @@ import {
   SECTIONS,
   chainRule,
   enduranceAverage,
-  enduranceBest,
   enduranceLevelOf,
   entryOptions,
   recordPoints,
@@ -36,7 +35,6 @@ import {
   type ValidationError,
 } from '../../lib/levels';
 import type { EndurancePlace } from '../../data/types';
-import { shortDate } from '../../lib/dates';
 
 export const sectionName = (id: SectionId) => SECTIONS.find((s) => s.id === id)?.name ?? id;
 
@@ -198,12 +196,6 @@ export function pentagonText(scale: PentagonScale): string {
   return `Livello per esercizio, scala fino alla fine del livello ${scale.name}: ${scale.axes
     .map((a) => `${a.label} ${a.level} ${a.percent}%, ${a.points ?? 0} punti`)
     .join('; ')}.`;
-}
-
-/** Riga sotto il grafico: come si legge la scala. */
-export function chartCaption(scale: PentagonScale): string {
-  if (scale.kind === 'endurance') return 'Anelli a 20, 40, 60, 80 e 95%: uno per livello';
-  return scale.band === 'base' ? 'Il bordo è la fine di Base' : `Il bordo è la fine di ${scale.name}, un anello per livello`;
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -383,37 +375,13 @@ export function nextText(l: Pick<Ladder, 'next' | 'unit'>): string {
 // ---------------------------------------------------------------------------------------------------------
 // Testata, sezioni e barre della pagina
 
-/** Testata: il livello generale (Skill + Zavorre, 0–1200). */
-export interface GeneralHead {
-  name: string;
-  points: number;
-  max: number;
-  /** % dentro il livello. */
-  percent: number;
-  next: string;
-  aria: string;
-}
-
-export function generalHead(summary: Pick<LevelSummary, 'band' | 'name' | 'percent' | 'total' | 'max'>): GeneralHead {
-  const next = nextText(ladder('generale', summary.band, summary.total));
-  return {
-    name: summary.name,
-    points: summary.total,
-    max: summary.max,
-    percent: summary.percent,
-    next,
-    aria: `Livello generale ${summary.name}, ${summary.percent}% del livello, ${summary.total} punti su ${summary.max}. ${next}.`,
-  };
-}
-
 /** Percentuali di Endurance dal server (null = nessun record). */
 export type Places = Partial<Record<EnduranceId, EndurancePlace | null>> | null | undefined;
 
 /** Media di Endurance da mostrare; null finché non c'è nessun record nei 4 esercizi. */
-function enduranceMean(places: Places): { percent: number; name: string } | null {
+function enduranceMean(places: Places): { percent: number; band: BandId; name: string } | null {
   if (!ENDURANCE.some((e) => places?.[e.id])) return null;
-  const avg = enduranceAverage(ENDURANCE.map((e) => places?.[e.id]?.percent ?? 0));
-  return { percent: avg.percent, name: avg.name };
+  return enduranceAverage(ENDURANCE.map((e) => places?.[e.id]?.percent ?? 0));
 }
 
 export interface SectionTab {
@@ -439,40 +407,36 @@ export function sectionTabs(summary: Pick<LevelSummary, 'skill' | 'zavorre'>, pl
   });
 }
 
-/** Riga di intestazione della sezione scelta. */
-export interface SectionHead {
-  title: string;
-  /** "Avanzato 12%", "Nessuno"; vuoto per Altro. */
-  level: string;
-  /** Il numero grande: punti della sezione o media in %; null per Altro. */
-  value: string | null;
-  /** Unità accanto al numero ("/ 600", "media"). */
-  unit: string;
-  /** Cosa conta: "Media dei 5 esercizi · entra nel generale". */
-  note: string;
+/**
+ * La sezione scelta nella pagina Livello, per busto e testata (feedback di Michael, 7 dicembre 2026): il grado sotto
+ * il nome, la percentuale nel cerchio e il busto seguono la sezione. Skill e Zavorre: livello della sezione e % dentro
+ * il livello; Endurance: livello e valore della media delle 4 percentuali; Altro non ha un livello di sezione e mostra
+ * il generale.
+ */
+export interface SectionFocus {
+  /** Scritta piccola nel cerchio: "Skill", "Zavorre", "Endurance", "Totale". */
+  label: string;
+  band: BandId | null;
+  /** Grado sotto il nome: "Elite", "Nessuno". */
+  name: string;
+  /** Numero nel cerchio. */
+  percent: number;
+  /** Scala che apre la (i). */
+  scope: 'generale' | 'skill' | 'zavorre' | 'endurance';
+  aria: string;
 }
 
-export function sectionHead(id: SectionId, summary: Pick<LevelSummary, 'skill' | 'zavorre' | 'altro'>, places: Places): SectionHead {
-  const title = sectionName(id);
+export function sectionFocus(id: SectionId, summary: Pick<LevelSummary, 'skill' | 'zavorre' | 'band' | 'name' | 'percent'>, places: Places): SectionFocus {
+  if (id === 'skill' || id === 'zavorre') {
+    const sec = summary[id];
+    const label = sectionName(id);
+    return { label, band: sec.band, name: sec.name, percent: sec.percent, scope: id, aria: sec.band ? `${label}: ${sec.percent}% del livello ${sec.name}` : `${label}: nessun livello` };
+  }
   if (id === 'endurance') {
     const m = enduranceMean(places);
-    return {
-      title,
-      level: m ? `${m.name}` : 'Nessuno',
-      value: m ? `${m.percent}%` : '–',
-      unit: 'media',
-      note: 'Media delle 4 percentuali su tutti gli utenti · non entra nel generale',
-    };
+    return { label: 'Endurance', band: m?.band ?? null, name: m?.name ?? 'Nessuno', percent: m?.percent ?? 0, scope: 'endurance', aria: m ? `Endurance: ${m.name}, media ${m.percent}%` : 'Endurance: nessun record' };
   }
-  if (id === 'altro') return { title, level: '', value: null, unit: '', note: 'Esercizi a parte: non entrano nel generale' };
-  const sec = summary[id];
-  return {
-    title,
-    level: sec.band ? `${sec.name} ${sec.percent}%` : sec.name,
-    value: `${sec.points ?? 0}`,
-    unit: '/ 600',
-    note: `Media dei ${sec.exercises.length} esercizi · entra nel generale`,
-  };
+  return { label: 'Totale', band: summary.band, name: summary.name, percent: summary.percent, scope: 'generale', aria: `Totale: ${summary.percent}% del livello ${summary.name}` };
 }
 
 /** Barra di un esercizio a punti. */
@@ -506,7 +470,7 @@ export interface EnduranceBar {
   sub: string;
   /** Percentuale su tutti gli utenti (lunghezza della barra); null senza classifica. */
   percent: number | null;
-  /** "3° su 12", alla fine della barra; null senza classifica. */
+  /** "3°", alla fine della barra (la classifica intera è nella Home); null senza classifica. */
   position: string | null;
   /** "42 reps · 95 kg"; null senza record. */
   real: string | null;
@@ -527,15 +491,26 @@ export function enduranceBar(
   const real = best ? enduranceRealText(best) : null;
   if (place) {
     const level = enduranceLevelOf(place.percent).name;
-    const position = `${place.position}° su ${place.participants}`;
-    return { name, sub: level, percent: place.percent, position, real, aria: `${name}: ${level}, ${place.percent}%, ${position}${real ? `. Record ${real}` : ''}` };
+    const position = `${place.position}°`;
+    return { name, sub: level, percent: place.percent, position, real, aria: `${name}: ${level}, ${place.percent}%, ${position} su ${place.participants}${real ? `. Record ${real}` : ''}` };
   }
   const sub = !best ? 'Nessun record' : state === 'loading' ? 'Leggo la classifica…' : state === 'error' ? 'Classifica non disponibile' : 'In attesa della classifica';
   return { name, sub, percent: null, position: null, real, aria: `${name}: ${sub}${real ? `. Record ${real}` : ''}` };
 }
 
 // ---------------------------------------------------------------------------------------------------------
-// Inserimento record: tutte le voci di una sezione
+// Foglio del record: voci da proporre, record senza peso
+
+/**
+ * Voci da proporre nel foglio di una catena: dalla voce del miglior record in su. Le propedeutiche già superate non
+ * si propongono più (feedback di Michael, 7 dicembre 2026); senza record ci sono tutte. Le voci di una catena sono in
+ * ordine di difficoltà. `keep`: la voce del record che si sta correggendo, che resta tra le scelte.
+ */
+export function entryChoices(chainId: ChainId, bestEntry?: string | null, keep?: string | null): EntryOption[] {
+  const all = entryOptions(chainId);
+  const from = bestEntry ? all.findIndex((o) => o.entryId === bestEntry) : -1;
+  return from <= 0 ? all : all.filter((o, i) => i >= from || o.entryId === keep);
+}
 
 /** Sezione di una catena (quella del suo esercizio). */
 export function chainSection(chainId: string): Exclude<SectionId, 'endurance'> | null {
@@ -547,120 +522,6 @@ export function chainSection(chainId: string): Exclude<SectionId, 'endurance'> |
  * 60 kg. Non blocca niente: conviene reinserirlo col peso.
  */
 export const legacyNoWeight = (r: LevelRecord): boolean => recordPoints(r) !== null && validateRecord(r) === 'bodyweight-missing';
-
-export interface EntryRow {
-  chainId: ChainId;
-  entryId: string;
-  name: string;
-  /** "Secondi", "Ripetizioni · col peso", "Zavorra · col peso". */
-  kind: string;
-  /** Il miglior record della voce; null se non ce n'è. */
-  current: { value: string; detail: string } | null;
-  /** Quanti record ha la voce. */
-  count: number;
-  /** `not-counting`: un carico senza peso, non conta; `no-weight`: un record vecchio senza peso, conta come a 60 kg. */
-  flag: 'not-counting' | 'no-weight' | null;
-  aria: string;
-}
-
-export interface EntryChain {
-  chainId: ChainId;
-  /** Nome della catena; null se coincide con quello dell'esercizio (una catena sola). */
-  name: string | null;
-  entries: EntryRow[];
-}
-
-export interface EntryGroup {
-  id: string;
-  title: string;
-  /** Riga sotto il titolo (Endurance: da dove viene il record). */
-  note: string | null;
-  chains: EntryChain[];
-}
-
-const KIND: Record<Measure, string> = { reps: 'Ripetizioni', seconds: 'Secondi', kg: 'Zavorra' };
-
-type Dated = LevelRecord & { date: string; createdAt?: string };
-
-/** Il record che vale di più (a parità il più recente): `pts` dà il suo valore, null = non conta. */
-function bestOf<R extends Dated>(rows: readonly R[], pts: (r: R) => number | null): R | null {
-  let best: R | null = null;
-  let bp = -Infinity;
-  for (const r of rows) {
-    const p = pts(r) ?? -1;
-    if (!best || p > bp + 1e-9 || (Math.abs(p - bp) <= 1e-9 && r.date > best.date)) {
-      best = r;
-      bp = p;
-    }
-  }
-  return best;
-}
-
-function entryRow<R extends Dated>(chainId: ChainId, opt: EntryOption, records: readonly R[], pick?: R | null): EntryRow {
-  const mine = records.filter((r) => r.chainId === chainId && r.entry === opt.entryId);
-  const best = pick !== undefined ? pick : bestOf(mine, recordPoints);
-  const flag = mine.some(missingBodyweight) ? 'not-counting' : mine.some(legacyNoWeight) ? 'no-weight' : null;
-  const kind = `${opt.measure === 'kg' && opt.load === 'bilanciere' ? 'Massimale' : KIND[opt.measure]}${opt.usesBodyweight ? ' · col peso' : ''}`;
-  const current = best
-    ? {
-        value: `${num(best.value)} ${UNIT[opt.measure]}`,
-        detail: [best.bodyweightKg != null ? `peso ${num(best.bodyweightKg)} kg` : null, shortDate(best.date)].filter(Boolean).join(' · '),
-      }
-    : null;
-  const warn = flag === 'not-counting' ? ', un record senza peso non conta' : flag === 'no-weight' ? ', un record senza peso: reinseriscilo col peso' : '';
-  return {
-    chainId,
-    entryId: opt.entryId,
-    name: opt.name,
-    kind,
-    current,
-    count: mine.length,
-    flag,
-    aria: `${opt.name}: ${current ? `record ${current.value}, ${current.detail}` : 'nessun record'}${warn}`,
-  };
-}
-
-/**
- * Tutte le voci inseribili di una sezione, esercizio per esercizio e catena per catena, nell'ordine del motore, col
- * miglior record di ognuna. Nell'Endurance una voce per esercizio: è il record a ripetizioni di Zavorre o di Panca
- * piana, e il "migliore" è quello con più ripetizioni equivalenti (lo stesso del motore).
- */
-export function sectionEntries<R extends Dated>(section: SectionId, records: readonly R[]): EntryGroup[] {
-  if (section === 'endurance') {
-    const bests = enduranceBest(records);
-    return ENDURANCE.map((e): EntryGroup => {
-      const opt = entryOptions(e.chainId).find((o) => o.entryId === e.entry)!;
-      const from = EXERCISES.find((x) => (x.chains as readonly string[]).includes(e.chainId))!;
-      return {
-        id: e.id,
-        title: e.name,
-        note: `Lo stesso record di ${from.name} (${sectionName(from.section)})`,
-        chains: [{ chainId: e.chainId, name: null, entries: [entryRow(e.chainId, opt, records, bests[e.id]?.record ?? null)] }],
-      };
-    });
-  }
-  return EXERCISES.filter((x) => x.section === section).map(
-    (x): EntryGroup => ({
-      id: x.id,
-      title: x.name,
-      note: null,
-      chains: x.chains.map((c) => ({
-        chainId: c,
-        name: x.chains.length > 1 ? chainName(c) : null,
-        entries: entryOptions(c).map((o) => entryRow(c, o, records)),
-      })),
-    }),
-  );
-}
-
-/**
- * I record che compaiono nell'inserimento di una sezione: quelli delle sue catene; nell'Endurance i record a
- * ripetizioni dei suoi 4 esercizi (che stanno in Zavorre e in Altro).
- */
-export function sectionRecords<R extends LevelRecord>(section: SectionId, records: readonly R[]): R[] {
-  if (section === 'endurance') return records.filter((r) => ENDURANCE.some((e) => e.chainId === r.chainId && e.entry === r.entry));
-  return records.filter((r) => chainSection(r.chainId) === section);
-}
 
 /** Avviso sui record senza peso corporeo: quanti non contano, quanti contano come a 60 kg, e in quali sezioni. */
 export interface WeightNotice {

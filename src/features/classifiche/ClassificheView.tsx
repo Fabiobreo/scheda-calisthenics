@@ -5,8 +5,6 @@ import { useLevel, useRanking, useRankingOverview } from '../../data/hooks';
 import { RANKING_SCOPES, type Profile, type RankingMetric, type RankingRow, type RankingScope } from '../../data/types';
 import {
   fmtInt,
-  friendsNote,
-  homeRows,
   METRIC_SECTIONS,
   metricForSection,
   metricNote,
@@ -29,21 +27,17 @@ import {
 /**
  * Classifiche (ticket 38, metriche v3 dal ticket 42): la scelta della metrica in due passi (la sezione, poi "tutta la
  * sezione" o un esercizio) e i 5 riquadri Amici, Provincia, Regione, Nazione, Mondo con posizione e partecipanti;
- * toccando un riquadro si apre la classifica con le prime 3 righe e i vicini. Sotto i riquadri, "Tra amici": la
- * classifica di chi segui, già aperta. Dal ticket 39 non è più una pagina a sé: `RankingBoard` e `RankingSheet` stanno
- * nella Home.
+ * toccando un riquadro si apre la classifica con le prime 3 righe e i vicini. La classifica tra amici si apre dal
+ * riquadro Amici: non è più aperta sotto i riquadri (feedback di Michael, 7 dicembre 2026). Dal ticket 39 non è più
+ * una pagina a sé: `RankingBoard` e `RankingSheet` stanno nella Home.
  */
 
 /** Scelta della metrica e riquadri: il blocco "Classifica" della Home. */
-export function RankingBoard({ metric, onMetric, onOpen, onPerson, profile, friends = null }: {
+export function RankingBoard({ metric, onMetric, onOpen, profile }: {
   metric: RankingMetric;
   onMetric: (m: RankingMetric) => void;
   onOpen: (s: RankingScope) => void;
-  /** tocco sul nome di una riga: apre il profilo di quella persona */
-  onPerson: (row: RankingRow) => void;
   profile: Profile | undefined;
-  /** quante persone seguo (null = non si sa ancora): decide che cosa dice "Tra amici" quando è vuota */
-  friends?: number | null;
 }) {
   const overview = useRankingOverview(metric);
   const { records, isLoading } = useLevel();
@@ -77,7 +71,6 @@ export function RankingBoard({ metric, onMetric, onOpen, onPerson, profile, frie
           })}
         </ul>
       )}
-      {!overview.error && <FriendsRanking metric={metric} friends={friends} onOpen={() => onOpen('amici')} onPerson={onPerson} />}
       {noPoints && (
         <p className="hint mt-12">
           Entri in classifica col primo test: <Link to="/livello">vai a Livello</Link>.
@@ -115,34 +108,6 @@ function MetricPicker({ metric, onMetric }: { metric: RankingMetric; onMetric: (
         </div>
       )}
       {note && <p className="rk-note">{note}</p>}
-    </div>
-  );
-}
-
-/** Quante righe della classifica tra amici stanno nella Home; le altre dietro "Vedi tutti". */
-const HOME_FRIENDS = 5;
-
-/**
- * "Tra amici", nella Home sotto i riquadri: la classifica di chi segui si legge senza aprire niente (feedback del 27
- * novembre 2026). Le prime righe e la tua; tutta la classifica nel foglio.
- */
-function FriendsRanking({ metric, friends, onOpen, onPerson }: { metric: RankingMetric; friends: number | null; onOpen: () => void; onPerson: (row: RankingRow) => void }) {
-  const ranking = useRanking('amici', metric);
-  const r = ranking.data;
-  if (!r?.available) return null;
-  const note = friendsNote(friends, r.rows, metric);
-  return (
-    <div className="rk-fr">
-      <div className="rk-fr-h">
-        <h3>Tra amici</h3>
-        {r.rows.length > HOME_FRIENDS && (
-          <button type="button" className="link small" onClick={onOpen}>
-            Vedi tutti ({fmtInt(r.participants)})
-          </button>
-        )}
-      </div>
-      {r.rows.length > 0 && <RankingRows rows={homeRows(r.rows, HOME_FRIENDS)} metric={metric} onPerson={onPerson} />}
-      {note && <NoteLine note={note} className="rk-fr-empty" />}
     </div>
   );
 }

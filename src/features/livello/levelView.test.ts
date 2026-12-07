@@ -1,25 +1,21 @@
 import { describe, expect, it } from 'vitest';
-import { enduranceBest, entryOptions, levelOf, levelSummary, type LevelRecord } from '../../lib/levels';
+import { entryOptions, levelOf, levelSummary, type LevelRecord } from '../../lib/levels';
 import {
   allChains,
   celebrations,
-  chainName,
   chainPercent,
   chainPointsText,
   chainSection,
-  chartCaption,
   enduranceBar,
   enduranceInBand,
   enduranceRealText,
   enduranceScale,
   exerciseBar,
-  generalHead,
+  entryChoices,
   isEnduranceScope,
   legacyNoWeight,
   nextText,
-  sectionEntries,
-  sectionHead,
-  sectionRecords,
+  sectionFocus,
   sectionTabs,
   weightNotice,
   errorField,
@@ -216,8 +212,6 @@ describe('grafico: nomi e valori accanto ai vertici', () => {
     expect(s.axes[0]).toMatchObject({ value: `${traz.points} pt`, points: traz.points });
     expect(pentagonText(s)).toContain(`Trazioni zavorrate ${traz.name} ${traz.percent}%, ${traz.points} punti`);
     expect(pentagonScale(levelSummary([]).skill).axes.map((a) => a.short)).toEqual(['Verticale', 'Tirata statica', 'Tirata dinamica', 'Spinta dinamica', 'Spinta statica']);
-    expect(chartCaption(s)).toBe(`Il bordo è la fine di ${s.name}, un anello per livello`);
-    expect(chartCaption(pentagonScale(levelSummary([]).skill))).toBe('Il bordo è la fine di Base');
   });
 
   it('Endurance: percentuale accanto al vertice, "–" senza record; alternativa testuale', () => {
@@ -230,16 +224,13 @@ describe('grafico: nomi e valori accanto ai vertici', () => {
       ['Push ups', '100%'],
     ]);
     expect(pentagonText(s)).toBe('Endurance, percentuale su tutti gli utenti: Trazioni Elite 80%; Muscle up nessun record; Dip Intermedio 40%; Push ups Leggenda 100%.');
-    expect(chartCaption(s)).toMatch(/20, 40, 60, 80 e 95%/);
   });
 });
 
 describe('testata e selettore', () => {
-  it('livello generale: nome, punti su 1200, avanzamento e cosa manca', () => {
-    const g = generalHead({ band: 'intermedio', name: 'Intermedio', percent: 75, total: 350, max: 1200 });
-    expect(g).toMatchObject({ name: 'Intermedio', points: 350, max: 1200, percent: 75, next: 'Mancano 51 punti per Avanzato' });
-    expect(g.aria).toBe('Livello generale Intermedio, 75% del livello, 350 punti su 1200. Mancano 51 punti per Avanzato.');
-    expect(generalHead({ band: 'leggenda', name: 'Leggenda', percent: 100, total: 1200, max: 1200 }).next).toBe('Hai raggiunto il livello più alto');
+  it('cosa manca al prossimo livello', () => {
+    expect(nextText(ladder('generale', 'intermedio', 350))).toBe('Mancano 51 punti per Avanzato');
+    expect(nextText(ladder('generale', 'leggenda', 1200))).toBe('Hai raggiunto il livello più alto');
     expect(nextText({ unit: 'punti', next: { name: 'Elite', missing: 1, from: 601 } })).toBe('Manca 1 punto per Elite');
   });
 
@@ -258,19 +249,21 @@ describe('testata e selettore', () => {
     expect(sectionTabs(summary, null)[2]).toMatchObject({ sub: 'Nessuno', aria: 'Endurance: nessun record' });
   });
 
-  it('intestazione della sezione', () => {
+  it('busto e testata seguono la sezione scelta; Altro resta sul generale', () => {
     const summary = levelSummary([TRAZIONI_10, ZAVORRA_40]);
-    expect(sectionHead('zavorre', summary, null)).toMatchObject({
-      title: 'Zavorre',
-      level: `${summary.zavorre.name} ${summary.zavorre.percent}%`,
-      value: `${summary.zavorre.points}`,
-      unit: '/ 600',
-      note: 'Media dei 5 esercizi · entra nel generale',
+    expect(sectionFocus('zavorre', summary, null)).toEqual({
+      label: 'Zavorre',
+      band: summary.zavorre.band,
+      name: summary.zavorre.name,
+      percent: summary.zavorre.percent,
+      scope: 'zavorre',
+      aria: `Zavorre: ${summary.zavorre.percent}% del livello ${summary.zavorre.name}`,
     });
-    expect(sectionHead('skill', summary, null)).toMatchObject({ level: 'Nessuno', value: '0' });
-    expect(sectionHead('endurance', summary, { trazioni: { percent: 80, position: 1, participants: 3 } })).toMatchObject({ level: 'Base', value: '20%', unit: 'media' });
-    expect(sectionHead('endurance', summary, null)).toMatchObject({ level: 'Nessuno', value: '–' });
-    expect(sectionHead('altro', summary, null)).toMatchObject({ value: null, level: '' });
+    expect(sectionFocus('skill', summary, null)).toMatchObject({ label: 'Skill', band: null, name: 'Nessuno', percent: 0, aria: 'Skill: nessun livello' });
+    // media (80 + 0 + 0 + 0) / 4 = 20: Base
+    expect(sectionFocus('endurance', summary, { trazioni: { percent: 80, position: 1, participants: 3 } })).toMatchObject({ label: 'Endurance', band: 'base', name: 'Base', percent: 20, scope: 'endurance' });
+    expect(sectionFocus('endurance', summary, null)).toMatchObject({ band: null, name: 'Nessuno', percent: 0, aria: 'Endurance: nessun record' });
+    expect(sectionFocus('altro', summary, null)).toMatchObject({ label: 'Totale', band: summary.band, name: summary.name, percent: summary.percent, scope: 'generale' });
   });
 });
 
@@ -287,13 +280,13 @@ describe('barre degli esercizi', () => {
     expect(exerciseBar({ exerciseId: 'oap', points: 0, ...levelOf(0) })).toMatchObject({ sub: 'Nessuno · 0 pt', percent: 0, aria: 'OAP: nessun livello, 0 punti su 600' });
   });
 
-  it('Endurance: percentuale, livello, posizione alla fine della barra e dato reale', () => {
+  it('Endurance: percentuale, livello, solo il posto alla fine della barra e dato reale', () => {
     const bar = enduranceBar('trazioni', { percent: 95, position: 3, participants: 12 }, { reps: 42, bodyweightKg: 95 });
     expect(bar).toEqual({
       name: 'Trazioni',
       sub: 'Titano',
       percent: 95,
-      position: '3° su 12',
+      position: '3°',
       real: '42 reps · 95 kg',
       aria: 'Trazioni: Titano, 95%, 3° su 12. Record 42 reps · 95 kg',
     });
@@ -311,48 +304,29 @@ describe('barre degli esercizi', () => {
   });
 });
 
-describe('inserimento record: tutte le voci di una sezione', () => {
+describe('foglio del record', () => {
   const rec = (chainId: string, entry: string, value: number, bodyweightKg: number | null, date: string) => ({ chainId, entry, value, bodyweightKg, date });
+  const ids = (chainId: Parameters<typeof entryChoices>[0], best?: string | null, keep?: string | null) => entryChoices(chainId, best, keep).map((o) => o.entryId);
 
-  it('Skill: un gruppo per esercizio, le catene con nome solo dove sono più di una, tutte le voci del motore', () => {
-    const groups = sectionEntries('skill', []);
-    expect(groups.map((g) => g.title)).toEqual(['Verticale', 'Skill tirata statica', 'Skill tirata dinamica', 'Skill spinta dinamica', 'Skill spinta statica']);
-    expect(groups[0].chains.map((c) => c.name)).toEqual([null]);
-    expect(groups[1].chains.map((c) => c.name)).toEqual([chainName('front-lever'), chainName('front-lever-touch')]);
-    for (const g of groups)
-      for (const c of g.chains) expect(c.entries.map((e) => e.entryId)).toEqual(entryOptions(c.chainId).map((o) => o.entryId));
-    expect(groups.flatMap((g) => g.chains.flatMap((c) => c.entries)).every((e) => e.current === null && e.count === 0 && e.flag === null)).toBe(true);
+  it('senza record si propongono tutte le voci della catena', () => {
+    expect(ids('front-lever')).toEqual(entryOptions('front-lever').map((o) => o.entryId));
+    expect(ids('front-lever', null)).toHaveLength(9);
+    // una voce che le regole non conoscono non nasconde niente
+    expect(ids('front-lever', 'sconosciuta')).toHaveLength(9);
   });
 
-  it('Zavorre e Altro: voci con il tipo di valore e se chiedono il peso', () => {
-    const traz = sectionEntries('zavorre', [])[0].chains[0].entries;
-    expect(traz.map((e) => [e.entryId, e.kind])).toEqual([
-      ['australian', 'Ripetizioni · col peso'],
-      ['ripetizioni', 'Ripetizioni · col peso'],
-      ['zavorra', 'Zavorra · col peso'],
-    ]);
-    expect(sectionEntries('altro', [])[0].chains[0].entries[0].kind).toBe('Massimale · col peso');
-    const vert = sectionEntries('skill', [])[0].chains[0].entries[0];
-    expect(vert.kind).toBe('Secondi');
+  it('le propedeutiche già superate non si propongono: si parte dalla voce del miglior record', () => {
+    expect(ids('front-lever', 'straddle')).toEqual(['straddle', 'half-lay', 'full', 'wide', 'victorian']);
+    expect(ids('trazioni', 'zavorra')).toEqual(['zavorra']);
+    expect(ids('trazioni', 'australian')).toEqual(['australian', 'ripetizioni', 'zavorra']);
   });
 
-  it('il valore attuale è il record che vale di più, col peso e la data', () => {
-    const rows = [rec('trazioni', 'zavorra', 20, 70, '2026-11-01'), rec('trazioni', 'zavorra', 32.5, 70, '2026-11-20'), rec('trazioni', 'zavorra', 25, 70, '2026-12-01')];
-    const z = sectionEntries('zavorre', rows)[0].chains[0].entries.find((e) => e.entryId === 'zavorra')!;
-    expect(z.count).toBe(3);
-    expect(z.current).toEqual({ value: '32,5 kg', detail: 'peso 70 kg · 20 nov' });
-    expect(z.aria).toBe('Trazioni zavorrate: record 32,5 kg, peso 70 kg · 20 nov');
+  it('correggendo un record la sua voce resta tra le scelte', () => {
+    expect(ids('front-lever', 'full', 'tuck')).toEqual(['tuck', 'full', 'wide', 'victorian']);
   });
 
-  it('record senza peso: il carico non conta, la ripetizione vecchia conta come a 60 kg; nessuno è bloccato', () => {
+  it('record senza peso: il carico non conta, la ripetizione vecchia conta come a 60 kg', () => {
     const rows = [rec('trazioni', 'zavorra', 20, null, '2026-11-01'), rec('dip', 'bench-dip', 15, null, '2026-11-02')];
-    const z = sectionEntries('zavorre', rows);
-    const zav = z[0].chains[0].entries.find((e) => e.entryId === 'zavorra')!;
-    const bench = z.find((g) => g.id === 'dip')!.chains[0].entries.find((e) => e.entryId === 'bench-dip')!;
-    expect(zav.flag).toBe('not-counting');
-    expect(zav.current?.value).toBe('20 kg');
-    expect(bench.flag).toBe('no-weight');
-    expect(bench.current).toEqual({ value: '15 rip.', detail: '2 nov' });
     expect(legacyNoWeight(rows[1])).toBe(true);
     expect(legacyNoWeight(rows[0])).toBe(false);
     expect(legacyNoWeight({ chainId: 'verticale', entry: 'muro', value: 10, bodyweightKg: null })).toBe(false);
@@ -363,29 +337,7 @@ describe('inserimento record: tutte le voci di una sezione', () => {
     expect(weightNotice([rec('trazioni', 'zavorra', 20, 70, '2026-11-01')])).toBeNull();
   });
 
-  it('Endurance: una voce per esercizio, il record a ripetizioni di Zavorre o di Panca piana', () => {
-    const rows = [rec('trazioni', 'ripetizioni', 12, 80, '2026-11-01'), rec('trazioni', 'ripetizioni', 14, 60, '2026-11-05'), rec('panca-piana', 'push-up', 42, 95, '2026-11-03')];
-    const groups = sectionEntries('endurance', rows);
-    expect(groups.map((g) => [g.title, g.chains[0].chainId, g.chains[0].entries.map((e) => e.entryId)])).toEqual([
-      ['Trazioni', 'trazioni', ['ripetizioni']],
-      ['Muscle up', 'muscle-up', ['ripetizioni']],
-      ['Dip', 'dip', ['ripetizioni']],
-      ['Push ups', 'panca-piana', ['push-up']],
-    ]);
-    expect(groups[0].note).toBe('Lo stesso record di Trazioni zavorrate (Zavorre)');
-    expect(groups[3].note).toBe('Lo stesso record di Panca piana (Altro)');
-    // il migliore è quello del motore (più ripetizioni equivalenti): 12 a 80 kg vale più di 14 a 60 kg
-    const best = enduranceBest(rows).trazioni!;
-    expect(groups[0].chains[0].entries[0].current?.value).toBe(`${best.reps} rip.`);
-    expect(groups[3].chains[0].entries[0].current).toEqual({ value: '42 rip.', detail: 'peso 95 kg · 3 nov' });
-  });
-
-  it('record di una sezione e sezione di una catena', () => {
-    const rows = [rec('trazioni', 'ripetizioni', 12, 80, '2026-11-01'), rec('trazioni', 'zavorra', 10, 80, '2026-11-01'), rec('planche', 'tuck', 10, 70, '2026-11-01'), rec('panca-piana', 'push-up', 30, 70, '2026-11-01')];
-    expect(sectionRecords('zavorre', rows)).toHaveLength(2);
-    expect(sectionRecords('skill', rows)).toHaveLength(1);
-    expect(sectionRecords('altro', rows)).toHaveLength(1);
-    expect(sectionRecords('endurance', rows).map((r) => r.entry)).toEqual(['ripetizioni', 'push-up']);
+  it('sezione di una catena', () => {
     expect(chainSection('front-lever-touch')).toBe('skill');
     expect(chainSection('oap')).toBe('zavorre');
     expect(chainSection('squat')).toBe('altro');

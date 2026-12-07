@@ -1,18 +1,23 @@
 import { useId, type ReactNode } from 'react';
 import { NavLink } from 'react-router-dom';
+import { useLevelFocus } from '../app/levelFocus';
 import { useLevel, useProfile } from '../data/hooks';
 
 /**
  * Testata comune di tutte le pagine (ticket 33, al posto di marchio e riepilogo del 12): nome grande con il livello
  * sotto (toccandoli si va ad Account, l'icona accanto lo dice) e a destra il cerchio "Totale", che porta a Livello.
  * I numeri sono quelli del motore v3 (`useLevel`): sotto il nome il livello generale col suo nome ("Avanzato"),
- * nel cerchio la % dentro quel livello (30, decisione 1). Altezza fissa: il contenuto non salta quando i dati arrivano.
+ * nel cerchio la % dentro quel livello (30, decisione 1). Nella pagina Livello grado e cerchio seguono la sezione scelta
+ * lì (`useLevelFocus`: Skill, Zavorre, Endurance). Altezza fissa: il contenuto non salta quando i dati arrivano.
  */
 export function TopBar({ email, end }: { email: string | null; end?: ReactNode }) {
   const profile = useProfile().data;
   const { summary, isLoading } = useLevel();
   const name = profile?.displayName || email?.split('@')[0] || 'Il tuo profilo';
-  const level = isLoading ? null : { name: summary.name, percent: summary.percent };
+  const focus = useLevelFocus();
+  const level: RingLevel | null = isLoading
+    ? null
+    : (focus ?? { label: 'Totale', name: summary.name, percent: summary.percent, aria: `Totale: ${summary.percent}% del livello ${summary.name}` });
   return (
     <>
       <NavLink to="/account" className="top-id" aria-label={`${name}${level ? `, livello ${level.name}` : ''}: apri l'account`}>
@@ -30,14 +35,24 @@ export function TopBar({ email, end }: { email: string | null; end?: ReactNode }
   );
 }
 
-/** Cerchio "Totale": arco dorato e numero al centro sono la % dentro il livello complessivo. Porta a Livello. */
-function TotalRing({ level }: { level: { name: string; percent: number } | null }) {
+interface RingLevel {
+  label: string;
+  name: string;
+  percent: number;
+  aria: string;
+}
+
+/**
+ * Cerchio "Totale": arco dorato e numero al centro sono la % dentro il livello complessivo (in Livello: quella della
+ * sezione scelta, col suo nome sotto il numero). Porta a Livello.
+ */
+function TotalRing({ level }: { level: RingLevel | null }) {
   const gid = useId();
   const r = 30;
   const c = 2 * Math.PI * r;
   const pct = level === null ? 0 : level.percent / 100;
   return (
-    <NavLink to="/livello" className="total" aria-label={level === null ? 'Totale: apri Livello' : `Totale: ${level.percent}% del livello ${level.name}. Apri Livello`}>
+    <NavLink to="/livello" className="total" aria-label={level === null ? 'Totale: apri Livello' : `${level.aria}. Apri Livello`}>
       <svg viewBox="0 0 68 68" aria-hidden="true">
         <defs>
           <linearGradient id={gid} x1="0" y1="0" x2="1" y2="1">
@@ -53,7 +68,8 @@ function TotalRing({ level }: { level: { name: string; percent: number } | null 
           {level ? level.percent : '–'}
           {level && <i>%</i>}
         </span>
-        <small>Totale</small>
+        {/* "Endurance" è lunga per il cerchio: va più piccola */}
+        <small className={level && level.label.length > 7 ? 'long' : undefined}>{level?.label ?? 'Totale'}</small>
       </b>
     </NavLink>
   );
