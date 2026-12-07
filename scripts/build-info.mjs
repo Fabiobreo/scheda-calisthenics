@@ -6,6 +6,9 @@ import { readFileSync } from 'node:fs';
 
 export const appVersion = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
 
+/** Quando è stata fatta questa build: è ciò che distingue una versione dall'altra in "È aggiornata?" (Account). */
+export const appBuiltAt = new Date().toISOString();
+
 export const appCommit = (() => {
   if (process.env.VERCEL_GIT_COMMIT_SHA) return process.env.VERCEL_GIT_COMMIT_SHA.slice(0, 7);
   try {

@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { GROUNDS, METALS, metalUnlocked, setLook, useLook } from '../../app/look';
 import { useRepo, useSession } from '../../app/session';
 import { useToast } from '../../app/toast';
+import { applyUpdate, builtText, fetchLatest, versionState, versionText, type VersionState } from '../../app/version';
 import { PlaceForm } from '../../components/PlaceFields';
 import { CardHead, Field, PageTitle, PasswordField, Seg } from '../../components/ui';
 import { useData, useDeleteAccount, useLevel, useProfile, useUpdateProfile } from '../../data/hooks';
@@ -333,6 +334,44 @@ function EmailForm({ email, onDone }: { email: string; onDone: () => void }) {
   );
 }
 
+/**
+ * "È aggiornata?": confronta la build sul telefono con quella sul server (/version.json) quando si apre Account, e a
+ * richiesta. Se ce n'è una più nuova, "Aggiorna ora" la scarica e ricarica.
+ */
+function VersionCheck() {
+  const [state, setState] = useState<VersionState>('checking');
+  const [busy, setBusy] = useState(false);
+  const check = useCallback(() => {
+    setState('checking');
+    void fetchLatest().then((latest) => setState(versionState(__APP_BUILT__, latest)));
+  }, []);
+  useEffect(check, [check]);
+  return (
+    <p className={`sub ver ver-${state}`} role="status">
+      <span>{versionText(state)}</span>
+      {state === 'outdated' && (
+        <button
+          type="button"
+          className="btn small"
+          disabled={busy}
+          aria-busy={busy || undefined}
+          onClick={() => {
+            setBusy(true);
+            void applyUpdate();
+          }}
+        >
+          Aggiorna ora
+        </button>
+      )}
+      {(state === 'current' || state === 'unknown') && (
+        <button type="button" className="btn small ghost" onClick={check}>
+          Controlla
+        </button>
+      )}
+    </p>
+  );
+}
+
 /** Versione dell'app e contatto del supporto (audit A05). L'email del supporto è facoltativa: `VITE_SUPPORT_EMAIL`. */
 function AboutCard() {
   const support = import.meta.env.VITE_SUPPORT_EMAIL;
@@ -342,7 +381,9 @@ function AboutCard() {
       <p className="sub">
         Kalos · versione {__APP_VERSION__}
         {__APP_COMMIT__ && ` (${__APP_COMMIT__})`}
+        {` · ${builtText(__APP_BUILT__)}`}
       </p>
+      <VersionCheck />
       <p className="sub">
         <Link to="/privacy">Informativa sulla privacy</Link>
       </p>

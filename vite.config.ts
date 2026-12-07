@@ -1,15 +1,39 @@
+import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
-import { appCommit, appVersion } from './scripts/build-info.mjs';
+import { appBuiltAt, appCommit, appVersion } from './scripts/build-info.mjs';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+
+/**
+ * /version.json: la build che sta sul server. L'app la legge in Account per dire se quella sul telefono è aggiornata
+ * (src/app/version.ts). Non entra nella cache dell'app (non è tra i globPatterns): arriva sempre dalla rete.
+ */
+const versionFile = (): Plugin => {
+  const body = JSON.stringify({ version: appVersion, commit: appCommit, builtAt: appBuiltAt });
+  return {
+    name: 'kalos-version',
+    configureServer(server) {
+      server.middlewares.use('/version.json', (_req, res) => {
+        res.setHeader('Content-Type', 'application/json');
+        res.setHeader('Cache-Control', 'no-store');
+        res.end(body);
+      });
+    },
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: 'version.json', source: body });
+    },
+  };
+};
 
 export default defineConfig({
   define: {
     __APP_VERSION__: JSON.stringify(appVersion),
     __APP_COMMIT__: JSON.stringify(appCommit),
+    __APP_BUILT__: JSON.stringify(appBuiltAt),
   },
   plugins: [
     react(),
+    versionFile(),
     VitePWA({
       registerType: 'prompt',
       includeAssets: ['favicon.ico', 'apple-touch-icon-180x180.png'],

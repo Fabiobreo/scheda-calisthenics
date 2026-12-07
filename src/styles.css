@@ -1590,3 +1590,8 @@ input[type='checkbox'] { min-height: 0; padding: 0; }
 /* la sua sagoma nel grafico */
 .penta-other { fill: none; stroke: var(--fg); stroke-width: 1.6; stroke-dasharray: 4 3; stroke-linejoin: round; opacity: .9; }
 .penta-other-dot { fill: var(--surface); stroke: var(--fg); stroke-width: 1.4; }
+
+/* Account, "È aggiornata?": stato della versione e il suo bottone sulla stessa riga */
+.ver { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.ver-current span { color: var(--gold-dim); font-weight: 600; }
+.ver-outdated span { color: var(--fg); font-weight: 600; }

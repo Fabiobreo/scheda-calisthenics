@@ -1,6 +1,7 @@
-/** Scritti da vite.config.ts al build (`define`): versione di package.json e commit corto. */
+/** Scritti da vite.config.ts al build (`define`): versione di package.json, commit corto e momento della build. */
 declare const __APP_VERSION__: string;
 declare const __APP_COMMIT__: string;
+declare const __APP_BUILT__: string;
 
 interface ImportMetaEnv {
   /** Facoltativa: email del supporto mostrata in Account. Senza, la voce non compare. */
