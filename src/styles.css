@@ -1287,11 +1287,19 @@ input[type='search']::-webkit-search-cancel-button { filter: grayscale(1) bright
 body:not(:has(.timer)) .sheet.ps-fixed { padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
 @media (min-width: 700px) { .sheet.ps-fixed { height: min(100%, 880px); } }
 .ps-top { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); grid-template-rows: minmax(0, 1fr); align-items: stretch; gap: 4px; margin-top: 8px; height: 170px; }
-.sheet.ps-fixed > .ps-top, .sheet.ps-fixed .cmp-top { flex: 1 1 0; height: auto; min-height: 116px; max-height: 210px; }
+.sheet.ps-fixed > .ps-top, .sheet.ps-fixed .cmp-top { flex: 1 1 0; height: auto; min-height: 108px; max-height: 210px; }
 .ps-bust, .ps-chart { min-width: 0; min-height: 0; }
 .ps-none { margin: 0; align-self: center; text-align: center; font-size: 13px; color: var(--muted); }
 .ps-acts { display: flex; gap: 8px; margin-top: 10px; }
-.ps-acts > .btn { flex: 1 1 0; min-width: 0; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+/* «Segui» e «Confronta» della misura delle schede delle sezioni (feedback di Michael, 14 dicembre 2026: erano "tanto
+   grandi"): angoli, testo e bordo come le schede, alti 36 px a vista; il tocco vale 44 px (`::after`, 4 px sopra e
+   sotto, dentro lo spazio fra le righe) */
+.ps-acts > .btn {
+  position: relative; flex: 1 1 0; min-width: 0; min-height: 36px; padding: 0 10px; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  border-radius: 14px; font-size: 13px; font-weight: 600; letter-spacing: 0;
+}
+.ps-acts > .btn::after { content: ''; position: absolute; inset: -4px 0; }
+.ps-acts > .btn.ghost:not(.ps-state) { background: var(--surface2); border-color: var(--line); }
 /* lo stato («Segui già», «Richiesta inviata») acceso come la sezione scelta; mentre chiede conferma, rosso */
 .ps-acts > .ps-state { color: var(--fg); background: color-mix(in srgb, var(--gold) 13%, var(--surface)); border-color: color-mix(in srgb, var(--gold) 45%, transparent); }
 .ps-state svg { color: var(--gold); }
@@ -1303,7 +1311,12 @@ body:not(:has(.timer)) .sheet.ps-fixed { padding-bottom: calc(12px + env(safe-ar
 .ps-sheet .lv-tabs { position: static; z-index: auto; margin: 12px -6px 0; padding: 0 6px; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 .lv-tabs.one button { min-height: 44px; padding-bottom: 7px; }
 .ps-panel, .cmp-panel { display: flex; flex-direction: column; gap: 8px; min-width: 0; margin: 10px -6px 0; padding: 0 6px 6px; }
-.sheet.ps-fixed > .ps-panel, .sheet.ps-fixed .cmp-panel { flex: 0 1 auto; min-height: 132px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+/* come in Livello, busto e grafico della stessa misura in ogni sezione: il riquadro sotto è sempre alto quanto la
+   sezione più alta a tendine chiuse, cinque barre (profilo) o cinque righe (confronto). Le note di Endurance e Altro ci
+   stanno sotto le loro 4 barre; la frase per chi non segue ancora (`.ps-lock`, una riga) lo allunga, uguale in ogni
+   sezione. */
+.sheet.ps-fixed > .ps-panel, .sheet.ps-fixed .cmp-panel { flex: 0 1 calc(5 * 65px + 4 * 8px + 6px); min-height: 132px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.sheet.ps-fixed > .ps-panel:has(> .ps-lock) { flex-basis: calc(5 * 65px + 4 * 8px + 6px + 28px); }
 .ps-panel::-webkit-scrollbar, .cmp-panel::-webkit-scrollbar { display: none; }
 .ps-panel > *, .cmp-panel > * { flex: none; }
 .ps-panel .lv-cats { gap: 8px; }
@@ -1315,6 +1328,8 @@ body:not(:has(.timer)) .sheet.ps-fixed { padding-bottom: calc(12px + env(safe-ar
 .ps-chain b { font-size: 13.5px; font-weight: 600; }
 .ps-chain small { font-size: 11.5px; color: var(--muted); }
 .ps-note { margin: 2px 2px 0; }
+/* in fondo alla tendina aperta, sotto i record */
+.ps-priv { margin: 0; padding: 0 14px 12px; font-size: 11.5px; line-height: 1.35; }
 .nv-list { margin-top: 8px; display: flex; flex-direction: column; gap: 8px; }
 .nv-list .nv-row { min-height: 0; padding: 10px 12px; gap: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--edge); }
 .nv-list .nv-row.new { border-color: color-mix(in srgb, var(--gold) 38%, var(--line)); }
@@ -1388,7 +1403,7 @@ body:not(:has(.timer)) .sheet.ps-fixed { padding-bottom: calc(12px + env(safe-ar
 }
 
 /* ---- Livello: schede degli esercizi senza pittogramma, come nel mockup; valori del pentagono in bianco */
-.lv-cat-h { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: 'name pc chev' 'lvl pc chev' 'bar bar bar'; padding: 11px 14px 12px 16px; column-gap: 6px; }
+.lv-cat-h { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: 'name pc chev' 'lvl pc chev' 'bar bar bar'; padding: 9px 14px 10px 16px; column-gap: 6px; }
 .lv-cat-name { font-size: 14px; }
 .lv-cat-lvl { font-size: 11.5px; font-weight: 500; color: var(--muted); }
 .lv-cat-pc { font-size: 19px; }
@@ -1408,14 +1423,24 @@ body:not(:has(.timer)) .sheet.ps-fixed { padding-bottom: calc(12px + env(safe-ar
 /* ---- Livello, ticket 42 fase B */
 /* busto e grafico affiancati, come prima del ticket 42: il busto è quello del livello della sezione scelta, grado e
    percentuale sono nella testata dell'app. Sul telefono la pagina è ferma (feedback di Michael, 7 dicembre 2026): alta
-   quanto lo schermo tra testata e barra in basso (`--lv-top` lo misura la pagina), non scorre mai. Busto e grafico
-   prendono lo spazio che avanza sopra selettore e barre; se le barre non ci stanno (tendina aperta, schermo basso)
-   scorrono loro, dentro il riquadro. */
+   quanto lo schermo tra testata e barra in basso (`--lv-top` lo misura la pagina), non scorre mai.
+   Busto e grafico sono della stessa misura in tutte e quattro le sezioni (feedback di Michael, 14 dicembre 2026: su
+   Altro, che ha 4 barre, venivano enormi, sulle altre piccoli): sotto il selettore il riquadro delle barre è sempre
+   alto quanto cinque barre chiuse (`--lv-five`, più l'avviso o la frase sopra, se ci sono), anche quando le barre sono
+   4 o una tendina è aperta; busto e grafico prendono il resto, fra 120 e 250 px. Quando le barre non ci stanno
+   (tendina aperta, schermo basso) scorrono loro, dentro il riquadro. Le misure stanno con le barre da 64 px e gli
+   spazi da 8: su un telefono alto 790 px busto e grafico vengono circa 175 px. */
 @media (max-width: 1023.98px) {
-  .lv:not(.nested) { height: calc(100dvh - var(--lv-top, 120px) - var(--tabbar) - env(safe-area-inset-bottom, 0px)); overflow: hidden; }
-  .lv:not(.nested) > .lv-hero { flex: 1 1 0; height: auto; min-height: 96px; max-height: 300px; }
-  .lv:not(.nested) > .lv-tabs { flex: none; position: static; }
-  .lv:not(.nested) > .lv-panel { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; margin: 0 -6px; padding: 0 6px 6px; }
+  .lv:not(.nested) {
+    --lv-gap: 8px; --lv-five: calc(5 * 65px + 4 * var(--lv-gap) + 6px);
+    height: calc(100dvh - var(--lv-top, 120px) - var(--tabbar) - env(safe-area-inset-bottom, 0px)); overflow: hidden;
+  }
+  .lv:not(.nested) > .lv-hero { flex: 1 1 0; height: auto; min-height: 120px; max-height: 250px; }
+  .lv:not(.nested) > .lv-tabs { flex: none; position: static; padding-block: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .lv:not(.nested) > .lv-panel { flex: 0 1 var(--lv-five); min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; margin: 0 -6px; padding: 0 6px 6px; }
+  /* avviso sul peso e frase dei nuovi: valgono per tutte le sezioni, quindi il riquadro cresce della loro altezza */
+  .lv:not(.nested) > .lv-panel:has(> .lv-notice) { flex-basis: calc(var(--lv-five) + 76px); }
+  .lv:not(.nested) > .lv-panel:has(> .lv-empty) { flex-basis: calc(var(--lv-five) + 44px); }
   .lv:not(.nested) > .lv-panel::-webkit-scrollbar { display: none; }
   .lv:not(.nested) > .lv-panel > * { flex: none; }
 }
@@ -1460,11 +1485,11 @@ body:has(.lv:not(.nested)):not(:has(.timer)) { padding-bottom: calc(var(--tabbar
 .lv-notice .btn { flex: none; min-height: 44px; }
 .rec-old { color: var(--gold-dim); }
 /* Endurance: posizione in classifica alla fine della barra, sotto il dato reale */
-.lv-cat-h.lv-end { grid-template-areas: 'name pc chev' 'lvl pc chev' 'bar bar bar' 'real real real'; }
-.lv-end-bar { grid-area: bar; display: flex; align-items: center; gap: 10px; min-width: 0; margin-top: 7px; }
+.lv-cat-h.lv-end { grid-template-areas: 'name pc chev' 'lvl pc chev' 'bar bar bar'; }
+/* la posizione accanto alla barra non deve alzare la riga: le righe di Endurance sono alte come le altre */
+.lv-end-bar { grid-area: bar; display: flex; align-items: center; gap: 10px; min-width: 0; margin-top: 4px; }
 .lv-cat-h .lv-end-bar .zbar { flex: 1 1 auto; margin: 0; }
-.lv-end-pos { flex: none; font-size: 12px; font-weight: 700; color: var(--fg); font-variant-numeric: tabular-nums; }
-.lv-end-real { grid-area: real; margin-top: 4px; font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.lv-end-pos { flex: none; font-size: 12px; line-height: 12px; font-weight: 700; color: var(--fg); font-variant-numeric: tabular-nums; }
 /* caricamento ed errore */
 .lv-skel .lv-skel-head { height: 190px; }
 .lv-skel .lv-skel-tabs { height: 50px; border-radius: 14px; }
@@ -1603,12 +1628,11 @@ input[type='checkbox'] { min-height: 0; padding: 0; }
 .cmp-vs small { font-size: 12px; color: var(--muted); }
 .cmp-sec-d { margin: 2px 0 0; display: flex; align-items: center; gap: 4px; font-size: 13.5px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--muted); }
 .cmp-sec-n { margin: 2px 0 0; font-size: 13px; font-weight: 600; color: var(--fg); }
-.cmp-sum { margin: 6px 0 0; font-size: 11.5px; line-height: 1.35; color: var(--muted); }
 /* una riga per esercizio: nome | io | lei | differenza, e sotto le due barre sulla scala intera (0–600, Endurance
    0–100%, come chiesto da Michael "per coerenza con il tutto"): la mia nel metallo, la sua nel grigio dei testi. A
    360 px al nome restano circa 140 px */
 .cmp-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.cmp-row.card { padding: 11px 14px 12px; border-radius: 18px; }
+.cmp-row.card { padding: 9px 14px 10px; border-radius: 18px; }
 .cmp-row-h { display: grid; grid-template-columns: minmax(0, 1fr) 44px 44px 62px; gap: 6px; align-items: center; }
 .cmp-name { min-width: 0; font-size: 14px; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
 .cmp-v { text-align: right; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--fg); }
@@ -1619,7 +1643,6 @@ input[type='checkbox'] { min-height: 0; padding: 0; }
 .cmp-bars { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
 .cmp-bars .zbar { height: 5px; }
 .cmp-bars .zbar.them i { background: color-mix(in srgb, var(--fg) 55%, transparent); }
-.cmp-note { margin: 2px 2px 0; }
 /* la sua sagoma nel grafico */
 .penta-other { fill: none; stroke: var(--fg); stroke-width: 1.6; stroke-dasharray: 4 3; stroke-linejoin: round; opacity: .9; }
 .penta-other-dot { fill: var(--surface); stroke: var(--fg); stroke-width: 1.4; }

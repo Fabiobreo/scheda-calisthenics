@@ -53,24 +53,72 @@ non servono più (dicono tutto i due riquadri in cima). Per tornare al profilo c
 
 ## Scelte fatte senza Michael, da confermargli
 
-- **Smettere di seguire**: nel mockup ci sono solo due bottoni. Lo stato («Segui già», «Richiesta inviata») è anche
+- **Smettere di seguire**: nel mockup ci sono solo due bottoni. Lo stato («✓ Segui», «Richiesta inviata») è anche
   il modo di tornare indietro: un tocco chiede conferma («Smetti di seguire?», in rosso), il secondo la dà; dopo 4
   secondi la domanda sparisce. Così non si smette di seguire per sbaglio (per tornare serve una nuova richiesta).
 - **Grafico di Altro**: c'è anche nel profilo e nel confronto, sul rombo dei 4 esercizi, come in Livello (prima
   Altro era senza grafico).
-- **Nel grafico del profilo** restano le percentuali accanto alle sigle (come in Livello); nel mockup ci sono solo
-  le sigle.
+- ~~Nel grafico del profilo restano le percentuali accanto alle sigle~~: Michael le ha tolte (sotto, terza
+  richiesta).
 - **La differenza del generale** è nel mio riquadro in cima al confronto (il mockup non la mostra; il ticket 47 la
   chiedeva).
 - Nella tendina il nome della catena si ripete quando l'esercizio ne ha una sola ("Verticale" → "Verticale"), come
   in Livello.
 
+## Busto e grafico della stessa misura in ogni sezione (seconda richiesta, 14/12 sera)
+
+Michael, con due screenshot di Livello (Altro e Zavorre): "su altro è enorme e sugli altri mi sembra troppo piccolo,
+una via di mezzo era oro". Busto e grafico prendevano lo spazio lasciato dalle barre: Altro ne ha 4, Skill e Zavorre
+5, Endurance 4 ma più alte. Sul suo telefono (circa 376×786 dalle foto) venivano 134 px su Skill/Zavorre e 216 su
+Altro.
+
+- Sotto il selettore il riquadro delle barre è sempre alto come la sezione più alta a tendine chiuse (Livello e
+  profilo: cinque barre; confronto: Endurance), anche con 4 barre o con una tendina aperta. Busto e grafico prendono
+  il resto: stessa misura in tutte e quattro le sezioni. In Livello fra 120 e 250 px: sul telefono di Michael circa
+  175 px, a 390×844 circa 230.
+- Per arrivare a una misura di mezzo sui telefoni bassi le barre sono un po' più basse (68 → 64 px), gli spazi fra
+  le barre 8 px invece di 10, e il selettore di Livello non ha più il margine sopra e sotto (sul telefono è fermo).
+- Endurance: il record sta sulla riga del livello («Elite · 18 reps · 75 kg»), non su una terza riga; la posizione
+  accanto alla barra non alza la riga. Le righe sono alte come le altre (prima 102 px).
+- Avviso sul peso e frase dei nuovi valgono per tutte le sezioni: quando ci sono il riquadro cresce della loro
+  altezza e busto e grafico si stringono, uguali in tutte le sezioni.
+- Costo: sotto le 4 barre di Altro resta uno spazio vuoto di circa 80 px.
+- Nel profilo e nel confronto su un telefono basso (376×786) la parte alta resta al minimo, 116 px, in tutte le
+  sezioni: lì ci sono anche nome, bottoni e selettore.
+
+## Profilo e confronto in una schermata (terza richiesta, 14/12 sera)
+
+Michael, con screenshot del profilo di Felix e del confronto sul suo telefono: "sarebbe bello che si potesse vedere
+tutto su una pagina senza quindi scorrere su e giù. Solo se premo il menù a tendina allora scorro"; "il tasto segui
+già lo sostituirei con Segui"; "il tasto segui già e confronta sono tanto grandi li terrei della stessa grandezza di
+quelli delle skill, zavorre"; "toglierei le % sui grafici al pentagono e a rombo e lascerei solo le lettere"; nel
+confronto "toglierei le scritte «sei avanti in 2 esercizi…»" e "si può togliere la scritta in alto tu e altro
+utente tanto è ovvio". Su Endurance in Livello ("spostarli affianco all'esercizio") bastava la seconda richiesta.
+
+- **Bottoni**: «✓ Segui» quando la segui (il lettore di schermo dice ancora «Segui già»). «Segui» e «Confronta»
+  hanno angoli, testo (13 px) e bordo delle schede delle sezioni; sono alti 36 px a vista, ma il tocco vale 44 px
+  (un'area invisibile 4 px sopra e sotto). L'audit li conterà sotto i 44 px, perché misura il riquadro.
+- **Grafico del profilo**: solo le sigle (Pentagon `bare`); le percentuali sono sulle barre e nel testo alternativo.
+  In Livello le percentuali nel grafico restano: Michael parlava del profilo.
+- **Frase sulla privacy** ("qui solo i record condivisi con chi segue Giulia: peso corporeo e altri record restano
+  privati"): non più sotto le barre ma in fondo alla tendina aperta, dove si guardano i record. La frase per chi non
+  segue ancora è di una riga ("Per vedere i record di Luca, tocca «Segui».", "I record di Luca si vedono quando
+  accetta.").
+- **Confronto**: niente titolo a vista ("Tu e Giulia" resta per il lettore di schermo; la freccia per tornare resta);
+  niente "Sei avanti in…" e niente nota di Endurance a vista (restano per il lettore di schermo).
+- Riquadro sotto il selettore: cinque barre (profilo) o cinque righe (confronto), senza più frasi. A 376×786
+  profilo (parte alta 134 px) e confronto (118 px) stanno in una schermata in tutte le sezioni; anche il profilo di
+  chi non segui (108 px). Sotto i 700 px di altezza (360×640) scorrono ancora le barre.
+
 ## Criteri di accettazione
 
 - Con Ametista (e ogni metallo diverso dall'oro) la tinta copre tutto il busto, e il busto resta nel suo riquadro,
   in Livello, nel profilo e nella lista Atleti.
-- A 390×844 profilo e confronto stanno in una schermata a tendine chiuse; aprendo una tendina scorrono solo le barre.
+- A 376×786 e 390×844 profilo e confronto stanno in una schermata a tendine chiuse, in ogni sezione; aprendo una
+  tendina scorrono solo le barre.
 - A 360×640 tutto si raggiunge scorrendo le barre (o il foglio).
+- In Livello, nel profilo e nel confronto busto e grafico hanno la stessa altezza in Skill, Zavorre, Endurance e
+  Altro, e non cambiano aprendo una tendina; a 376×786 e 390×844 le barre di Livello stanno tutte, a tendine chiuse.
 - Le barre del confronto sono sulla scala 0–600: due esercizi con gli stessi punti hanno la stessa lunghezza, in
   ogni sezione e per tutti e due.
 - Lettore di schermo: ogni barra e ogni riga si leggono come frase; entrando nel confronto il fuoco va sulla

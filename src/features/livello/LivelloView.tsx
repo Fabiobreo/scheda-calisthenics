@@ -369,12 +369,17 @@ function EnduranceRow({
   onPick: () => void;
 }) {
   const bar = enduranceBar(id, places?.[id] ?? null, best, state);
+  // il record sta sulla riga del livello: la riga è alta come quelle delle altre sezioni (feedback di Michael, 14/12)
+  const tail = bar.real ?? (readOnly ? null : 'tocca per inserirlo');
   return (
     <div className="card lv-cat">
       <h3 className="lv-cat-t">
         <button type="button" className="lv-cat-h lv-end" onClick={onPick} aria-haspopup="dialog" aria-label={bar.aria}>
           <span className="lv-cat-name">{bar.name}</span>
-          <span className="lv-cat-lvl">{bar.sub}</span>
+          <span className="lv-cat-lvl">
+            {bar.sub}
+            {tail && ` · ${tail}`}
+          </span>
           <span className={bar.percent === null ? 'lv-cat-pc zero' : 'lv-cat-pc'}>
             {bar.percent ?? '–'}
             {bar.percent !== null && <i>%</i>}
@@ -388,7 +393,6 @@ function EnduranceRow({
             </span>
             {bar.position && <span className="lv-end-pos">{bar.position}</span>}
           </span>
-          <span className="lv-end-real">{bar.real ?? (readOnly ? 'Nessun record' : 'Tocca per inserire il record')}</span>
         </button>
       </h3>
     </div>

@@ -93,12 +93,14 @@ export function bestRecords(records: readonly RecordNews[]): RecordNews[] {
 
 /**
  * Nel profilo di una persona, al posto dei record quando non la seguo (ticket 46): i punti si vedono, i record no.
- * null se i record si vedono (la seguo con richiesta accettata, o sono io).
+ * null se i record si vedono (la seguo con richiesta accettata, o sono io). Una riga sola (`name`: il nome di
+ * battesimo), perché sotto le barre il foglio deve stare in una schermata (Michael, 14/12); che la richiesta sia
+ * partita lo dice il bottone, «Richiesta inviata».
  */
 export function recordsLockedText(name: string, relation: FollowState, visible: boolean): string | null {
   if (visible) return null;
-  if (relation === 'pending') return `La tua richiesta aspetta una risposta: i record che ${name} condivide si vedono quando la accetta.`;
-  return `I record che ${name} condivide si vedono quando accetta la tua richiesta: tocca «Segui».`;
+  if (relation === 'pending') return `I record di ${name} si vedono quando accetta.`;
+  return `Per vedere i record di ${name}, tocca «Segui».`;
 }
 
 /** Il record di una novità. */

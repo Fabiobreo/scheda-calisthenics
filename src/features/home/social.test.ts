@@ -305,8 +305,8 @@ describe('profilo di una persona', () => {
     expect(recordsLockedText('Anna', 'accepted', true)).toBeNull();
     // il mio profilo: visibile senza seguirmi
     expect(recordsLockedText('Io', 'none', true)).toBeNull();
-    expect(recordsLockedText('Anna', 'pending', false)).toBe('La tua richiesta aspetta una risposta: i record che Anna condivide si vedono quando la accetta.');
-    expect(recordsLockedText('Anna', 'none', false)).toMatch(/^I record che Anna condivide si vedono quando accetta la tua richiesta/);
+    expect(recordsLockedText('Anna', 'pending', false)).toBe('I record di Anna si vedono quando accetta.');
+    expect(recordsLockedText('Anna', 'none', false)).toBe('Per vedere i record di Anna, tocca «Segui».');
     // nessun testo parla più di profili privati
     for (const r of ['none', 'pending'] as const) expect(recordsLockedText('Anna', r, false)).not.toMatch(/privat/);
   });

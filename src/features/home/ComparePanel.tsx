@@ -135,7 +135,8 @@ function Body({
           ) : (
             s.id === 'altro' && <p className="cmp-sec-n">Non conta nel generale</p>
           )}
-          <p className="cmp-sum">{s.summary}</p>
+          {/* chi è avanti in quanti esercizi: a vista lo dicono già le righe (Michael, 14/12: «toglierei le scritte») */}
+          <p className="sr-only">{s.summary}</p>
         </div>
       </div>
 
@@ -167,8 +168,9 @@ function Body({
             </li>
           ))}
         </ul>
-        {/* di Altro lo dice già il riquadro accanto al grafico */}
-        {s.note && section !== 'altro' && <p className="hint cmp-note">{s.note}</p>}
+        {/* la nota (Endurance: come si legge la percentuale) solo per il lettore di schermo: a vista il confronto deve
+            stare in una schermata, e in Livello e nel profilo la nota c'è già. Di Altro lo dice il riquadro accanto al grafico */}
+        {s.note && section !== 'altro' && <p className="sr-only">{s.note}</p>}
       </div>
     </>
   );

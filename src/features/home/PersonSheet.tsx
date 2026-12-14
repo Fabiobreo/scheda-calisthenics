@@ -65,7 +65,7 @@ export function PersonSheet({ person, onClose }: { person: PersonRef; onClose: (
   const records = bestRecords((p?.records ?? []).map(sharedRecord).filter((r): r is RecordNews => r !== null));
   // `scores` senza `general`: risposta di un database di prima della 0025, come se non avesse punti
   const level = p?.scores && typeof p.scores.general === 'number' ? scoresSummary(p.scores) : null;
-  const locked = p ? recordsLockedText(name, p.card.relation, p.visible) : null;
+  const locked = p ? recordsLockedText(firstName(name), p.card.relation, p.visible) : null;
   const hero = p ? personHero(p.card, level) : null;
   const isMe = !!p && p.visible && p.card.relation !== 'accepted';
   const canCompare = !!p && !isMe && !!level && hasScores(level);
@@ -142,6 +142,7 @@ export function PersonSheet({ person, onClose }: { person: PersonRef; onClose: (
       onClose={close}
       onBack={comparing ? closeCompare : undefined}
       backLabel={`Torna al profilo di ${name}`}
+      hideTitle={comparing}
     >
       {profile.isLoading && <Skeleton inline />}
       {profile.error && !p && (
@@ -164,7 +165,7 @@ export function PersonSheet({ person, onClose }: { person: PersonRef; onClose: (
             {s ? (
               <div className="ps-chart">
                 {/* `key`: cambiando sezione il grafico rinasce dal centro, come nella pagina Livello */}
-                <Pentagon key={section} scale={s.chart} />
+                <Pentagon key={section} scale={s.chart} bare />
               </div>
             ) : (
               <p className="ps-none">Nessun punto, per ora</p>
@@ -186,18 +187,16 @@ export function PersonSheet({ person, onClose }: { person: PersonRef; onClose: (
             <>
               <SectionTabs tabs={profileTabs(level)} value={section} onPick={pick} idPrefix="ps-tab" panelId="ps-panel" label={`Sezioni del profilo di ${name}`} />
               <div className="ps-panel" id="ps-panel" role="tabpanel" aria-labelledby={`ps-tab-${section}`}>
-                <Bars bars={s.bars} section={s.title} records={locked === null ? records : null} open={open} onToggle={toggle} />
+                <Bars
+                  bars={s.bars}
+                  section={s.title}
+                  records={locked === null ? records : null}
+                  privacy={isMe ? 'Qui solo i record che condividi con chi ti segue' : `Qui solo i record condivisi con chi segue ${firstName(name)}`}
+                  open={open}
+                  onToggle={toggle}
+                />
                 {s.note && <p className="hint ps-note">{s.note}</p>}
-                {locked !== null ? (
-                  <p className="hint ps-note">{locked}</p>
-                ) : (
-                  <>
-                    <Stray records={strayRecords(records)} />
-                    <p className="hint ps-note">
-                      {isMe ? 'Nelle tendine i record che condividi' : `Nelle tendine i record che ${name} condivide con chi lo segue`}: il peso corporeo e gli altri record restano privati.
-                    </p>
-                  </>
-                )}
+                {locked !== null ? <p className="hint ps-note ps-lock">{locked}</p> : <Stray records={strayRecords(records)} />}
               </div>
             </>
           ) : (
@@ -217,7 +216,21 @@ export function PersonSheet({ person, onClose }: { person: PersonRef; onClose: (
  * a tendina sulle sue catene; senza, e nell'Endurance, la barra non si apre. Frecce, Inizio e Fine passano da
  * un'intestazione all'altra.
  */
-function Bars({ bars, section, records, open, onToggle }: { bars: ProfileBar[]; section: string; records: RecordNews[] | null; open: string | null; onToggle: (key: string) => void }) {
+function Bars({
+  bars,
+  section,
+  records,
+  privacy,
+  open,
+  onToggle,
+}: {
+  bars: ProfileBar[];
+  section: string;
+  records: RecordNews[] | null;
+  privacy: string;
+  open: string | null;
+  onToggle: (key: string) => void;
+}) {
   const onKeys = (e: KeyboardEvent<HTMLElement>) => {
     const heads = [...e.currentTarget.querySelectorAll<HTMLButtonElement>('button.lv-cat-h')];
     const i = heads.indexOf(e.target as HTMLButtonElement);
@@ -230,13 +243,13 @@ function Bars({ bars, section, records, open, onToggle }: { bars: ProfileBar[]; 
   return (
     <section className="lv-cats" aria-label={`Esercizi di ${section}`} onKeyDown={onKeys}>
       {bars.map((b) => (
-        <Bar key={b.key} bar={b} records={records} open={open === b.key} onToggle={() => onToggle(b.key)} />
+        <Bar key={b.key} bar={b} records={records} privacy={privacy} open={open === b.key} onToggle={() => onToggle(b.key)} />
       ))}
     </section>
   );
 }
 
-function Bar({ bar, records, open, onToggle }: { bar: ProfileBar; records: RecordNews[] | null; open: boolean; onToggle: () => void }) {
+function Bar({ bar, records, privacy, open, onToggle }: { bar: ProfileBar; records: RecordNews[] | null; privacy: string; open: boolean; onToggle: () => void }) {
   const id = `ps-cat-${bar.key}`;
   const head = useRef<HTMLButtonElement>(null);
   const endurance = bar.chains.length === 0;
@@ -307,6 +320,8 @@ function Bar({ bar, records, open, onToggle }: { bar: ProfileBar; records: Recor
               </li>
             ))}
           </ul>
+          {/* dentro la tendina, dove si guardano i record: fuori, a tendine chiuse, il foglio deve stare in una schermata */}
+          <p className="hint ps-priv">{privacy}: peso corporeo e altri record restano privati.</p>
         </div>
       )}
     </div>
@@ -335,7 +350,7 @@ function Stray({ records, title = 'Altri record condivisi' }: { records: RecordN
 }
 
 /**
- * «Segui» (parte sempre una richiesta), oppure lo stato che c'è: «Segui già», «Richiesta inviata». Per non mettere un
+ * «Segui» (parte sempre una richiesta), oppure lo stato che c'è: «✓ Segui» (acceso), «Richiesta inviata». Per non mettere un
  * terzo bottone accanto a «Confronta», lo stato è anche il modo di tornare indietro: un tocco chiede conferma
  * («Smetti di seguire?»), il secondo la dà; dopo 4 secondi, o uscendo dal bottone, la domanda sparisce.
  */
@@ -364,7 +379,7 @@ function Follow({ userId, name, relation }: { userId: string; name: string; rela
         type="button"
         className={armed ? 'btn ghost ps-state armed' : 'btn ghost ps-state'}
         disabled={unfollow.isPending}
-        aria-label={armed ? `${undo}: ${name}. Tocca di nuovo per confermare` : `${b.label}: ${name}. Tocca per ${undo.toLowerCase()}`}
+        aria-label={armed ? `${undo}: ${name}. Tocca di nuovo per confermare` : `${b.label}: ${name}. Tocca per ${relation === 'pending' ? 'ritirare la richiesta' : 'smettere di seguire'}`}
         onClick={() => (armed ? unfollow.mutate(userId) : setArmed(true))}
         onBlur={() => setArmed(false)}
       >
@@ -377,7 +392,8 @@ function Follow({ userId, name, relation }: { userId: string; name: string; rela
                 <path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
             )}
-            {b.label}
+            {/* a vista «✓ Segui» (mockup di Michael); il nome per il lettore di schermo dice «Segui già» */}
+            {relation === 'accepted' ? 'Segui' : b.label}
           </>
         )}
       </button>

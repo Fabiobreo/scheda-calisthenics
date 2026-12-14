@@ -8,6 +8,9 @@ import { useEffect, useId, useRef, type ReactNode } from 'react';
  * `onBack`: il foglio mostra una seconda schermata (il confronto dentro il profilo di una persona). In testata, prima
  * del titolo, compare la freccia per tornare alla prima, col nome che dice dove (`backLabel`); quando compare il fuoco
  * va su di lei, così il lettore di schermo sa dov'è e come tornare.
+ *
+ * `hideTitle`: il titolo resta per il lettore di schermo ma non si vede (il confronto: che siano "tu e lei" lo dicono
+ * già i due riquadri in cima, feedback di Michael del 14 dicembre 2026).
  */
 export function Sheet({
   title,
@@ -16,6 +19,7 @@ export function Sheet({
   onClose,
   onBack,
   backLabel,
+  hideTitle = false,
   children,
 }: {
   title: string;
@@ -24,6 +28,7 @@ export function Sheet({
   onClose: () => void;
   onBack?: () => void;
   backLabel?: string;
+  hideTitle?: boolean;
   children: ReactNode;
 }) {
   const id = useId();
@@ -64,7 +69,7 @@ export function Sheet({
               </svg>
             </button>
           )}
-          <h2 id={id} ref={head} tabIndex={-1}>
+          <h2 id={id} ref={head} tabIndex={-1} className={hideTitle ? 'sr-only' : undefined}>
             {title}
           </h2>
           <button type="button" className="x" onClick={onClose} aria-label="Chiudi">

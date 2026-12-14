@@ -52,8 +52,23 @@ function useAnimated(target: number[], fromZero: boolean): number[] {
  * tutte e due); il testo alternativo allora lo passa chi chiama (`label`), perché deve dire tutte e due. Con `other`
  * il grafico piccolo mette ai vertici solo le sigle: una sola percentuale accanto a due sagome confonderebbe.
  * Senza `other` e senza `label` il disegno è quello di sempre.
+ *
+ * `bare` (grafico piccolo): ai vertici solo le sigle, senza percentuali (il profilo di una persona: le percentuali
+ * sono già sulle barre sotto, feedback di Michael del 14 dicembre 2026). Il testo alternativo le dice comunque.
  */
-export function Pentagon({ scale, variant = 'compact', other, label }: { scale: PentagonScale; variant?: 'compact' | 'full'; other?: PentagonScale; label?: string }) {
+export function Pentagon({
+  scale,
+  variant = 'compact',
+  other,
+  label,
+  bare = false,
+}: {
+  scale: PentagonScale;
+  variant?: 'compact' | 'full';
+  other?: PentagonScale;
+  label?: string;
+  bare?: boolean;
+}) {
   const { axes } = scale;
   const n = axes.length;
   const l = variant === 'full' ? RADAR_FULL : RADAR_COMPACT;
@@ -132,7 +147,7 @@ export function Pentagon({ scale, variant = 'compact', other, label }: { scale: 
         : axes.map((a, i) => {
             const [vx, vy] = vertex(l, i, n, 1);
             const dx = vx - l.cx;
-            const pct = other ? null : `${a.percent}%`;
+            const pct = other || bare ? null : `${a.percent}%`;
             // in alto e in basso: sigla e % su una riga; ai lati: su due righe, verso l'esterno
             if (vy < l.cy - l.r * 0.6 || vy > l.cy + l.r * 0.5) {
               const top = vy < l.cy;
