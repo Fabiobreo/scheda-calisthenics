@@ -78,8 +78,9 @@ describe('una sezione a punti', () => {
 
   it('una riga per esercizio: i miei punti, i suoi, freccia e differenza; chi non ha record vale 0', () => {
     const s = compareSection(me, giulia, 'skill', 'Giulia Rossi');
-    expect(s.rows.map((r) => r.label)).toEqual(['Verticale', 'Tirata statica', 'Tirata dinamica', 'Spinta dinamica', 'Spinta statica']);
-    const [vert, ts, td, sd, ss] = s.rows;
+    // nell'ordine delle barre della pagina Livello: spinta statica prima della dinamica
+    expect(s.rows.map((r) => r.label)).toEqual(['Verticale', 'Tirata statica', 'Tirata dinamica', 'Spinta statica', 'Spinta dinamica']);
+    const [vert, ts, td, ss, sd] = s.rows;
     expect(vert).toMatchObject({ mine: '250', theirs: '310', lead: 'them', diff: `${MINUS}60` });
     expect(ts).toMatchObject({ lead: 'even', diff: 'pari' });
     expect(td).toMatchObject({ mine: '0', theirs: '450', lead: 'them' });
@@ -88,11 +89,22 @@ describe('una sezione a punti', () => {
     expect(ss).toMatchObject({ mine: '100', theirs: '0', lead: 'me', diff: '+100' });
   });
 
+  it('le due barre sulla scala intera 0–600, non dentro il livello', () => {
+    const [vert, , td, , sd] = compareSection(me, giulia, 'skill', 'Giulia').rows;
+    expect(vert.bar.mine).toBeCloseTo((250 / 600) * 100);
+    expect(vert.bar.theirs).toBeCloseTo((310 / 600) * 100);
+    expect(td.bar).toEqual({ mine: 0, theirs: 75 });
+    expect(sd.bar).toEqual({ mine: 0, theirs: 0 });
+    // oltre il tetto (un dato che non dovrebbe arrivare) la barra resta piena, non esce
+    const big = compareSection(scores({ verticale: 900 }), NO_SCORES, 'skill', 'Giulia').rows[0];
+    expect(big.bar.mine).toBe(100);
+  });
+
   it('ogni riga si legge come frase', () => {
     const z = compareSection(me, giulia, 'zavorre', 'Marco Bianchi');
     expect(z.rows[0].speech).toBe('Trazioni: tu 250 punti, Marco 310, 60 in meno.');
     const s = compareSection(me, giulia, 'skill', 'Marco');
-    expect(s.rows[4].speech).toBe('Spinta statica: tu 100 punti, Marco 0, 100 in più.');
+    expect(s.rows[3].speech).toBe('Spinta statica: tu 100 punti, Marco 0, 100 in più.');
     expect(s.rows[1].speech).toBe('Tirata statica: tu 120 punti, Marco 120, pari.');
   });
 
@@ -103,12 +115,14 @@ describe('una sezione a punti', () => {
     expect(s.summary).toBe('Sei avanti in 1 esercizio su 5, Giulia in 2, pari in 2.');
   });
 
-  it('Altro entra nel confronto ma non ha grafico né punteggio di sezione, e lo dice', () => {
+  it('Altro entra nel confronto, sul rombo come in Livello, ma senza punteggio di sezione, e lo dice', () => {
     const a = compareSection(me, giulia, 'altro', 'Giulia');
     expect(a.rows.map((r) => r.key)).toEqual(['military', 'panca-piana', 'stacco', 'squat']);
     expect(a.rows[0]).toMatchObject({ lead: 'even', diff: 'pari' });
     expect(a.rows[3]).toMatchObject({ lead: 'them', diff: `${MINUS}200` });
-    expect(a).toMatchObject({ chart: null, chartText: null, mine: null, theirs: null, speech: null, note: 'Altro non conta nel punteggio generale.' });
+    expect(a).toMatchObject({ mine: null, theirs: null, speech: null, note: 'Altro non conta nel punteggio generale.' });
+    expect(a.chart.mine.axes.map((x) => x.id)).toEqual(['military', 'panca-piana', 'stacco', 'squat']);
+    expect(a.chartText).toMatch(/^Altro: la tua sagoma è piena, quella di Giulia a contorno/);
   });
 });
 
@@ -128,7 +142,9 @@ describe('Endurance: percentuale e posizione, mai ripetizioni', () => {
 
   it('differenza in punti percentuali e le due posizioni', () => {
     const e = compareSection(me, andrea, 'endurance', 'Andrea Conti');
-    expect(e.rows[0]).toMatchObject({ label: 'Trazioni', mine: '80%', theirs: '72%', minePlace: '3°', theirsPlace: '7°', lead: 'me', diff: '+8' });
+    expect(e.rows[0]).toMatchObject({ label: 'Trazioni', mine: '80%', theirs: '72%', minePlace: '3°', theirsPlace: '7°', lead: 'me', diff: '+8', bar: { mine: 80, theirs: 72 } });
+    // senza record la barra è vuota
+    expect(e.rows[1].bar).toEqual({ mine: 50, theirs: 0 });
     expect(e.rows[0].speech).toBe('Trazioni: tu 80%, 3° su 40; Andrea 72%, 7° su 40; 8 punti percentuali in più.');
     expect(e.rows[2]).toMatchObject({ lead: 'even', diff: 'pari' });
     expect(e.rows[2].speech).toMatch(/; pari\.$/);
@@ -177,13 +193,19 @@ describe('grafico a due sagome', () => {
     expect(compareScales(her, me, 'skill')!.mine.name).toBe('Elite');
   });
 
-  it('Endurance sul rombo 0–100%; Altro senza grafico', () => {
-    const pair = compareScales(scores({}, { trazioni: place(80, 3) }), scores({}, { dip: place(30, 9) }), 'endurance')!;
+  it('Endurance sul rombo 0–100%; Altro sul rombo dei suoi 4 esercizi, a punti', () => {
+    const pair = compareScales(scores({}, { trazioni: place(80, 3) }), scores({}, { dip: place(30, 9) }), 'endurance');
     expect(pair.mine.kind).toBe('endurance');
     expect(pair.mine.axes).toHaveLength(4);
     expect(pair.mine.axes[0].at).toBeCloseTo(0.8);
     expect(pair.theirs.axes[2].at).toBeCloseTo(0.3);
-    expect(compareScales(NO_SCORES, NO_SCORES, 'altro')).toBeNull();
+    const altro = compareScales(scores({ squat: 250 }), scores({ stacco: 450 }), 'altro');
+    expect(altro.mine.kind).toBe('points');
+    expect(altro.mine.axes).toHaveLength(4);
+    expect(altro.theirs.axes).toHaveLength(4);
+    // stessa scala anche qui: il contorno è il livello più alto di uno dei due (450, Titano: fino a 500)
+    expect(altro.mine.name).toBe(altro.theirs.name);
+    expect(altro.theirs.axes[2].at).toBeCloseTo(450 / 500);
   });
 
   it('alternativa testuale completa: chi è pieno, chi a contorno, la scala e tutti i valori', () => {

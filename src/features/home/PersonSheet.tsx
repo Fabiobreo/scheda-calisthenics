@@ -1,35 +1,40 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Bust } from '../../components/Bust';
 import { Pentagon } from '../../components/Pentagon';
+import { SectionTabs } from '../../components/SectionTabs';
 import { Sheet } from '../../components/Sheet';
-import { Seg, Skeleton } from '../../components/ui';
+import { Skeleton } from '../../components/ui';
 import { useFollow, usePersonProfile, useUnfollow } from '../../data/hooks';
 import type { FollowState } from '../../data/types';
 import { shortDate } from '../../lib/dates';
 import { fmtInt } from '../classifiche/rankingView';
 import { chainName, recordText } from '../livello/levelView';
-import { hasScores } from './compareView';
+import { firstName, hasScores } from './compareView';
 import {
   bestRecords,
+  chainShared,
   followButton,
   personHero,
   personName,
   personPlace,
-  PROFILE_SECTIONS,
   profileSection,
+  profileTabs,
   recordsLockedText,
   scoresSummary,
   sharedRecord,
+  strayRecords,
+  type ProfileBar,
   type ProfileSectionId,
   type RecordNews,
-  type ScoresSummary,
 } from './socialView';
 
 const CompareView = lazy(() => import('./ComparePanel').then((m) => ({ default: m.CompareView })));
 
 /** Parametro dell'indirizzo del confronto: il tasto indietro del telefono torna al profilo, non esce dalla pagina. */
 const COMPARE = 'confronta';
+
+const smooth = (): ScrollBehavior => (window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
 
 /** Chi aprire: l'identificativo, e il nome già noto da dove si è toccato (titolo mentre il profilo arriva). */
 export interface PersonRef {
@@ -38,16 +43,19 @@ export interface PersonRef {
 }
 
 /**
- * Profilo di una persona (27 novembre 2026), dal suo nome in classifica, tra le persone o nelle novità. Di tutti
- * (ticket 46): in testa il busto del SUO livello generale (ticket 45), nome, luogo se indicato, livello e punti
- * generali, il bottone per seguire; poi una sezione per volta (Skill, Zavorre, Endurance, Altro, come nella pagina
- * Livello) col suo grafico e i suoi esercizi. Di chi segui (richiesta accettata) anche i record che ha condiviso, uno
- * per catena; agli altri, al loro posto, l'invito a chiedere di seguirla. Mai il peso corporeo, nemmeno ripetizioni
- * equivalenti: dell'Endurance solo percentuale e posizione.
+ * Profilo di una persona (27 novembre 2026), dal suo nome in classifica, tra le persone o nelle novità. Dal feedback
+ * di Michael del 14 dicembre 2026 è disposto come la pagina Livello, e come lei sta fermo: sotto il nome il livello
+ * generale, i punti e il luogo; il busto del SUO livello generale (ticket 45) accanto al grafico della sezione scelta;
+ * «Segui» e «Confronta» affiancati; il selettore delle 4 sezioni col livello di ognuna; una barra per esercizio. Solo
+ * le barre scorrono, quando non ci stanno (una tendina aperta, uno schermo basso).
+ *
+ * I punti sono di tutti (ticket 46). Di chi segui (richiesta accettata) ogni esercizio si apre a tendina sulle sue
+ * catene, col record migliore che ha condiviso in ognuna (ticket 44); agli altri, sotto le barre, l'invito a chiedere
+ * di seguirla. Mai il peso corporeo, nemmeno ripetizioni equivalenti: dell'Endurance solo percentuale e posizione.
  *
  * «Confronta» (ticket 47; non sul mio profilo, né se non ha punti) apre nella stessa scheda il confronto coi miei
  * punti. È nell'indirizzo (`?confronta=1`, come «Inserimento record» in Livello): il tasto indietro del telefono torna
- * al profilo; la sezione scelta resta la stessa passando dall'uno all'altro.
+ * al profilo, e così la freccia in testata; la sezione scelta resta la stessa passando dall'uno all'altro.
  */
 export function PersonSheet({ person, onClose }: { person: PersonRef; onClose: () => void }) {
   const profile = usePersonProfile(person.userId);
@@ -62,6 +70,7 @@ export function PersonSheet({ person, onClose }: { person: PersonRef; onClose: (
   const isMe = !!p && p.visible && p.card.relation !== 'accepted';
   const canCompare = !!p && !isMe && !!level && hasScores(level);
   const [section, setSection] = useState<ProfileSectionId>('skill');
+  const [open, setOpen] = useState<string | null>(null);
 
   const [params, setParams] = useSearchParams();
   const location = useLocation();
@@ -78,7 +87,7 @@ export function PersonSheet({ person, onClose }: { person: PersonRef; onClose: (
     setParams(next, { replace: true });
   }, []);
 
-  // tornando dal confronto il fuoco va sul bottone «Confronta» (entrando, lo sposta il confronto stesso)
+  // tornando dal confronto il fuoco va sul bottone «Confronta» (entrando, lo prende la freccia in testata)
   const was = useRef(comparing);
   useEffect(() => {
     if (comparing === was.current) return;
@@ -103,9 +112,37 @@ export function PersonSheet({ person, onClose }: { person: PersonRef; onClose: (
     if (params.get(COMPARE) !== null) closeCompare();
     onClose();
   };
+  const pick = (s: ProfileSectionId) => {
+    setSection(s);
+    setOpen(null);
+  };
+  const toggle = (key: string) => {
+    const next = open === key ? null : key;
+    setOpen(next);
+    // la tendina aperta può finire sotto il bordo del riquadro: la si porta in vista
+    if (next) requestAnimationFrame(() => document.getElementById(`ps-cat-${next}`)?.scrollIntoView({ behavior: smooth(), block: 'nearest' }));
+  };
+
+  const s = level ? profileSection(level, section) : null;
+  const place = p ? personPlace(p.card) : null;
+  const sub =
+    p && hero && !comparing ? (
+      <>
+        <b className="ps-sub-lvl">{hero.level}</b>
+        {hero.points !== null && ` · ${fmtInt(hero.points)} pt`}
+        {place && ` · ${place}`}
+      </>
+    ) : undefined;
 
   return (
-    <Sheet title={comparing ? `Tu e ${name}` : name} sub={p && !comparing ? (personPlace(p.card) ?? undefined) : undefined} className="ps-sheet" onClose={close}>
+    <Sheet
+      title={comparing ? `Tu e ${firstName(name)}` : name}
+      sub={sub}
+      className={`ps-sheet${p && level ? ' ps-fixed' : ''}`}
+      onClose={close}
+      onBack={comparing ? closeCompare : undefined}
+      backLabel={`Torna al profilo di ${name}`}
+    >
       {profile.isLoading && <Skeleton inline />}
       {profile.error && !p && (
         <p className="empty" role="alert">
@@ -115,61 +152,58 @@ export function PersonSheet({ person, onClose }: { person: PersonRef; onClose: (
       {profile.isSuccess && !p && <p className="empty">Questo profilo non si può aprire.</p>}
       {p && level && comparing && (
         <Suspense fallback={<Skeleton inline />}>
-          <CompareView theirs={level} name={name} section={section} onSection={setSection} onBack={closeCompare} />
+          <CompareView theirs={level} name={name} section={section} onSection={pick} />
         </Suspense>
       )}
       {p && hero && !comparing && (
         <>
-          <div className="ps-hero">
+          <div className="ps-top">
             <div className="ps-bust">
               <Bust band={hero.band} />
             </div>
-            <div className="ps-id">
-              <p className="ps-lvl">
-                <small>Livello generale</small>
-                <b>{hero.level}</b>
-              </p>
-              {hero.points !== null ? (
-                <p className="ps-total">
-                  <b>{fmtInt(hero.points)}</b> pt<span className="sr-only"> su 1.200, Skill più Zavorre</span>
-                </p>
-              ) : (
-                <p className="ps-total none">Nessun punto, per ora</p>
-              )}
-              {/* visibile senza seguirla: sono io */}
-              {!isMe && <Follow userId={p.card.userId} name={name} relation={p.card.relation} />}
+            {s ? (
+              <div className="ps-chart">
+                {/* `key`: cambiando sezione il grafico rinasce dal centro, come nella pagina Livello */}
+                <Pentagon key={section} scale={s.chart} />
+              </div>
+            ) : (
+              <p className="ps-none">Nessun punto, per ora</p>
+            )}
+          </div>
+
+          {!isMe && (
+            <div className="ps-acts">
+              <Follow userId={p.card.userId} name={name} relation={p.card.relation} />
               {canCompare && (
-                <button type="button" ref={compareBtn} className="btn small ghost ps-cmp-btn" aria-label={`Confronta i tuoi punti con quelli di ${name}`} onClick={openCompare}>
+                <button type="button" ref={compareBtn} className="btn ghost" aria-label={`Confronta i tuoi punti con quelli di ${name}`} onClick={openCompare}>
                   Confronta
                 </button>
               )}
             </div>
-          </div>
-          {level ? <Sections summary={level} id={section} onId={setSection} /> : <p className="empty">{name} non ha ancora punti da mostrare.</p>}
-          {locked !== null ? (
+          )}
+
+          {level && s ? (
             <>
-              <h3 className="ps-h">Record condivisi</h3>
-              <p className="hint">{locked}</p>
+              <SectionTabs tabs={profileTabs(level)} value={section} onPick={pick} idPrefix="ps-tab" panelId="ps-panel" label={`Sezioni del profilo di ${name}`} />
+              <div className="ps-panel" id="ps-panel" role="tabpanel" aria-labelledby={`ps-tab-${section}`}>
+                <Bars bars={s.bars} section={s.title} records={locked === null ? records : null} open={open} onToggle={toggle} />
+                {s.note && <p className="hint ps-note">{s.note}</p>}
+                {locked !== null ? (
+                  <p className="hint ps-note">{locked}</p>
+                ) : (
+                  <>
+                    <Stray records={strayRecords(records)} />
+                    <p className="hint ps-note">
+                      {isMe ? 'Nelle tendine i record che condividi' : `Nelle tendine i record che ${name} condivide con chi lo segue`}: il peso corporeo e gli altri record restano privati.
+                    </p>
+                  </>
+                )}
+              </div>
             </>
           ) : (
             <>
-              <h3 className="ps-h">Record condivisi{records.length > 0 && ` · ${records.length}`}</h3>
-              {records.length === 0 ? (
-                <p className="empty">Nessun record condiviso finora.</p>
-              ) : (
-                <ul className="ps-recs">
-                  {records.map((r) => (
-                    <li key={r.subId}>
-                      <span>
-                        <b>{chainName(r.subId)}</b>
-                        <small>{recordText(r)}</small>
-                      </span>
-                      {r.date && <time dateTime={r.date}>{shortDate(r.date)}</time>}
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <p className="hint mt-12">Vedi quello che {name} condivide con chi lo segue: il peso corporeo e gli altri record restano privati.</p>
+              <p className="empty">{name} non ha ancora punti da mostrare.</p>
+              {locked !== null ? <p className="hint">{locked}</p> : <Stray records={records} title="Record condivisi" />}
             </>
           )}
         </>
@@ -179,66 +213,177 @@ export function PersonSheet({ person, onClose }: { person: PersonRef; onClose: (
 }
 
 /**
- * I punti per sezione, una alla volta (come la pagina Livello, non un elenco di 18 righe): Skill e Zavorre col
- * pentagono e i 5 esercizi, Endurance col rombo, percentuale e posizione, Altro in elenco.
+ * Le barre di una sezione, come nella pagina Livello. Con i record visibili (`records` non null) un esercizio si apre
+ * a tendina sulle sue catene; senza, e nell'Endurance, la barra non si apre. Frecce, Inizio e Fine passano da
+ * un'intestazione all'altra.
  */
-function Sections({ summary, id, onId: setId }: { summary: ScoresSummary; id: ProfileSectionId; onId: (id: ProfileSectionId) => void }) {
-  const s = profileSection(summary, id);
+function Bars({ bars, section, records, open, onToggle }: { bars: ProfileBar[]; section: string; records: RecordNews[] | null; open: string | null; onToggle: (key: string) => void }) {
+  const onKeys = (e: KeyboardEvent<HTMLElement>) => {
+    const heads = [...e.currentTarget.querySelectorAll<HTMLButtonElement>('button.lv-cat-h')];
+    const i = heads.indexOf(e.target as HTMLButtonElement);
+    if (i < 0) return;
+    const to = e.key === 'ArrowDown' ? i + 1 : e.key === 'ArrowUp' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? heads.length - 1 : null;
+    if (to === null) return;
+    e.preventDefault();
+    heads[(to + heads.length) % heads.length].focus();
+  };
   return (
-    <div className="ps-sec">
-      <Seg label="Sezione del profilo" value={id} options={PROFILE_SECTIONS.map((x) => ({ v: x.id, l: x.label }))} onChange={setId} />
-      <div className="ps-sec-h">
-        <h3>{s.title}</h3>
-        {s.level && (
-          <span>
-            <b>{s.level}</b>
-            {s.value !== null && ` · ${id === 'endurance' ? 'media ' : ''}${s.value} ${s.unit}`}
+    <section className="lv-cats" aria-label={`Esercizi di ${section}`} onKeyDown={onKeys}>
+      {bars.map((b) => (
+        <Bar key={b.key} bar={b} records={records} open={open === b.key} onToggle={() => onToggle(b.key)} />
+      ))}
+    </section>
+  );
+}
+
+function Bar({ bar, records, open, onToggle }: { bar: ProfileBar; records: RecordNews[] | null; open: boolean; onToggle: () => void }) {
+  const id = `ps-cat-${bar.key}`;
+  const head = useRef<HTMLButtonElement>(null);
+  const endurance = bar.chains.length === 0;
+  const canOpen = !endurance && records !== null;
+  const fill = (bar.percent ?? 0) > 0 && <i style={{ width: `${bar.percent}%` }} />;
+  // i pezzi a vista; il lettore di schermo legge `bar.aria`
+  const parts = (
+    <>
+      <span className="lv-cat-name" aria-hidden="true">
+        {bar.name}
+      </span>
+      <span className="lv-cat-lvl" aria-hidden="true">
+        {bar.sub}
+      </span>
+      <span className={bar.reached ? 'lv-cat-pc' : 'lv-cat-pc zero'} aria-hidden="true">
+        {bar.percent ?? '–'}
+        {bar.percent !== null && <i>%</i>}
+      </span>
+      {canOpen && (
+        <span className="lv-chev" aria-hidden="true">
+          ›
+        </span>
+      )}
+      {endurance ? (
+        <span className="lv-end-bar" aria-hidden="true">
+          <span className="zbar">{fill}</span>
+          {bar.position && <span className="lv-end-pos">{bar.position}</span>}
+        </span>
+      ) : (
+        <span className="zbar" aria-hidden="true">
+          {fill}
+        </span>
+      )}
+    </>
+  );
+  return (
+    <div className={open ? 'card lv-cat open' : 'card lv-cat'} id={id}>
+      <h3 className="lv-cat-t">
+        {canOpen ? (
+          <button ref={head} type="button" className="lv-cat-h" id={`${id}-h`} aria-expanded={open} aria-controls={`${id}-p`} aria-label={bar.aria} onClick={onToggle}>
+            {parts}
+          </button>
+        ) : (
+          <span className={endurance ? 'lv-cat-h lv-end ps-static' : 'lv-cat-h ps-static'}>
+            <span className="sr-only">{bar.aria}</span>
+            {parts}
           </span>
         )}
-      </div>
-      {/* `key`: cambiando sezione il grafico rinasce dal centro, come nella pagina Livello */}
-      {s.chart && (
-        <div className="ps-penta">
-          <Pentagon key={id} scale={s.chart} />
+      </h3>
+      {open && records && (
+        <div
+          id={`${id}-p`}
+          role="region"
+          aria-labelledby={`${id}-h`}
+          onKeyDown={(e) => {
+            // Esc chiude la tendina e riporta il fuoco sulla sua intestazione
+            if (e.key !== 'Escape') return;
+            e.stopPropagation();
+            onToggle();
+            head.current?.focus();
+          }}
+        >
+          <ul className="lv-chains">
+            {chainShared(bar.chains, records).map((c) => (
+              <li key={c.chainId} className="ps-chain">
+                <b>{c.name}</b>
+                <small>{c.record ? `Record: ${c.record}${c.date ? ` · ${shortDate(c.date)}` : ''}` : 'Nessun record condiviso'}</small>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
-      <ul className="ps-cats">
-        {s.rows.map((r) => (
-          <li key={r.key}>
-            <span>
-              <b>{r.label}</b>
-              <small>
-                {r.level}
-                {r.note && ` · ${r.note}`}
-              </small>
-            </span>
-            <span className="rk-pts">
-              {r.value}
-              {r.unit && <small> {r.unit}</small>}
-            </span>
-          </li>
-        ))}
-      </ul>
-      {s.note && <p className="hint mt-12">{s.note}</p>}
     </div>
   );
 }
 
-/** "Segui" (parte sempre una richiesta), oppure lo stato che c'è e il modo di tornare indietro. */
+/** Record condivisi fuori dalle tendine: di catene che il catalogo non ha più, o di chi non ha ancora punti. */
+function Stray({ records, title = 'Altri record condivisi' }: { records: RecordNews[]; title?: string }) {
+  if (records.length === 0) return null;
+  return (
+    <>
+      <h3 className="ps-h">{title}</h3>
+      <ul className="ps-recs">
+        {records.map((r) => (
+          <li key={r.subId}>
+            <span>
+              <b>{chainName(r.subId)}</b>
+              <small>{recordText(r)}</small>
+            </span>
+            {r.date && <time dateTime={r.date}>{shortDate(r.date)}</time>}
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+/**
+ * «Segui» (parte sempre una richiesta), oppure lo stato che c'è: «Segui già», «Richiesta inviata». Per non mettere un
+ * terzo bottone accanto a «Confronta», lo stato è anche il modo di tornare indietro: un tocco chiede conferma
+ * («Smetti di seguire?»), il secondo la dà; dopo 4 secondi, o uscendo dal bottone, la domanda sparisce.
+ */
 function Follow({ userId, name, relation }: { userId: string; name: string; relation: FollowState }) {
   const follow = useFollow();
+  const undo = relation === 'pending' ? 'Ritira la richiesta' : 'Smetti di seguire';
   const unfollow = useUnfollow(relation === 'pending' ? 'Richiesta ritirata' : 'Hai smesso di seguire');
+  const [armed, setArmed] = useState(false);
+  useEffect(() => setArmed(false), [relation]);
+  useEffect(() => {
+    if (!armed) return;
+    const t = window.setTimeout(() => setArmed(false), 4000);
+    return () => clearTimeout(t);
+  }, [armed]);
+
+  if (relation === 'none')
+    return (
+      <button type="button" className="btn" disabled={follow.isPending} aria-label={`Chiedi di seguire ${name}`} onClick={() => follow.mutate(userId)}>
+        Segui
+      </button>
+    );
   const b = followButton(relation);
   return (
-    <div className="ps-follow">
-      <button type="button" className={`btn small${b.disabled ? ' ghost' : ''}`} disabled={b.disabled || follow.isPending} aria-label={b.disabled ? `${b.label}: ${name}` : `Chiedi di seguire ${name}`} onClick={() => follow.mutate(userId)}>
-        {b.label}
+    <>
+      <button
+        type="button"
+        className={armed ? 'btn ghost ps-state armed' : 'btn ghost ps-state'}
+        disabled={unfollow.isPending}
+        aria-label={armed ? `${undo}: ${name}. Tocca di nuovo per confermare` : `${b.label}: ${name}. Tocca per ${undo.toLowerCase()}`}
+        onClick={() => (armed ? unfollow.mutate(userId) : setArmed(true))}
+        onBlur={() => setArmed(false)}
+      >
+        {armed ? (
+          `${undo}?`
+        ) : (
+          <>
+            {relation === 'accepted' && (
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                <path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            )}
+            {b.label}
+          </>
+        )}
       </button>
-      {relation !== 'none' && (
-        <button type="button" className="btn small ghost" disabled={unfollow.isPending} onClick={() => unfollow.mutate(userId)}>
-          {relation === 'pending' ? 'Ritira la richiesta' : 'Smetti di seguire'}
-        </button>
-      )}
-    </div>
+      <span className="sr-only" role="status">
+        {armed ? `Tocca di nuovo per confermare: ${undo.toLowerCase()}.` : ''}
+      </span>
+    </>
   );
 }

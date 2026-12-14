@@ -405,7 +405,7 @@ export interface SectionTab {
 }
 
 /** Il selettore delle 4 sezioni, ognuna col suo livello dove esiste. */
-export function sectionTabs(summary: Pick<LevelSummary, 'skill' | 'zavorre'>, places: Places): SectionTab[] {
+export function sectionTabs(summary: Record<'skill' | 'zavorre', { name: string; points: number | null }>, places: Places): SectionTab[] {
   return SECTIONS.map((s): SectionTab => {
     if (s.id === 'skill' || s.id === 'zavorre') {
       const sec = summary[s.id];

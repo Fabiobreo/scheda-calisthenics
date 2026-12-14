@@ -8,9 +8,9 @@
  * avanti io, giù se è avanti lei), niente freccia a parità; e ogni riga ha la sua frase per il lettore di schermo.
  */
 import type { EndurancePlace, PersonScores } from '../../data/types';
-import { ENDURANCE, enduranceAverage, EXERCISES, type EnduranceId, type ExerciseId, type LevelSummary } from '../../lib/levels';
+import { ENDURANCE, enduranceAverage, EXERCISE_MAX, EXERCISES, type EnduranceId, type ExerciseId, type LevelSummary } from '../../lib/levels';
 import { ENDURANCE_SHORT, EXERCISE_SHORT, fmtInt } from '../classifiche/rankingView';
-import { enduranceScale, exerciseShort, pentagonScale, type PentagonScale } from '../livello/levelView';
+import { barOrder, enduranceScale, exerciseShort, pentagonScale, type PentagonScale } from '../livello/levelView';
 import { PROFILE_SECTIONS, scoresSummary, type ProfileSectionId, type ScoresSummary } from './socialView';
 
 /** Chi è avanti: io, lei, nessuno dei due. */
@@ -115,6 +115,11 @@ export interface CompareRow {
   diff: string;
   /** la riga letta come frase dal lettore di schermo */
   speech: string;
+  /**
+   * Lunghezza delle due barre, 0–100: i punti sulla scala intera 0–600 (feedback di Michael del 14 dicembre 2026, "per
+   * dare coerenza con il tutto"), nell'Endurance la percentuale su tutti gli utenti; 0 senza record.
+   */
+  bar: { mine: number; theirs: number };
 }
 
 export interface CompareSection {
@@ -125,10 +130,10 @@ export interface CompareSection {
   theirs: string | null;
   lead: Lead | null;
   diff: string | null;
-  /** le due sagome sulla stessa scala; null per Altro */
-  chart: { mine: PentagonScale; theirs: PentagonScale } | null;
+  /** le due sagome sulla stessa scala (Altro sul rombo dei suoi 4 esercizi, come nella pagina Livello) */
+  chart: { mine: PentagonScale; theirs: PentagonScale };
   /** alternativa testuale completa del grafico */
-  chartText: string | null;
+  chartText: string;
   rows: CompareRow[];
   /** "Sei avanti in 3 esercizi su 5, Giulia in 1, pari in 1." */
   summary: string;
@@ -142,10 +147,10 @@ const places = (s: ScoresSummary) => Object.fromEntries(s.endurance.map((e) => [
 /**
  * Le due sagome di una sezione sulla stessa scala: il contorno è la fine del livello più alto raggiunto da UNO DEI DUE
  * in un esercizio della sezione, così nessuna delle due esce dal grafico (`pentagonScale` sugli esercizi di tutti e
- * due insieme, poi divisi). L'Endurance ha già una scala fissa, 0–100%. Altro non ha grafico.
+ * due insieme, poi divisi). L'Endurance ha già una scala fissa, 0–100%. Altro, come nella pagina Livello, sta sul
+ * rombo dei suoi 4 esercizi.
  */
-export function compareScales(mine: ScoresSummary, theirs: ScoresSummary, id: ProfileSectionId): { mine: PentagonScale; theirs: PentagonScale } | null {
-  if (id === 'altro') return null;
+export function compareScales(mine: ScoresSummary, theirs: ScoresSummary, id: ProfileSectionId): { mine: PentagonScale; theirs: PentagonScale } {
   if (id === 'endurance') return { mine: enduranceScale(places(mine)), theirs: enduranceScale(places(theirs)) };
   const a = mine.exercises.filter((e) => e.section === id);
   const b = theirs.exercises.filter((e) => e.section === id);
@@ -166,6 +171,9 @@ export function compareChartText(pair: { mine: PentagonScale; theirs: PentagonSc
     .join('; ')}.`;
 }
 
+/** Punti sulla scala intera di un esercizio, in percentuale: la lunghezza della barra. */
+const onScale = (points: number) => Math.min(100, Math.max(0, (points / EXERCISE_MAX) * 100));
+
 /** Riga di un esercizio a punti: chi non ha record vale 0. */
 function pointsRow(key: string, label: string, mine: number, theirs: number, who: string): CompareRow {
   const d = mine - theirs;
@@ -179,6 +187,7 @@ function pointsRow(key: string, label: string, mine: number, theirs: number, who
     lead: leadOf(d),
     diff: d === 0 ? 'pari' : signed(d),
     speech: `${label}: tu ${fmtInt(mine)} punti, ${who} ${fmtInt(theirs)}, ${diffWords(d)}.`,
+    bar: { mine: onScale(mine), theirs: onScale(theirs) },
   };
 }
 
@@ -193,6 +202,7 @@ function enduranceRow(id: EnduranceId, mine: EndurancePlace | null, theirs: Endu
     theirs: theirs ? `${fmtInt(theirs.percent)}%` : '–',
     minePlace: mine ? `${fmtInt(mine.position)}°` : null,
     theirsPlace: theirs ? `${fmtInt(theirs.position)}°` : null,
+    bar: { mine: mine?.percent ?? 0, theirs: theirs?.percent ?? 0 },
   };
   if (!mine || !theirs) {
     const missing = !mine && !theirs ? 'nessuno dei due ha il record' : !mine ? 'ti manca il record' : `manca il record di ${who}`;
@@ -224,13 +234,13 @@ export function compareSummary(rows: readonly Pick<CompareRow, 'lead'>[], name: 
 
 /**
  * Una sezione del confronto: punti della sezione di tutti e due, le due sagome sulla stessa scala, una riga per
- * esercizio e la sintesi. Altro entra, ma non conta nel generale (e non ha grafico né punteggio di sezione).
+ * esercizio e la sintesi. Altro entra, ma non conta nel generale (e non ha un punteggio di sezione).
  */
 export function compareSection(mine: ScoresSummary, theirs: ScoresSummary, id: ProfileSectionId, name: string): CompareSection {
   const who = firstName(name);
   const title = PROFILE_SECTIONS.find((s) => s.id === id)!.label;
   const chart = compareScales(mine, theirs, id);
-  const chartText = chart ? compareChartText(chart, title, name) : null;
+  const chartText = compareChartText(chart, title, name);
 
   if (id === 'endurance') {
     const rows = ENDURANCE.map((e, i) => enduranceRow(e.id, mine.endurance[i].place, theirs.endurance[i].place, who));
@@ -257,7 +267,8 @@ export function compareSection(mine: ScoresSummary, theirs: ScoresSummary, id: P
     };
   }
 
-  const rows = EXERCISES.filter((e) => e.section === id).map(({ id: ex }) => {
+  // nell'ordine delle barre della pagina Livello
+  const rows = barOrder(EXERCISES.filter((e) => e.section === id).map((e) => ({ exerciseId: e.id }))).map(({ exerciseId: ex }) => {
     const m = mine.exercises.find((e) => e.exerciseId === ex)?.points ?? 0;
     const t = theirs.exercises.find((e) => e.exerciseId === ex)?.points ?? 0;
     return pointsRow(ex, EXERCISE_SHORT[ex], m, t, who);

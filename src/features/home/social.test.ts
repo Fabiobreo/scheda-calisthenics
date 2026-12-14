@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import type { FeedEvent } from '../../data/types';
 import { BAND_ORDER, BAND_WIDTH, CHAINS, EXERCISES, POINT_METRICS, SCORE_METRICS } from '../../lib/levels';
 import { metricTitle } from '../classifiche/rankingView';
+import { recordText } from '../livello/levelView';
 import {
   bandName,
   bestRecords,
+  chainShared,
   followButton,
   followLink,
   initial,
@@ -16,12 +18,14 @@ import {
   personSub,
   PROFILE_SECTIONS,
   profileSection,
+  profileTabs,
   recordLabel,
   recordNews,
   recordsLockedText,
   requestsText,
   scoresSummary,
   sharedRecord,
+  strayRecords,
   timeAgo,
   type RecordNews,
 } from './socialView';
@@ -231,37 +235,70 @@ describe('profilo di una persona', () => {
     expect(personHero({ band: 42 }, null).band).toBe('leggenda');
   });
 
-  it('una sezione per volta: Skill e Zavorre col pentagono e 5 esercizi', () => {
+  it('le sezioni col selettore della pagina Livello: sotto ogni nome il livello della persona', () => {
     expect(PROFILE_SECTIONS.map((s) => s.label)).toEqual(['Skill', 'Zavorre', 'Endurance', 'Altro']);
-    const skill = profileSection(someone(), 'skill');
-    expect(skill).toMatchObject({ title: 'Skill', level: 'Base', value: '74', unit: 'pt' });
-    expect(skill.rows.map((r) => `${r.label} ${r.level} ${r.value}`)).toEqual(['Verticale Avanzato 250', 'Tirata statica Intermedio 120', 'Tirata dinamica Nessuno 0', 'Spinta dinamica Nessuno 0', 'Spinta statica Nessuno 0']);
-    expect(skill.chart?.axes.map((a) => a.id)).toEqual(['verticale', 'tirata-statica', 'tirata-dinamica', 'spinta-dinamica', 'spinta-statica']);
-    const zav = profileSection(someone(), 'zavorre');
-    expect(zav.rows.map((r) => r.label)).toEqual(['Trazioni', 'Muscle up', 'OAP', 'Dip', 'HSPU']);
-    expect(zav.chart?.axes).toHaveLength(5);
+    // Endurance: media delle 4 percentuali, per difetto: (97 + 0 + 30 + 0) / 4 = 31, Intermedio
+    expect(profileTabs(someone()).map((t) => `${t.name} ${t.sub}`)).toEqual(['Skill Base', 'Zavorre Base', 'Endurance Intermedio', 'Altro –']);
+    expect(profileTabs(someone())[0].aria).toBe('Skill: Base, 74 punti su 600');
   });
 
-  it('Endurance: percentuale e posizione, mai ripetizioni', () => {
-    const e = profileSection(someone(), 'endurance');
-    // media delle 4 percentuali, per difetto: (97 + 0 + 30 + 0) / 4 = 31
-    expect(e).toMatchObject({ level: 'Intermedio', value: '31', unit: '%' });
-    expect(e.rows.map((r) => [r.label, r.level, r.value, r.unit, r.note])).toEqual([
-      ['Trazioni', 'Leggenda', '97', '%', '2° su 40'],
-      ['Muscle up', 'Nessun record', '—', '', null],
-      ['Dip', 'Intermedio', '30', '%', '31° su 40'],
-      ['Push up', 'Nessun record', '—', '', null],
+  it('una sezione per volta, con le barre della pagina Livello: Skill e Zavorre col pentagono', () => {
+    const skill = profileSection(someone(), 'skill');
+    expect(skill.title).toBe('Skill');
+    // stessi nomi, testi e ordine delle barre di Livello (spinta statica prima della dinamica); % dentro il livello
+    expect(skill.bars.map((b) => `${b.name} | ${b.sub} | ${b.percent}`)).toEqual([
+      'Verticale | Avanzato · 250 pt | 50',
+      'Skill tirata statica | Intermedio · 120 pt | 20',
+      'Skill tirata dinamica | Nessuno · 0 pt | 0',
+      'Skill spinta statica | Nessuno · 0 pt | 0',
+      'Skill spinta dinamica | Nessuno · 0 pt | 0',
     ]);
-    expect(e.chart?.axes).toHaveLength(4);
+    expect(skill.bars.map((b) => b.reached)).toEqual([true, true, false, false, false]);
+    // la tendina di un esercizio: le sue catene
+    expect(skill.bars[1].chains).toEqual(EXERCISES.find((e) => e.id === 'tirata-statica')!.chains);
+    expect(skill.bars[0].aria).toBe('Verticale: Avanzato al 50%, 250 punti su 600');
+    // il grafico resta nell'ordine del motore, come in Livello
+    expect(skill.chart.axes.map((a) => a.id)).toEqual(['verticale', 'tirata-statica', 'tirata-dinamica', 'spinta-dinamica', 'spinta-statica']);
+    expect(skill.note).toBeNull();
+    const zav = profileSection(someone(), 'zavorre');
+    expect(zav.bars.map((b) => b.name)).toEqual(['Trazioni zavorrate', 'Muscle up zavorrati', 'OAP', 'Dip zavorrati', 'HSPU']);
+    expect(zav.chart.axes).toHaveLength(5);
+  });
+
+  it('Endurance: percentuale e posizione, mai ripetizioni, e nessuna tendina', () => {
+    const e = profileSection(someone(), 'endurance');
+    expect(e.bars.map((b) => [b.name, b.sub, b.percent, b.position, b.reached])).toEqual([
+      ['Trazioni', 'Leggenda', 97, '2°', true],
+      ['Muscle up', 'Nessun record', null, null, false],
+      ['Dip', 'Intermedio', 30, '31°', true],
+      ['Push ups', 'Nessun record', null, null, false],
+    ]);
+    expect(e.bars.every((b) => b.chains.length === 0)).toBe(true);
+    expect(e.chart.kind).toBe('endurance');
+    expect(e.chart.axes).toHaveLength(4);
     expect(JSON.stringify(e)).not.toMatch(/rip|reps|kg|peso/i);
     const none = profileSection(scoresSummary({ ...someone(), general: 0, endurance: { trazioni: null, 'muscle-up': null, dip: null, 'push-up': null } } as never), 'endurance');
-    expect(none).toMatchObject({ level: null, value: null, note: 'Nessun record di Endurance finora.' });
+    expect(none.note).toBe('Nessun record di Endurance finora.');
   });
 
-  it('Altro in elenco, senza grafico e senza punteggio di sezione', () => {
+  it('Altro sul rombo come in Livello, e la nota che non conta nel generale', () => {
     const a = profileSection(someone(), 'altro');
-    expect(a).toMatchObject({ level: null, value: null, chart: null, note: 'Altro non conta nel punteggio generale.' });
-    expect(a.rows.map((r) => `${r.label} ${r.level} ${r.value}`)).toEqual(['Military Nessuno 0', 'Panca piana Nessuno 0', 'Stacco da terra Nessuno 0', 'Squat Titano 420']);
+    expect(a.note).toBe('Altro non conta nel punteggio generale.');
+    expect(a.chart.axes.map((x) => x.id)).toEqual(['military', 'panca-piana', 'stacco', 'squat']);
+    expect(a.bars.map((b) => `${b.name} | ${b.sub}`)).toEqual(['Military | Nessuno · 0 pt', 'Panca piana | Nessuno · 0 pt', 'Stacco da terra | Nessuno · 0 pt', 'Squat | Titano · 420 pt']);
+  });
+
+  it('nella tendina il record condiviso di ogni catena; quelli di catene sconosciute restano a parte', () => {
+    const [fl, flt] = EXERCISES.find((e) => e.id === 'tirata-statica')!.chains;
+    const chain = CHAINS.find((c) => c.id === fl)!;
+    const rec: RecordNews = { subId: fl, stage: chain.entries[0].id, value: 10, date: '2026-12-01', gained: null };
+    const rows = chainShared([fl, flt], [rec]);
+    expect(rows.map((r) => r.chainId)).toEqual([fl, flt]);
+    // stesso testo del record nella pagina Livello
+    expect(rows[0]).toEqual({ chainId: fl, name: chain.name, record: recordText(rec), date: '2026-12-01' });
+    expect(rows[1]).toMatchObject({ record: null, date: null });
+    const old: RecordNews = { ...rec, subId: 'catena-di-prima' };
+    expect(strayRecords([rec, old])).toEqual([old]);
   });
 
   it('i punti si vedono sempre, i record solo da amici (ticket 46)', () => {

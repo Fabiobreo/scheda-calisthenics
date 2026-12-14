@@ -3,12 +3,12 @@
  * novità, "3 h fa". Di un'altra persona arrivano nome, luogo, livello e punti (tutti i profili sono pubblici dal ticket
  * 46); record, novità e allenamenti condivisi solo se la seguo con richiesta accettata.
  */
-import type { FeedEvent, FollowState, PersonCard, PersonScores, RankingMetric } from '../../data/types';
+import type { EndurancePlace, FeedEvent, FollowState, PersonCard, PersonScores, RankingMetric } from '../../data/types';
 import { shortDate } from '../../lib/dates';
-import { BAND_NAMES, BAND_ORDER, CHAINS, ENDURANCE, enduranceAverage, enduranceLevelOf, EXERCISES, chainRule, levelOf, totalLevelOf, type BandId } from '../../lib/levels';
+import { BAND_NAMES, BAND_ORDER, CHAINS, ENDURANCE, enduranceLevelOf, EXERCISES, chainRule, levelOf, totalLevelOf, type BandId, type EnduranceId } from '../../lib/levels';
 import { countryName, province } from '../../lib/places';
-import { ENDURANCE_SHORT, EXERCISE_SHORT, fmtInt, METRICS, metricTitle } from '../classifiche/rankingView';
-import { enduranceScale, pentagonScale, recordText, type PentagonScale } from '../livello/levelView';
+import { METRICS, metricTitle } from '../classifiche/rankingView';
+import { barOrder, chainName, enduranceBar, enduranceScale, exerciseBar, pentagonScale, recordText, sectionTabs, type PentagonScale, type SectionTab } from '../livello/levelView';
 
 /** Nome del livello dalla fascia che dà il database (0 = Base … 5 = Leggenda, livello generale v3). */
 export function bandName(band: number): string {
@@ -178,74 +178,103 @@ export const PROFILE_SECTIONS: readonly { id: ProfileSectionId; label: string }[
   { id: 'altro', label: 'Altro' },
 ];
 
-export interface ProfileRow {
+/** Una barra del profilo, come quelle della pagina Livello (stesse funzioni: `exerciseBar`, `enduranceBar`). */
+export interface ProfileBar {
   key: string;
-  label: string;
-  /** livello nell'esercizio ("Avanzato"), o "Nessun record" in Endurance */
-  level: string;
-  /** "245", "87"; "—" senza record */
-  value: string;
-  unit: 'pt' | '%' | '';
-  /** riga piccola in più: la posizione in Endurance ("3° su 40") */
-  note: string | null;
+  /** nome intero, come in Livello ("Skill tirata statica") */
+  name: string;
+  /** "Elite · 311 pt"; in Endurance il livello, o "Nessun record" */
+  sub: string;
+  /** % dentro il livello (esercizi a punti) o sul migliore di tutti (Endurance); null senza record di Endurance */
+  percent: number | null;
+  /** false: nessun livello raggiunto, la percentuale va in grigio */
+  reached: boolean;
+  /** posizione in Endurance ("3°"); null altrove o senza record */
+  position: string | null;
+  /** le catene dell'esercizio, per la tendina coi record condivisi; vuoto in Endurance (niente tendina) */
+  chains: readonly string[];
+  /** la barra letta come frase */
+  aria: string;
 }
 
 export interface ProfileSection {
   id: ProfileSectionId;
   title: string;
-  /** livello della sezione ("Avanzato"); null per Altro, che non ha un punteggio di sezione */
-  level: string | null;
-  /** punti della sezione, o la media delle percentuali in Endurance; null per Altro */
-  value: string | null;
-  unit: 'pt' | '%' | '';
-  /** pentagono (Skill, Zavorre) o rombo (Endurance); null per Altro */
-  chart: PentagonScale | null;
-  rows: ProfileRow[];
-  /** una riga sotto, dove serve */
+  /** pentagono (Skill, Zavorre), rombo (Endurance, Altro): come nella pagina Livello */
+  chart: PentagonScale;
+  bars: ProfileBar[];
+  /** una riga sotto le barre, dove serve */
   note: string | null;
 }
 
+const placesOf = (summary: ScoresSummary) => Object.fromEntries(summary.endurance.map((e) => [e.id, e.place])) as Record<EnduranceId, EndurancePlace | null>;
+
 /**
- * Una sezione del profilo di una persona: livello e punti della sezione, il grafico come nella pagina Livello e gli
- * esercizi. Dell'Endurance solo percentuale e posizione (mai ripetizioni né peso corporeo, nemmeno equivalenti).
+ * Il selettore delle sezioni del profilo, quello della pagina Livello: sotto ogni nome il livello della persona in
+ * quella sezione (Altro non ne ha).
+ */
+export const profileTabs = (summary: ScoresSummary): SectionTab[] => sectionTabs(summary, placesOf(summary));
+
+/**
+ * Una sezione del profilo di una persona, disposta come la pagina Livello (feedback di Michael del 14 dicembre 2026):
+ * il grafico e una barra per esercizio, nello stesso ordine e con gli stessi testi. Dell'Endurance solo percentuale e
+ * posizione (mai ripetizioni né peso corporeo, nemmeno equivalenti).
  */
 export function profileSection(summary: ScoresSummary, id: ProfileSectionId): ProfileSection {
   const title = PROFILE_SECTIONS.find((s) => s.id === id)!.label;
   if (id === 'endurance') {
-    const rows = summary.endurance.map(
-      (e): ProfileRow =>
-        e.place
-          ? { key: e.id, label: ENDURANCE_SHORT[e.id], level: e.name, value: fmtInt(e.place.percent), unit: '%', note: `${fmtInt(e.place.position)}° su ${fmtInt(e.place.participants)}` }
-          : { key: e.id, label: ENDURANCE_SHORT[e.id], level: 'Nessun record', value: '—', unit: '', note: null },
-    );
+    const places = placesOf(summary);
+    const bars = ENDURANCE.map((e): ProfileBar => {
+      const b = enduranceBar(e.id, places[e.id], null);
+      return { key: e.id, name: b.name, sub: b.sub, percent: b.percent, reached: b.percent !== null, position: b.position, chains: [], aria: b.aria };
+    });
     const any = summary.endurance.some((e) => e.place);
-    const avg = enduranceAverage(summary.endurance.map((e) => e.place?.percent ?? 0));
-    const places = Object.fromEntries(summary.endurance.map((e) => [e.id, e.place]));
     return {
       id,
       title,
-      level: any ? avg.name : null,
-      value: any ? fmtInt(avg.percent) : null,
-      unit: any ? '%' : '',
       chart: enduranceScale(places),
-      rows,
-      note: any ? 'Percentuale sul migliore di tutti gli iscritti. La sezione è la media dei 4.' : 'Nessun record di Endurance finora.',
+      bars,
+      note: any ? 'Percentuale sul migliore di tutti gli iscritti, e posizione. La sezione è la media dei 4.' : 'Nessun record di Endurance finora.',
     };
   }
   const exercises = summary.exercises.filter((e) => e.section === id);
-  const rows = exercises.map((e): ProfileRow => ({ key: e.exerciseId, label: EXERCISE_SHORT[e.exerciseId], level: e.name, value: fmtInt(e.points), unit: 'pt', note: null }));
-  if (id === 'altro') return { id, title, level: null, value: null, unit: '', chart: null, rows, note: 'Altro non conta nel punteggio generale.' };
-  const section = summary[id];
+  const bars = barOrder(exercises).map((e): ProfileBar => {
+    const b = exerciseBar(e);
+    return { key: e.exerciseId, name: b.name, sub: b.sub, percent: b.percent, reached: e.band !== null, position: null, chains: EXERCISES.find((x) => x.id === e.exerciseId)?.chains ?? [], aria: b.aria };
+  });
   return {
     id,
     title,
-    level: section.name,
-    value: fmtInt(section.points),
-    unit: 'pt',
     chart: pentagonScale({ exercises: exercises.map((e) => ({ ...e, chains: [] })) }),
-    rows,
-    note: null,
+    bars,
+    note: id === 'altro' ? 'Altro non conta nel punteggio generale.' : null,
   };
+}
+
+/** Una catena nella tendina di un esercizio: il record migliore che la persona ha condiviso, se c'è. */
+export interface ChainShared {
+  chainId: string;
+  name: string;
+  /** "Front lever · 12 s"; null se non ne ha condivisi */
+  record: string | null;
+  date: string | null;
+}
+
+/** La tendina di un esercizio nel profilo: una riga per catena, col record condiviso (uno per catena, ticket 44). */
+export function chainShared(chains: readonly string[], records: readonly RecordNews[]): ChainShared[] {
+  return chains.map((chainId) => {
+    const r = records.find((x) => x.subId === chainId);
+    return { chainId, name: chainName(chainId), record: r ? recordText(r) : null, date: r?.date ?? null };
+  });
+}
+
+/**
+ * I record condivisi che non stanno nella tendina di nessun esercizio (una catena che il catalogo non ha più): si
+ * elencano a parte, così non spariscono dal profilo.
+ */
+export function strayRecords(records: readonly RecordNews[]): RecordNews[] {
+  const known = new Set<string>(EXERCISES.flatMap((e) => e.chains));
+  return records.filter((r) => !known.has(r.subId));
 }
 
 /** La classifica del sorpasso, se è una di quelle che l'app conosce. */

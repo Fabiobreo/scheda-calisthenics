@@ -538,14 +538,17 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
   position: relative; display: grid; place-items: center; min-width: 0; min-height: 0; height: 100%;
   background: radial-gradient(closest-side circle at 50% 48%, color-mix(in srgb, var(--gold) 46%, transparent), color-mix(in srgb, var(--gold) 14%, transparent) 60%, transparent);
 }
-.bust img { display: block; width: auto; height: auto; max-width: 92%; max-height: 92%; object-fit: contain; filter: drop-shadow(var(--shadow-bust)); }
+/* l'immagine sta nello stesso riquadro della sagoma che la tinge (`.bust::after`, inset 4%), con la stessa regola
+   (contain, al centro): così le due coincidono sempre. Con `max-height: 92%` il riquadro veniva dalla larghezza, il
+   busto usciva dal suo spazio e la tinta degli altri metalli ne copriva solo un pezzo (segnalato da Michael, 14/12). */
+.bust img { position: absolute; inset: 4%; display: block; width: 92%; height: 92%; max-width: none; max-height: none; object-fit: contain; filter: drop-shadow(var(--shadow-bust)); }
 .bust.sm {
   flex: none; width: 44px; height: 44px; border-radius: 50%; overflow: hidden; border: 1px solid var(--gold-deep);
   background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--gold) 26%, var(--surface2)), var(--bg));
 }
 /* nel cerchio piccolo il viso, non il busto intero (ticket 42, fase C): l'immagine è grande 1,8 volte il cerchio e il
    centro del viso (50% in larghezza, 40% in altezza in tutti i busti) cade al centro: 22 − 0,4 × 79 ≈ −22% del cerchio */
-.bust.sm img { position: absolute; left: -40%; top: -22%; max-width: none; max-height: none; width: 180%; height: 180%; object-fit: contain; filter: none; }
+.bust.sm img { position: absolute; inset: auto; left: -40%; top: -22%; max-width: none; max-height: none; width: 180%; height: 180%; object-fit: contain; filter: none; }
 .lv-party { position: fixed; z-index: 25; top: calc(104px + env(safe-area-inset-top, 0px)); left: max(16px, env(safe-area-inset-left, 0px)); right: max(16px, env(safe-area-inset-right, 0px)); max-width: 608px; margin: 0 auto; pointer-events: none; }
 .lv-party:empty { display: none; }
 .lv-party .party { box-shadow: var(--shadow), var(--glow-elite); }
@@ -1232,17 +1235,12 @@ input[type='search']::-webkit-search-cancel-button { filter: grayscale(1) bright
 .nv-txt .who-btn, .nv-txt .who-btn b { display: inline; }
 @media (hover: hover) { .who-btn:hover b { text-decoration: underline; text-underline-offset: 3px; } }
 /* profilo di una persona */
-.ps-hero { margin-top: 14px; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: center; gap: 8px; }
-.ps-total { margin: 0; color: var(--muted); font-size: 13px; }
-.ps-total b { font-family: var(--f-display); font-size: 30px; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--gold-hi); }
-.ps-total small { display: block; margin-top: 4px; font-size: 14px; font-weight: 600; color: var(--fg); }
-.ps-penta { height: 170px; min-width: 0; }
-.ps-cats, .ps-recs { list-style: none; margin: 8px 0 0; padding: 0; }
-.ps-cats li, .ps-recs li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 46px; padding: 6px 2px; border-top: 1px solid var(--line); }
-.ps-cats li:first-child, .ps-recs li:first-child { border-top: 0; }
-.ps-cats li > span:first-child, .ps-recs li > span:first-child { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-.ps-cats b, .ps-recs b { font-weight: 600; font-size: 14px; }
-.ps-cats small, .ps-recs small { font-size: 12px; color: var(--muted); }
+.ps-recs { list-style: none; margin: 8px 0 0; padding: 0; }
+.ps-recs li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 46px; padding: 6px 2px; border-top: 1px solid var(--line); }
+.ps-recs li:first-child { border-top: 0; }
+.ps-recs li > span:first-child { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.ps-recs b { font-weight: 600; font-size: 14px; }
+.ps-recs small { font-size: 12px; color: var(--muted); }
 .ps-recs time { flex: none; font-size: 12px; color: var(--muted); }
 .ps-h { margin: 18px 0 0; font-size: 13px; font-weight: 600; color: var(--fg); }
 @media (min-width: 1024px) {
@@ -1273,25 +1271,50 @@ input[type='search']::-webkit-search-cancel-button { filter: grayscale(1) bright
 .rk-note { margin: 6px 2px 0; font-size: 12px; color: var(--muted); }
 .rk-who-in { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .rk-sheet-sub b { color: var(--fg); font-weight: 600; }
-/* profilo: busto del SUO livello a sinistra, livello e punti generali a destra */
-.ps-hero { margin-top: 10px; display: grid; grid-template-columns: 128px minmax(0, 1fr); align-items: center; gap: 12px; }
-.ps-bust { height: 128px; min-width: 0; }
-.ps-id { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
-.ps-lvl { margin: 0; display: flex; flex-direction: column; }
-.ps-lvl small { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
-.ps-lvl b { font-family: var(--f-display); font-size: 24px; font-weight: 700; letter-spacing: -.02em; line-height: 1.15; color: var(--gold-hi); }
-.ps-total b { font-size: 20px; color: var(--fg); }
-.ps-total.none { font-size: 13px; }
-.ps-follow { display: flex; flex-wrap: wrap; gap: 6px; }
-.ps-follow .btn { min-height: 44px; }
-/* una sezione per volta, col selettore come nella pagina Livello */
-.ps-sec { margin-top: 16px; }
-.ps-sheet .seg button { flex: 1 1 0; min-height: 44px; padding: 8px 4px; }
-.ps-sec-h { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-top: 14px; }
-.ps-sec-h h3 { margin: 0; font-size: 15px; font-weight: 700; color: var(--fg); }
-.ps-sec-h span { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.ps-sec-h b { color: var(--gold); font-weight: 700; }
-.ps-penta { height: 188px; max-width: 280px; margin: 4px auto 0; }
+/* profilo di una persona (feedback di Michael del 14 dicembre 2026): disposto e fermo come la pagina Livello. Sotto il
+   nome livello, punti e luogo; busto e grafico affiancati; «Segui» e «Confronta» della stessa larghezza; il selettore
+   delle sezioni; le barre. Il foglio è alto quanto può: busto e grafico prendono lo spazio che avanza sopra selettore
+   e barre, e solo le barre scorrono quando non ci stanno (una tendina aperta, uno schermo basso). Su uno schermo molto
+   basso scorre il foglio intero. Vale anche per il confronto (`.cmp-top`, `.cmp-panel`). */
+.ps-sub-lvl { color: var(--gold); font-weight: 700; }
+/* freccia per tornare alla prima schermata del foglio (dal confronto al profilo): prima del titolo, nel metallo */
+.sheet-prev { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: 0 -10px 0 -12px; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--gold); cursor: pointer; }
+.sheet-prev + h2 { flex: 1 1 auto; min-width: 0; }
+@media (hover: hover) { .sheet-prev:hover { background: color-mix(in srgb, var(--gold) 12%, transparent); } }
+.sheet.ps-fixed { display: flex; flex-direction: column; height: 92dvh; }
+.sheet.ps-fixed > *, .sheet.ps-fixed::before { flex: none; }
+/* il timer di recupero sta sopra il fondo del foglio: lo spazio per lui resta solo quando c'è */
+body:not(:has(.timer)) .sheet.ps-fixed { padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
+@media (min-width: 700px) { .sheet.ps-fixed { height: min(100%, 880px); } }
+.ps-top { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); grid-template-rows: minmax(0, 1fr); align-items: stretch; gap: 4px; margin-top: 8px; height: 170px; }
+.sheet.ps-fixed > .ps-top, .sheet.ps-fixed .cmp-top { flex: 1 1 0; height: auto; min-height: 116px; max-height: 210px; }
+.ps-bust, .ps-chart { min-width: 0; min-height: 0; }
+.ps-none { margin: 0; align-self: center; text-align: center; font-size: 13px; color: var(--muted); }
+.ps-acts { display: flex; gap: 8px; margin-top: 10px; }
+.ps-acts > .btn { flex: 1 1 0; min-width: 0; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+/* lo stato («Segui già», «Richiesta inviata») acceso come la sezione scelta; mentre chiede conferma, rosso */
+.ps-acts > .ps-state { color: var(--fg); background: color-mix(in srgb, var(--gold) 13%, var(--surface)); border-color: color-mix(in srgb, var(--gold) 45%, transparent); }
+.ps-state svg { color: var(--gold); }
+.ps-acts > .ps-state.armed { color: var(--danger); background: transparent; border-color: var(--danger); }
+/* nel foglio, che ha già il fondo delle schede, schede e barre salgono di un tono */
+.ps-sheet .card, .ps-sheet .lv-tabs button { background: var(--surface2); }
+.ps-sheet .lv-tabs .on { background: color-mix(in srgb, var(--gold) 13%, var(--surface2)); }
+.ps-sheet .zbar { background: color-mix(in srgb, var(--bg) 55%, var(--surface2)); }
+.ps-sheet .lv-tabs { position: static; z-index: auto; margin: 12px -6px 0; padding: 0 6px; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.lv-tabs.one button { min-height: 44px; padding-bottom: 7px; }
+.ps-panel, .cmp-panel { display: flex; flex-direction: column; gap: 8px; min-width: 0; margin: 10px -6px 0; padding: 0 6px 6px; }
+.sheet.ps-fixed > .ps-panel, .sheet.ps-fixed .cmp-panel { flex: 0 1 auto; min-height: 132px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.ps-panel::-webkit-scrollbar, .cmp-panel::-webkit-scrollbar { display: none; }
+.ps-panel > *, .cmp-panel > * { flex: none; }
+.ps-panel .lv-cats { gap: 8px; }
+/* la barra che non si apre (Endurance, o record non visibili) è un riquadro, non un bottone */
+.ps-static { cursor: default; }
+@media (hover: hover) { .lv-cat-h.ps-static:hover .lv-cat-name { color: var(--fg); } }
+/* tendina: una riga per catena col record condiviso */
+.ps-chain { display: flex; flex-direction: column; gap: 2px; padding: 10px 0; }
+.ps-chain b { font-size: 13.5px; font-weight: 600; }
+.ps-chain small { font-size: 11.5px; color: var(--muted); }
+.ps-note { margin: 2px 2px 0; }
 .nv-list { margin-top: 8px; display: flex; flex-direction: column; gap: 8px; }
 .nv-list .nv-row { min-height: 0; padding: 10px 12px; gap: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--edge); }
 .nv-list .nv-row.new { border-color: color-mix(in srgb, var(--gold) 38%, var(--line)); }
@@ -1546,47 +1569,57 @@ input[type='checkbox'] { min-height: 0; padding: 0; }
    i loro valori per Notte e per Marmo (su --surface: Notte 9,5:1 e 6,6:1, Marmo 5,8:1 e 5,5:1), uguali con ogni
    metallo. Il colore rinforza soltanto: freccia e segno ("+35", "−20") dicono già chi è avanti. La mia sagoma è quella
    di sempre (piena, nel metallo); la sua è un contorno tratteggiato nel bianco caldo dei titoli, senza colore nuovo. */
-.ps-cmp-btn { align-self: flex-start; min-height: 44px; }
-.cmp { margin-top: 4px; }
-.cmp-back { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 10px 0 0; margin-left: -4px; background: none; border: 0; color: var(--gold); font-size: 13.5px; font-weight: 600; cursor: pointer; }
+.cmp { margin-top: 2px; }
+.sheet.ps-fixed > .cmp { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.cmp > * { flex: none; }
 .cmp-none { margin-top: 8px; }
-.cmp-head { margin-top: 8px; }
-.cmp-sides { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
-.cmp-side { min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-tile); background: var(--surface2); }
-.cmp-who { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 12px; font-weight: 600; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cmp-side > b { font-family: var(--f-display); font-size: 18px; font-weight: 700; letter-spacing: -.02em; line-height: 1.2; color: var(--gold-hi); overflow-wrap: anywhere; }
-.cmp-pts { font-size: 12.5px; color: var(--muted); }
-.cmp-pts b { font-size: 18px; font-weight: 700; color: var(--fg); font-variant-numeric: tabular-nums; }
-.cmp-total { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 10px 0 0; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--muted); }
+/* in cima io e lei: punti e livello generali; nel mio riquadro, a destra, la differenza */
+.cmp-sides { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin-top: 8px; }
+.cmp-side { min-width: 0; display: flex; flex-direction: column; gap: 3px; padding: 9px 12px 10px; border: 1px solid var(--line); border-radius: var(--r-tile); background: var(--surface2); }
+.cmp-side.me { border-color: color-mix(in srgb, var(--gold) 45%, transparent); }
+.cmp-who { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 12px; font-weight: 600; color: var(--muted); }
+.cmp-who > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cmp-gd { margin-left: auto; display: inline-flex; align-items: center; gap: 3px; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cmp-score { min-width: 0; font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cmp-score b { font-family: var(--f-display); font-size: 22px; font-weight: 700; letter-spacing: -.02em; color: var(--fg); font-variant-numeric: tabular-nums; }
+.cmp-score em { font-style: normal; font-weight: 600; color: var(--gold); }
 /* chi è avanti: verde se io, rosso se lei, solo sulla differenza; a parità il grigio dei testi */
-.cmp-total.up, .cmp-d.up { color: var(--ok); }
-.cmp-total.down, .cmp-d.down { color: var(--danger); }
+.cmp-gd.up, .cmp-sec-d.up, .cmp-d.up { color: var(--ok); }
+.cmp-gd.down, .cmp-sec-d.down, .cmp-d.down { color: var(--danger); }
 .cmp-arrow { flex: none; fill: currentColor; }
-/* la legenda: quadratino pieno nel metallo (io), tratteggiato nel bianco caldo (lei), come le due sagome */
+/* quadratino pieno nel metallo (io), tratteggiato nel bianco caldo (lei), come le due sagome */
 .cmp-key { flex: none; display: inline-block; width: 12px; height: 12px; border-radius: 3px; }
 .cmp-key.me { background: color-mix(in srgb, var(--gold) 45%, transparent); border: 1.5px solid var(--gold); }
 .cmp-key.them { border: 1.5px dashed var(--fg); }
-.cmp-sec-v { display: inline-flex; align-items: center; gap: 8px; }
-.cmp-sec-v b { display: inline-flex; align-items: center; gap: 3px; color: inherit; }
-.ps-sec-h .cmp-sec-v.up b { color: var(--ok); }
-.ps-sec-h .cmp-sec-v.down b { color: var(--danger); }
-.ps-sec-h .cmp-sec-v:not(.up):not(.down) b { color: var(--muted); }
-.cmp-legend { display: flex; justify-content: center; gap: 18px; margin: 14px 0 0; font-size: 12px; color: var(--muted); }
-.cmp-legend span { display: inline-flex; align-items: center; gap: 6px; }
-.cmp-sum { margin: 10px 0 0; font-size: 13px; font-weight: 600; color: var(--fg); }
-/* righe: nome | io | lei | differenza. A 360 px restano 120 px abbondanti per il nome */
-.cmp-cols, .cmp-row { display: grid; grid-template-columns: minmax(0, 1fr) 50px 50px 76px; gap: 6px; align-items: center; }
-.cmp-cols { margin-top: 12px; padding: 0 2px; font-size: 11px; font-weight: 600; color: var(--muted); text-align: right; }
-.cmp-cols span:nth-child(3) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cmp-rows { list-style: none; margin: 4px 0 0; padding: 0; }
-.cmp-rows li { border-top: 1px solid var(--line); }
-.cmp-row { min-height: 46px; padding: 6px 2px; }
-.cmp-name { min-width: 0; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
-.cmp-v { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--gold-hi); }
-.cmp-v.them { color: var(--fg); }
+/* il grafico a sinistra, i punti della sezione a destra (mockup di Michael) */
+/* il grafico tiene le sigle fuori dal disegno (Altro ha le più lunghe, "PANCA"): tra lui e il testo resta aria */
+.cmp-top { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); grid-template-rows: minmax(0, 1fr); align-items: stretch; gap: 18px; margin-top: 8px; height: 180px; }
+.cmp-chart { min-width: 0; min-height: 0; }
+.cmp-sec { min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 2px; }
+.cmp-sec > small { font-size: 12px; color: var(--muted); }
+.cmp-vs { margin: 0; display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 5px; font-variant-numeric: tabular-nums; }
+.cmp-vs b { font-family: var(--f-display); font-size: 22px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; color: var(--fg); }
+.cmp-vs b.me { color: var(--gold-hi); }
+.cmp-vs small { font-size: 12px; color: var(--muted); }
+.cmp-sec-d { margin: 2px 0 0; display: flex; align-items: center; gap: 4px; font-size: 13.5px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--muted); }
+.cmp-sec-n { margin: 2px 0 0; font-size: 13px; font-weight: 600; color: var(--fg); }
+.cmp-sum { margin: 6px 0 0; font-size: 11.5px; line-height: 1.35; color: var(--muted); }
+/* una riga per esercizio: nome | io | lei | differenza, e sotto le due barre sulla scala intera (0–600, Endurance
+   0–100%, come chiesto da Michael "per coerenza con il tutto"): la mia nel metallo, la sua nel grigio dei testi. A
+   360 px al nome restano circa 140 px */
+.cmp-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.cmp-row.card { padding: 11px 14px 12px; border-radius: 18px; }
+.cmp-row-h { display: grid; grid-template-columns: minmax(0, 1fr) 44px 44px 62px; gap: 6px; align-items: center; }
+.cmp-name { min-width: 0; font-size: 14px; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
+.cmp-v { text-align: right; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--fg); }
+.cmp-v.me { color: var(--gold-hi); }
 .cmp-v small { display: block; font-size: 11px; font-weight: 500; color: var(--muted); }
-.cmp-d { display: flex; align-items: center; justify-content: flex-end; gap: 3px; font-size: 13.5px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--muted); }
-.cmp-d.none { font-size: 11.5px; font-weight: 500; line-height: 1.2; text-align: right; }
+.cmp-d { display: flex; align-items: center; justify-content: flex-end; gap: 3px; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--muted); }
+.cmp-d.none { font-size: 11px; font-weight: 500; line-height: 1.2; text-align: right; }
+.cmp-bars { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
+.cmp-bars .zbar { height: 5px; }
+.cmp-bars .zbar.them i { background: color-mix(in srgb, var(--fg) 55%, transparent); }
+.cmp-note { margin: 2px 2px 0; }
 /* la sua sagoma nel grafico */
 .penta-other { fill: none; stroke: var(--fg); stroke-width: 1.6; stroke-dasharray: 4 3; stroke-linejoin: round; opacity: .9; }
 .penta-other-dot { fill: var(--surface); stroke: var(--fg); stroke-width: 1.4; }

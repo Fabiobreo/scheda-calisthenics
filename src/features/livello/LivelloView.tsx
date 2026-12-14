@@ -4,12 +4,13 @@ import { levelFocus } from '../../app/levelFocus';
 import { useScope } from '../../app/session';
 import { Bust } from '../../components/Bust';
 import { Pentagon } from '../../components/Pentagon';
+import { SectionTabs } from '../../components/SectionTabs';
 import { EmptyState, PageTitle, Sparks, useNested } from '../../components/ui';
 import { useEndurancePlaces, useLevel, type LevelRow } from '../../data/hooks';
 import { netDown } from '../../data/offline';
 import { shortDate } from '../../lib/dates';
 import { whenIdle } from '../../lib/idle';
-import { ENDURANCE, EXERCISES, enduranceBest, type ChainId, type ChainScore, type EnduranceId, type ExerciseScore, type LevelSummary, type SectionId } from '../../lib/levels';
+import { ENDURANCE, EXERCISES, enduranceBest, type ChainId, type ChainScore, type EnduranceId, type ExerciseScore, type SectionId } from '../../lib/levels';
 import { LevelsSheet } from './LevelsSheet';
 import {
   barOrder,
@@ -170,7 +171,7 @@ export function LivelloView() {
           </p>
         )}
 
-        <SectionTabs section={section} onPick={pick} summary={summary} places={places.data} />
+        <SectionTabs tabs={sectionTabs(summary, places.data)} value={section} onPick={pick} idPrefix="lv-tab" panelId="lv-panel" />
 
         <div className="lv-panel" id="lv-panel" role="tabpanel" aria-labelledby={`lv-tab-${section}`}>
           {empty && <p className="hint lv-empty">{readOnly ? 'Non ha ancora inserito record: li inserisce dalla sua pagina Livello.' : 'I punti nascono solo dai test: tocca un esercizio e scrivi il tuo massimo.'}</p>}
@@ -248,41 +249,6 @@ function LivelloSkeleton() {
         <i className="skel-row" />
       </div>
     </>
-  );
-}
-
-/** Selettore delle 4 sezioni: schede ARIA (frecce, Inizio e Fine), ognuna col livello della sezione. */
-function SectionTabs({ section, onPick, summary, places }: { section: SectionId; onPick: (s: SectionId) => void; summary: LevelSummary<LevelRow>; places: Places }) {
-  const tabs = sectionTabs(summary, places);
-  const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    const i = tabs.findIndex((t) => t.id === section);
-    const to = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : null;
-    if (to === null) return;
-    e.preventDefault();
-    const t = tabs[(to + tabs.length) % tabs.length];
-    onPick(t.id);
-    document.getElementById(`lv-tab-${t.id}`)?.focus();
-  };
-  return (
-    <div className="lv-tabs" role="tablist" aria-label="Sezioni" onKeyDown={onKey}>
-      {tabs.map((t) => (
-        <button
-          key={t.id}
-          id={`lv-tab-${t.id}`}
-          type="button"
-          role="tab"
-          aria-selected={t.id === section}
-          aria-controls="lv-panel"
-          aria-label={t.aria}
-          tabIndex={t.id === section ? 0 : -1}
-          className={t.id === section ? 'on' : undefined}
-          onClick={() => onPick(t.id)}
-        >
-          <span className="lv-tab-n">{t.name}</span>
-          <small aria-hidden="true">{t.sub}</small>
-        </button>
-      ))}
-    </div>
   );
 }
 

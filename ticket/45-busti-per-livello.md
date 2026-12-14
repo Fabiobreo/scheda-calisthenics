@@ -10,6 +10,8 @@
   fondo, in cache iniziale solo il Base. Provato nel browser con i busti caricati a mano nello stile dell'app, **non**
   dentro le pagine (serve l'accesso). Restano: busto nel profilo delle persone, ritaglio sul viso nel cerchio da
   44 px, conferma di Michael sull'abbinamento ai fondi, `riferimenti/43-mockup-colori.html` che punta al file vecchio.
+  Il 14/12 (ticket 48) corretta la tinta degli altri metalli, che non combaciava col busto: l'immagine usciva dal suo
+  riquadro.
 
 ## Contesto
 

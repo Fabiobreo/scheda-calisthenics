@@ -174,6 +174,12 @@ punteggi stanno nel ticket 42, sezione "Revisione del 4–6 dicembre".
 Ordine: 44 subito → 42 → 45 → 46 dopo le decisioni → 47.
 Il numero 43 è l'aspetto in Account (Notte/Marmo, metalli), fatto senza file di ticket.
 
+### Messaggi di Michael del 14 dicembre 2026
+
+| # | Ticket | Figura principale | Stima | Stato |
+|---|--------|-------------------|-------|-------|
+| 48 | [Profilo e Confronta come la pagina Livello, e il busto tinto fuori posto](48-profilo-e-confronta-come-livello.md) | Frontend + UI designer | M | fatto e pubblicato il 14/12, nessuna migration; provato nella demo (Chromium e WebKit); 5 scelte da confermare a Michael (nel ticket) |
+
 ### Ordine e rilasci
 
 1. **Fase 1 — fondamenta** (due filoni in parallelo): 30 → 31 → 32 (punteggi) e 33 (stile). Il 33 da solo è già

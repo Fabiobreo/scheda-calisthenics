@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { Pentagon } from '../../components/Pentagon';
-import { Seg, Skeleton } from '../../components/ui';
+import { SectionTabs } from '../../components/SectionTabs';
+import { Skeleton } from '../../components/ui';
 import { useEndurancePlaces, useLevel } from '../../data/hooks';
 import { compareHead, compareSection, firstName, hasScores, myScores, type Lead } from './compareView';
 import { PROFILE_SECTIONS, scoresSummary, type ProfileSectionId, type ScoresSummary } from './socialView';
@@ -10,7 +11,7 @@ import { PROFILE_SECTIONS, scoresSummary, type ProfileSectionId, type ScoresSumm
 function Arrow({ lead }: { lead: Lead | null }) {
   if (lead !== 'me' && lead !== 'them') return null;
   return (
-    <svg className="cmp-arrow" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">
+    <svg className="cmp-arrow" viewBox="0 0 12 12" width="11" height="11" aria-hidden="true">
       <path d={lead === 'me' ? 'M6 1.5 11 7.5H8V10.5H4V7.5H1Z' : 'M6 10.5 1 4.5H4V1.5H8V4.5H11Z'} />
     </svg>
   );
@@ -18,42 +19,25 @@ function Arrow({ lead }: { lead: Lead | null }) {
 
 const leadClass = (lead: Lead | null) => (lead === 'me' ? ' up' : lead === 'them' ? ' down' : '');
 
+/** Le schede del confronto: le 4 sezioni, senza il livello sotto (i livelli sono due, stanno nelle righe). */
+const TABS = PROFILE_SECTIONS.map((s) => ({ id: s.id, name: s.label }));
+
 /**
- * Confronto tra i miei punti e quelli di una persona (ticket 47), seconda schermata del suo profilo. In cima io e lei
- * col livello e il punteggio generale, e la differenza; poi una sezione per volta (come nel profilo): le due sagome
- * sovrapposte (la mia piena, la sua a contorno), una riga per esercizio con i miei punti, i suoi, freccia e differenza,
- * e la sintesi. Ogni riga ha la sua frase per il lettore di schermo; i numeri a vista sono nascosti a lui.
+ * Confronto tra i miei punti e quelli di una persona (ticket 47), seconda schermata del suo profilo; per tornare c'è
+ * la freccia nella testata del foglio. Disposto come il mockup di Michael del 14 dicembre 2026, fermo come il profilo:
+ * in cima io e lei col punteggio generale e il livello; il selettore delle sezioni; le due sagome sovrapposte (la mia
+ * piena, la sua a contorno) con accanto i punti della sezione e la differenza; una riga per esercizio con i miei
+ * punti, i suoi, freccia e differenza, e le due barre sulla scala intera 0–600 (nell'Endurance 0–100%). Solo le righe
+ * scorrono. Ogni riga ha la sua frase per il lettore di schermo; i numeri a vista sono nascosti a lui.
  */
-export function CompareView({
-  theirs,
-  name,
-  section,
-  onSection,
-  onBack,
-}: {
-  theirs: ScoresSummary;
-  name: string;
-  section: ProfileSectionId;
-  onSection: (id: ProfileSectionId) => void;
-  onBack: () => void;
-}) {
-  // entrando nel confronto il fuoco va su «Profilo di …»: il lettore di schermo sa dov'è e come tornare
-  const backRef = useRef<HTMLButtonElement>(null);
-  useEffect(() => backRef.current?.focus(), []);
+export function CompareView({ theirs, name, section, onSection }: { theirs: ScoresSummary; name: string; section: ProfileSectionId; onSection: (id: ProfileSectionId) => void }) {
   const level = useLevel();
   const places = useEndurancePlaces();
-  const who = firstName(name);
   const mine = useMemo(() => scoresSummary(myScores(level.summary, places.data)), [level.summary, places.data]);
   const loading = level.isLoading || places.isLoading;
 
   return (
     <div className="cmp">
-      <button type="button" ref={backRef} className="cmp-back" onClick={onBack}>
-        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-          <path d="m15 6-6 6 6 6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-        Profilo di {who}
-      </button>
       {loading ? (
         <Skeleton inline />
       ) : level.error ? (
@@ -85,6 +69,7 @@ function Body({
   const who = firstName(name);
   const head = compareHead(mine, theirs, name);
   const s = compareSection(mine, theirs, section, name);
+  const unit = section === 'endurance' ? '' : ' pt';
   return (
     <>
       {!hasScores(mine) && (
@@ -95,95 +80,78 @@ function Body({
         </div>
       )}
 
-      <div className="cmp-head">
-        <p className="sr-only">{head.speech}</p>
-        <div className="cmp-sides" aria-hidden="true">
-          <div className="cmp-side me">
-            <span className="cmp-who">
-              <i className="cmp-key me" />
-              Tu
-            </span>
-            <b>{head.mine.level}</b>
-            <span className="cmp-pts">
-              <b>{head.mine.points}</b> pt
-            </span>
-          </div>
-          <div className="cmp-side them">
-            <span className="cmp-who">
-              <i className="cmp-key them" />
-              {who}
-            </span>
-            <b>{head.theirs.level}</b>
-            <span className="cmp-pts">
-              <b>{head.theirs.points}</b> pt
-            </span>
-          </div>
+      <p className="sr-only">{head.speech}</p>
+      <div className="cmp-sides" aria-hidden="true">
+        <div className="cmp-side me">
+          <span className="cmp-who">
+            <i className="cmp-key me" />
+            <span>Tu</span>
+            {head.lead !== 'even' && (
+              <b className={`cmp-gd${leadClass(head.lead)}`}>
+                <Arrow lead={head.lead} />
+                {head.diff}
+              </b>
+            )}
+          </span>
+          <span className="cmp-score">
+            <b>{head.mine.points}</b> pt · <em>{head.mine.level}</em>
+          </span>
         </div>
-        <p className={`cmp-total${leadClass(head.lead)}`} aria-hidden="true">
-          <Arrow lead={head.lead} />
-          {head.lead === 'even' ? 'Pari nel generale' : `${head.diff} pt nel generale`}
-        </p>
+        <div className="cmp-side them">
+          <span className="cmp-who">
+            <i className="cmp-key them" />
+            <span>{who}</span>
+          </span>
+          <span className="cmp-score">
+            <b>{head.theirs.points}</b> pt · <em>{head.theirs.level}</em>
+          </span>
+        </div>
       </div>
 
-      <div className="ps-sec">
-        <Seg label="Sezione del confronto" value={section} options={PROFILE_SECTIONS.map((x) => ({ v: x.id, l: x.label }))} onChange={onSection} />
-        <div className="ps-sec-h">
-          <h3>{s.title}</h3>
+      <SectionTabs tabs={TABS} value={section} onPick={onSection} idPrefix="cmp-tab" panelId="cmp-panel" label="Sezioni del confronto" />
+
+      <div className="cmp-top">
+        <div className="cmp-chart">
+          {/* `key`: cambiando sezione le sagome rinascono dal centro */}
+          <Pentagon key={section} scale={s.chart.mine} other={s.chart.theirs} label={s.chartText} />
+        </div>
+        <div className="cmp-sec">
+          <small>{s.title}</small>
           {s.speech && <span className="sr-only">{s.speech}</span>}
           {s.mine !== null || s.theirs !== null ? (
-            <span className={`cmp-sec-v${leadClass(s.lead)}`} aria-hidden="true">
-              {s.mine ?? '–'} · {s.theirs ?? '–'}
+            <>
+              <p className="cmp-vs" aria-hidden="true">
+                <b className="me">{s.mine ?? '–'}</b>
+                <small>vs</small>
+                <b>{s.theirs ?? '–'}</b>
+              </p>
               {s.diff !== null && (
-                <b>
+                <p className={`cmp-sec-d${leadClass(s.lead)}`} aria-hidden="true">
                   <Arrow lead={s.lead} />
-                  {s.lead === 'even' ? 'pari' : s.diff}
-                </b>
+                  {s.lead === 'even' ? 'pari' : `${s.diff}${unit}`}
+                </p>
               )}
-            </span>
+            </>
           ) : (
-            s.id === 'altro' && <span>non conta nel generale</span>
+            s.id === 'altro' && <p className="cmp-sec-n">Non conta nel generale</p>
           )}
+          <p className="cmp-sum">{s.summary}</p>
         </div>
+      </div>
 
-        {s.chart && (
-          <>
-            <div className="ps-penta">
-              {/* `key`: cambiando sezione le sagome rinascono dal centro */}
-              <Pentagon key={section} scale={s.chart.mine} other={s.chart.theirs} label={s.chartText ?? undefined} />
-            </div>
-            <p className="cmp-legend" aria-hidden="true">
-              <span>
-                <i className="cmp-key me" />
-                Tu
-              </span>
-              <span>
-                <i className="cmp-key them" />
-                {who}
-              </span>
-            </p>
-          </>
-        )}
-
-        <p className="cmp-sum">{s.summary}</p>
+      <div className="cmp-panel" id="cmp-panel" role="tabpanel" aria-labelledby={`cmp-tab-${section}`}>
         {section === 'endurance' && enduranceError && <p className="hint">Non riesco a leggere la tua Endurance: le tue righe restano senza record finché non torna la rete.</p>}
-
-        <div className="cmp-cols" aria-hidden="true">
-          <span />
-          <span>Tu</span>
-          <span>{who}</span>
-          <span />
-        </div>
         <ul className="cmp-rows">
           {s.rows.map((r) => (
-            <li key={r.key}>
+            <li key={r.key} className="card cmp-row">
               <span className="sr-only">{r.speech}</span>
-              <div className="cmp-row" aria-hidden="true">
+              <div className="cmp-row-h" aria-hidden="true">
                 <b className="cmp-name">{r.label}</b>
-                <span className="cmp-v">
+                <span className="cmp-v me">
                   {r.mine}
                   {r.minePlace && <small>{r.minePlace}</small>}
                 </span>
-                <span className="cmp-v them">
+                <span className="cmp-v">
                   {r.theirs}
                   {r.theirsPlace && <small>{r.theirsPlace}</small>}
                 </span>
@@ -192,10 +160,15 @@ function Body({
                   {r.diff}
                 </span>
               </div>
+              <span className="cmp-bars" aria-hidden="true">
+                <span className="zbar">{r.bar.mine > 0 && <i style={{ width: `${r.bar.mine}%` }} />}</span>
+                <span className="zbar them">{r.bar.theirs > 0 && <i style={{ width: `${r.bar.theirs}%` }} />}</span>
+              </span>
             </li>
           ))}
         </ul>
-        {s.note && <p className="hint mt-12">{s.note}</p>}
+        {/* di Altro lo dice già il riquadro accanto al grafico */}
+        {s.note && section !== 'altro' && <p className="hint cmp-note">{s.note}</p>}
       </div>
     </>
   );
