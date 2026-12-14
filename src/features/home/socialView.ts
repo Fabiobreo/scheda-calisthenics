@@ -8,7 +8,19 @@ import { shortDate } from '../../lib/dates';
 import { BAND_NAMES, BAND_ORDER, CHAINS, ENDURANCE, enduranceLevelOf, EXERCISES, chainRule, levelOf, totalLevelOf, type BandId, type EnduranceId } from '../../lib/levels';
 import { countryName, province } from '../../lib/places';
 import { METRICS, metricTitle } from '../classifiche/rankingView';
-import { barOrder, chainName, enduranceBar, enduranceScale, exerciseBar, pentagonScale, recordText, sectionTabs, type PentagonScale, type SectionTab } from '../livello/levelView';
+import {
+  barOrder,
+  chainName,
+  enduranceBar,
+  enduranceRealText,
+  enduranceScale,
+  exerciseBar,
+  pentagonScale,
+  recordText,
+  sectionTabs,
+  type PentagonScale,
+  type SectionTab,
+} from '../livello/levelView';
 
 /** Nome del livello dalla fascia che dà il database (0 = Base … 5 = Leggenda, livello generale v3). */
 export function bandName(band: number): string {
@@ -193,8 +205,10 @@ export interface ProfileBar {
   reached: boolean;
   /** posizione in Endurance ("3°"); null altrove o senza record */
   position: string | null;
-  /** le catene dell'esercizio, per la tendina coi record condivisi; vuoto in Endurance (niente tendina) */
+  /** le catene dell'esercizio, per la tendina coi record condivisi; vuoto in Endurance */
   chains: readonly string[];
+  /** Endurance: la voce del suo record (catena e variante), per la tendina; null negli esercizi a punti */
+  endurance: EnduranceEntry | null;
   /** la barra letta come frase */
   aria: string;
 }
@@ -219,8 +233,8 @@ export const profileTabs = (summary: ScoresSummary): SectionTab[] => sectionTabs
 
 /**
  * Una sezione del profilo di una persona, disposta come la pagina Livello (feedback di Michael del 14 dicembre 2026):
- * il grafico e una barra per esercizio, nello stesso ordine e con gli stessi testi. Dell'Endurance solo percentuale e
- * posizione (mai ripetizioni né peso corporeo, nemmeno equivalenti).
+ * il grafico e una barra per esercizio, nello stesso ordine e con gli stessi testi. Sulle barre dell'Endurance solo
+ * percentuale e posizione; il record (le ripetizioni, mai il peso) è nella tendina, per chi vede i record.
  */
 export function profileSection(summary: ScoresSummary, id: ProfileSectionId): ProfileSection {
   const title = PROFILE_SECTIONS.find((s) => s.id === id)!.label;
@@ -228,7 +242,17 @@ export function profileSection(summary: ScoresSummary, id: ProfileSectionId): Pr
     const places = placesOf(summary);
     const bars = ENDURANCE.map((e): ProfileBar => {
       const b = enduranceBar(e.id, places[e.id], null);
-      return { key: e.id, name: b.name, sub: b.sub, percent: b.percent, reached: b.percent !== null, position: b.position, chains: [], aria: b.aria };
+      return {
+        key: e.id,
+        name: b.name,
+        sub: b.sub,
+        percent: b.percent,
+        reached: b.percent !== null,
+        position: b.position,
+        chains: [],
+        endurance: { chainId: e.chainId, stage: e.entry },
+        aria: b.aria,
+      };
     });
     const any = summary.endurance.some((e) => e.place);
     return {
@@ -242,7 +266,8 @@ export function profileSection(summary: ScoresSummary, id: ProfileSectionId): Pr
   const exercises = summary.exercises.filter((e) => e.section === id);
   const bars = barOrder(exercises).map((e): ProfileBar => {
     const b = exerciseBar(e);
-    return { key: e.exerciseId, name: b.name, sub: b.sub, percent: b.percent, reached: e.band !== null, position: null, chains: EXERCISES.find((x) => x.id === e.exerciseId)?.chains ?? [], aria: b.aria };
+    const chains = EXERCISES.find((x) => x.id === e.exerciseId)?.chains ?? [];
+    return { key: e.exerciseId, name: b.name, sub: b.sub, percent: b.percent, reached: e.band !== null, position: null, chains, endurance: null, aria: b.aria };
   });
   return {
     id,
@@ -268,6 +293,23 @@ export function chainShared(chains: readonly string[], records: readonly RecordN
     const r = records.find((x) => x.subId === chainId);
     return { chainId, name: chainName(chainId), record: r ? recordText(r) : null, date: r?.date ?? null };
   });
+}
+
+/** Voce di un record di Endurance: trazioni, muscle up e dip "ripetizioni", push up nella catena della panca piana. */
+export interface EnduranceEntry {
+  chainId: string;
+  stage: string;
+}
+
+/**
+ * La tendina di una barra di Endurance (feedback di Michael del 15 dicembre 2026): il record condiviso più alto della
+ * sua voce, "28 reps" (il peso corporeo non arriva mai). `records` sono tutti i record condivisi, non solo il migliore
+ * di ogni catena: la voce di Endurance spesso non lo è (le trazioni zavorrate valgono di più).
+ */
+export function enduranceShared(entry: EnduranceEntry, records: readonly RecordNews[]): ChainShared {
+  const best = records.filter((r) => r.subId === entry.chainId && r.stage === entry.stage).reduce<RecordNews | null>((a, r) => (!a || r.value > a.value ? r : a), null);
+  const name = chainRule(entry.chainId)?.entries.find((e) => e.id === entry.stage)?.name ?? chainName(entry.chainId);
+  return { chainId: entry.chainId, name, record: best ? enduranceRealText({ reps: best.value, bodyweightKg: null }) : null, date: best?.date ?? null };
 }
 
 /**

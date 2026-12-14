@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { FeedEvent } from '../../data/types';
-import { BAND_ORDER, BAND_WIDTH, CHAINS, EXERCISES, POINT_METRICS, SCORE_METRICS } from '../../lib/levels';
+import { BAND_ORDER, BAND_WIDTH, CHAINS, ENDURANCE, EXERCISES, POINT_METRICS, SCORE_METRICS } from '../../lib/levels';
 import { metricTitle } from '../classifiche/rankingView';
 import { recordText } from '../livello/levelView';
 import {
   bandName,
   bestRecords,
   chainShared,
+  enduranceShared,
   followButton,
   followLink,
   initial,
@@ -59,6 +60,20 @@ it('follow_user nel database crea sempre una richiesta', () => {
   expect(body, 'funzione follow_user').toBeTruthy();
   expect(body).toMatch(/values \(me, p_user, 'pending'\)/);
   expect(body).not.toMatch(/'accepted'/);
+});
+
+/** Ticket 48 (0027): l'ultima person_profile() manda agli amici i record delle voci di Endurance, scritte a mano. */
+it('person_profile nel database conosce le voci di Endurance del motore', () => {
+  const files = import.meta.glob<string>('../../../supabase/migrations/*.sql', { query: '?raw', import: 'default', eager: true });
+  const sql = Object.keys(files)
+    .sort()
+    .map((f) => files[f])
+    .join('\n');
+  const body = [...sql.matchAll(/function public\.person_profile\(p_user uuid\)[\s\S]*?\n\$\$;/g)].at(-1)?.[0];
+  expect(body, 'funzione person_profile').toBeTruthy();
+  const pairs = [...body!.matchAll(/\('([a-z-]+)', '([a-z-]+)'\)/g)].map((m) => `${m[1]} ${m[2]}`);
+  expect(pairs.sort()).toEqual(ENDURANCE.map((e) => `${e.chainId} ${e.entry}`).sort());
+  expect(body).toMatch(/r\.shared and p\.share_records/);
 });
 
 describe('una persona', () => {
@@ -265,7 +280,7 @@ describe('profilo di una persona', () => {
     expect(zav.chart.axes).toHaveLength(5);
   });
 
-  it('Endurance: percentuale e posizione, mai ripetizioni, e nessuna tendina', () => {
+  it('Endurance: sulle barre percentuale e posizione, mai ripetizioni; la tendina sulla voce del record', () => {
     const e = profileSection(someone(), 'endurance');
     expect(e.bars.map((b) => [b.name, b.sub, b.percent, b.position, b.reached])).toEqual([
       ['Trazioni', 'Leggenda', 97, '2°', true],
@@ -274,11 +289,27 @@ describe('profilo di una persona', () => {
       ['Push ups', 'Nessun record', null, null, false],
     ]);
     expect(e.bars.every((b) => b.chains.length === 0)).toBe(true);
+    expect(e.bars.map((b) => b.endurance)).toEqual([
+      { chainId: 'trazioni', stage: 'ripetizioni' },
+      { chainId: 'muscle-up', stage: 'ripetizioni' },
+      { chainId: 'dip', stage: 'ripetizioni' },
+      { chainId: 'panca-piana', stage: 'push-up' },
+    ]);
     expect(e.chart.kind).toBe('endurance');
     expect(e.chart.axes).toHaveLength(4);
-    expect(JSON.stringify(e)).not.toMatch(/rip|reps|kg|peso/i);
+    expect(JSON.stringify(e.bars.map((b) => [b.name, b.sub, b.aria]))).not.toMatch(/reps|kg|peso/i);
     const none = profileSection(scoresSummary({ ...someone(), general: 0, endurance: { trazioni: null, 'muscle-up': null, dip: null, 'push-up': null } } as never), 'endurance');
     expect(none.note).toBe('Nessun record di Endurance finora.');
+  });
+
+  it('tendina di Endurance: il record più alto della voce tra tutti quelli condivisi, mai il peso', () => {
+    const r = (subId: string, stage: string, value: number, date: string): RecordNews => ({ subId, stage, value, date, gained: null });
+    const all = [r('trazioni', 'zavorra', 30, '2026-12-01'), r('trazioni', 'ripetizioni', 28, '2026-12-10'), r('trazioni', 'ripetizioni', 7, '2026-11-02'), r('panca-piana', 'push-up', 42, '2026-12-12')];
+    expect(enduranceShared({ chainId: 'trazioni', stage: 'ripetizioni' }, all)).toEqual({ chainId: 'trazioni', name: 'Trazioni a ripetizioni', record: '28 reps', date: '2026-12-10' });
+    expect(enduranceShared({ chainId: 'panca-piana', stage: 'push-up' }, all)).toMatchObject({ name: 'Push up', record: '42 reps' });
+    expect(enduranceShared({ chainId: 'dip', stage: 'ripetizioni' }, all)).toEqual({ chainId: 'dip', name: 'Dip a ripetizioni', record: null, date: null });
+    // il migliore della catena trazioni è lo zavorrato: la tendina di Zavorre lo mostra, quella di Endurance no
+    expect(bestRecords(all).find((x) => x.subId === 'trazioni')?.stage).toBe('zavorra');
   });
 
   it('Altro sul rombo come in Livello, e la nota che non conta nel generale', () => {

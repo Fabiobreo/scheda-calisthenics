@@ -7,7 +7,8 @@
   scorrere su e giù se premi i menù a tendina"; e "questo bug dell'avatar anche un altro in palestra ce l'ha".
 - **Figura professionale**: frontend + UI designer.
 - **Dipende da**: 45 (busti), 46 (chi vede cosa), 47 (Confronta). **Stima**: M.
-- **Stato**: fatto e pubblicato il 14/12. Nessuna migration, nessun dato nuovo dal server. Provato nella demo con
+- **Stato**: fatto e pubblicato il 14/12, senza migration. Il 15/12 la migration `0027` (record di Endurance nel
+  profilo, sotto), pubblicata il 15/12. Provato nella demo con
   Chromium e WebKit a 390×844, 360×640 (Marmo) e 1280×800; test aggiornati (510 passano).
 
 ## Il busto tinto fuori posto (bug)
@@ -98,8 +99,8 @@ utente tanto è ovvio". Su Endurance in Livello ("spostarli affianco all'eserciz
 - **Bottoni**: «✓ Segui» quando la segui (il lettore di schermo dice ancora «Segui già»). «Segui» e «Confronta»
   hanno angoli, testo (13 px) e bordo delle schede delle sezioni; sono alti 36 px a vista, ma il tocco vale 44 px
   (un'area invisibile 4 px sopra e sotto). L'audit li conterà sotto i 44 px, perché misura il riquadro.
-- **Grafico del profilo**: solo le sigle (Pentagon `bare`); le percentuali sono sulle barre e nel testo alternativo.
-  In Livello le percentuali nel grafico restano: Michael parlava del profilo.
+- **Grafico del profilo e di Livello**: solo le sigle (Pentagon `bare`); le percentuali sono sulle barre e nel testo
+  alternativo. Tolte poi anche in Livello (e nella vista del trainer), su richiesta della stessa sera.
 - **Frase sulla privacy** ("qui solo i record condivisi con chi segue Giulia: peso corporeo e altri record restano
   privati"): non più sotto le barre ma in fondo alla tendina aperta, dove si guardano i record. La frase per chi non
   segue ancora è di una riga ("Per vedere i record di Luca, tocca «Segui».", "I record di Luca si vedono quando
@@ -109,6 +110,27 @@ utente tanto è ovvio". Su Endurance in Livello ("spostarli affianco all'eserciz
 - Riquadro sotto il selettore: cinque barre (profilo) o cinque righe (confronto), senza più frasi. A 376×786
   profilo (parte alta 134 px) e confronto (118 px) stanno in una schermata in tutte le sezioni; anche il profilo di
   chi non segui (108 px). Sotto i 700 px di altezza (360×640) scorrono ancora le barre.
+
+## Record di Endurance nel profilo (15/12)
+
+Michael, con lo screenshot del profilo di Felix su Endurance: "su Endurance non si vedono i record degli utenti. Si
+potrebbe mettere il menù a tendina come per le altre".
+
+- **Perché non c'erano**: i record del profilo vengono dalle novità "record", che nascono solo quando salgono i punti
+  di un esercizio. Un record di Endurance quasi mai li fa salire (le trazioni a ripetizioni danno punti fino a 7,
+  oltre conta la zavorra), quindi non arrivava mai.
+- **Migration `0027_profilo_record_endurance.sql`**: agli amici (io, o chi seguo con richiesta accettata) il profilo
+  manda anche, per le 4 voci di Endurance, il miglior record condiviso (`level_records.shared` e
+  `profiles.share_records`, le stesse condizioni di una novità): voce, ripetizioni, data; mai il peso corporeo. Chi
+  non è amico non vede record, come prima. Classifiche e conti dell'Endurance non cambiano. Le novità in Home non
+  cambiano. Forma del risultato invariata (le app di prima la leggono senza errori). Provata su PGlite con
+  `scripts/prova-migration-0027.mjs` (amico, non amico, record non condiviso, condivisione spenta, blocco, peso;
+  levels, social, rankings ed endurance.test.sql verdi), **non** su Supabase. Va sul database col push su main.
+- **App**: le barre di Endurance del profilo si aprono a tendina come le altre, con una riga: la voce ("Trazioni a
+  ripetizioni", "Push up") e "Record: 25 reps · 5 dic", o "Nessun record condiviso". Il record è il più alto della
+  voce tra tutti quelli condivisi, non il migliore della catena (le trazioni zavorrate restano nella tendina di
+  Zavorre). La demo fa lo stesso (`demoRepo.personProfile`).
+- Un test (`social.test.ts`) controlla che le 4 voci scritte nella migration siano quelle di `ENDURANCE` nelle regole.
 
 ## Criteri di accettazione
 

@@ -1,6 +1,8 @@
 -- Endurance (migration 0025, ticket 42): il miglior record di ogni esercizio lo scrive l'app di ognuno; percentuale e
 -- posizione le calcola il server su tutti gli utenti, coi conti di `enduranceRanking` (src/lib/levels/v3/engine.ts:
--- il confronto su dati a caso è in scripts/prova-migration-0025.mjs). Ripetizioni e peso non escono mai.
+-- il confronto su dati a caso è in scripts/prova-migration-0025.mjs). Ripetizioni e peso non escono mai da
+-- classifiche e conti dell'Endurance; il record condiviso (ripetizioni, mai il peso) lo vedono gli amici nel profilo,
+-- come gli altri record (0027, provata in scripts/prova-migration-0027.mjs).
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(30);

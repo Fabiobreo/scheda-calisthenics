@@ -14,6 +14,7 @@ import { firstName, hasScores } from './compareView';
 import {
   bestRecords,
   chainShared,
+  enduranceShared,
   followButton,
   personHero,
   personName,
@@ -62,7 +63,10 @@ export function PersonSheet({ person, onClose }: { person: PersonRef; onClose: (
   const p = profile.data;
   const name = personName(p?.card.name ?? person.name);
   // un record per catena, il migliore (ticket 44): lo storico resta nelle novità
-  const records = bestRecords((p?.records ?? []).map(sharedRecord).filter((r): r is RecordNews => r !== null));
+  // tutti i record condivisi (uno per voce, il più alto) servono all'Endurance; le tendine degli esercizi a punti
+  // mostrano il migliore di ogni catena
+  const shared = (p?.records ?? []).map(sharedRecord).filter((r): r is RecordNews => r !== null);
+  const records = bestRecords(shared);
   // `scores` senza `general`: risposta di un database di prima della 0025, come se non avesse punti
   const level = p?.scores && typeof p.scores.general === 'number' ? scoresSummary(p.scores) : null;
   const locked = p ? recordsLockedText(firstName(name), p.card.relation, p.visible) : null;
@@ -190,7 +194,7 @@ export function PersonSheet({ person, onClose }: { person: PersonRef; onClose: (
                 <Bars
                   bars={s.bars}
                   section={s.title}
-                  records={locked === null ? records : null}
+                  records={locked === null ? { best: records, all: shared } : null}
                   privacy={isMe ? 'Qui solo i record che condividi con chi ti segue' : `Qui solo i record condivisi con chi segue ${firstName(name)}`}
                   open={open}
                   onToggle={toggle}
@@ -213,8 +217,8 @@ export function PersonSheet({ person, onClose }: { person: PersonRef; onClose: (
 
 /**
  * Le barre di una sezione, come nella pagina Livello. Con i record visibili (`records` non null) un esercizio si apre
- * a tendina sulle sue catene; senza, e nell'Endurance, la barra non si apre. Frecce, Inizio e Fine passano da
- * un'intestazione all'altra.
+ * a tendina sulle sue catene, uno di Endurance sul record della sua voce; senza, la barra non si apre. Frecce, Inizio
+ * e Fine passano da un'intestazione all'altra.
  */
 function Bars({
   bars,
@@ -226,7 +230,7 @@ function Bars({
 }: {
   bars: ProfileBar[];
   section: string;
-  records: RecordNews[] | null;
+  records: SharedRecords | null;
   privacy: string;
   open: string | null;
   onToggle: (key: string) => void;
@@ -249,11 +253,17 @@ function Bars({
   );
 }
 
-function Bar({ bar, records, privacy, open, onToggle }: { bar: ProfileBar; records: RecordNews[] | null; privacy: string; open: boolean; onToggle: () => void }) {
+/** I record che si vedono: il migliore di ogni catena (esercizi a punti) e tutti, uno per voce (Endurance). */
+interface SharedRecords {
+  best: RecordNews[];
+  all: RecordNews[];
+}
+
+function Bar({ bar, records, privacy, open, onToggle }: { bar: ProfileBar; records: SharedRecords | null; privacy: string; open: boolean; onToggle: () => void }) {
   const id = `ps-cat-${bar.key}`;
   const head = useRef<HTMLButtonElement>(null);
-  const endurance = bar.chains.length === 0;
-  const canOpen = !endurance && records !== null;
+  const endurance = bar.endurance !== null;
+  const canOpen = records !== null && (endurance || bar.chains.length > 0);
   const fill = (bar.percent ?? 0) > 0 && <i style={{ width: `${bar.percent}%` }} />;
   // i pezzi a vista; il lettore di schermo legge `bar.aria`
   const parts = (
@@ -313,7 +323,7 @@ function Bar({ bar, records, privacy, open, onToggle }: { bar: ProfileBar; recor
           }}
         >
           <ul className="lv-chains">
-            {chainShared(bar.chains, records).map((c) => (
+            {(bar.endurance ? [enduranceShared(bar.endurance, records.all)] : chainShared(bar.chains, records.best)).map((c) => (
               <li key={c.chainId} className="ps-chain">
                 <b>{c.name}</b>
                 <small>{c.record ? `Record: ${c.record}${c.date ? ` · ${shortDate(c.date)}` : ''}` : 'Nessun record condiviso'}</small>

@@ -53,7 +53,7 @@ function useAnimated(target: number[], fromZero: boolean): number[] {
  * il grafico piccolo mette ai vertici solo le sigle: una sola percentuale accanto a due sagome confonderebbe.
  * Senza `other` e senza `label` il disegno è quello di sempre.
  *
- * `bare` (grafico piccolo): ai vertici solo le sigle, senza percentuali (il profilo di una persona: le percentuali
+ * `bare` (grafico piccolo): ai vertici solo le sigle, senza percentuali (Livello e profilo di una persona: le percentuali
  * sono già sulle barre sotto, feedback di Michael del 14 dicembre 2026). Il testo alternativo le dice comunque.
  */
 export function Pentagon({

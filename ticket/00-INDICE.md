@@ -178,7 +178,7 @@ Il numero 43 è l'aspetto in Account (Notte/Marmo, metalli), fatto senza file di
 
 | # | Ticket | Figura principale | Stima | Stato |
 |---|--------|-------------------|-------|-------|
-| 48 | [Profilo e Confronta come la pagina Livello, e il busto tinto fuori posto](48-profilo-e-confronta-come-livello.md) | Frontend + UI designer | M | fatto e pubblicato il 14/12, nessuna migration; la sera busto e grafico della stessa misura in ogni sezione, profilo e confronto in una schermata, bottoni più piccoli (seconda e terza richiesta di Michael); provato nella demo (Chromium e WebKit); 5 scelte da confermare a Michael (nel ticket) |
+| 48 | [Profilo e Confronta come la pagina Livello, e il busto tinto fuori posto](48-profilo-e-confronta-come-livello.md) | Frontend + UI designer | M | fatto e pubblicato il 14/12, nessuna migration; la sera busto e grafico della stessa misura in ogni sezione, profilo e confronto in una schermata, bottoni più piccoli (seconda e terza richiesta di Michael); il 15/12 record di Endurance nel profilo, migration `0027`; provato nella demo (Chromium e WebKit); 5 scelte da confermare a Michael (nel ticket) |
 
 ### Ordine e rilasci
 

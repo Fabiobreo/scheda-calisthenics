@@ -158,7 +158,8 @@ export function LivelloView() {
         {/* grado e percentuale sono nella testata; nella vista del trainer la testata è la sua: qui c'è il grado dell'atleta */}
         <section className="lv-hero" aria-label={focus.aria}>
           <Bust band={focus.band} />
-          <Pentagon scale={scale} />
+          {/* solo le sigle: le percentuali sono sulle barre sotto (Michael, 14 dicembre 2026) */}
+          <Pentagon scale={scale} bare />
           <button type="button" className="lv-info" onClick={() => setLevels(focus.scope)} aria-haspopup="dialog" aria-label={`${focus.aria}: vedi tutti i livelli`}>
             <InfoIcon />
           </button>

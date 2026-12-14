@@ -313,14 +313,19 @@ export function createDemoRepo(w: DemoWorld, userId: string): Repo {
       if (!target) return null;
       if (id !== me && (target.displayName === null || blockedWith(w, me, id))) return null;
       const visible = id === me || followOf(w, me, id)?.status === 'accepted';
-      // il record migliore per voce, dalle novità "record" (come la migration 0023)
+      // il record migliore per voce, dalle novità "record" (come la migration 0023) e, per le 4 voci dell'Endurance,
+      // anche dai record condivisi (come la 0027)
       const best = new Map<string, { payload: Record<string, unknown>; createdAt: string }>();
-      for (const e of w.events) {
-        if (e.actorId !== id || e.kind !== 'record') continue;
-        const key = `${String(e.payload.subId)}|${String(e.payload.stage)}`;
+      const keep = (payload: Record<string, unknown>, createdAt: string) => {
+        const key = `${String(payload.subId)}|${String(payload.stage)}`;
         const cur = best.get(key);
-        if (!cur || Number(e.payload.value) > Number(cur.payload.value)) best.set(key, { payload: e.payload, createdAt: e.createdAt });
-      }
+        if (!cur || Number(payload.value) > Number(cur.payload.value)) best.set(key, { payload, createdAt });
+      };
+      for (const e of w.events) if (e.actorId === id && e.kind === 'record') keep(e.payload, e.createdAt);
+      const endurance = new Set(ENDURANCE.map((e) => `${e.chainId}|${e.entry}`));
+      if (target.shareRecords)
+        for (const r of target.records)
+          if (r.shared && endurance.has(`${r.subId}|${r.stage}`)) keep({ subId: r.subId, stage: r.stage, value: r.value, date: r.date, gained: null }, r.createdAt);
       const records = visible ? [...best.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map((x) => copy(x.payload)) : [];
       return { card: card(w, me, id), visible, scores: personScores(w, target), records } satisfies PersonProfile;
     },
