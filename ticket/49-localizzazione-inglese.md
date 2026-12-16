@@ -4,8 +4,10 @@
 - **Figura professionale**: full-stack + PO (glossario, informativa).
 - **Dipende da**: niente per le fasi 1–4; A24 (email) dipende dall'SMTP di A20.
 - **Stima**: L, in 5 fasi pubblicabili una alla volta.
-- **Stato**: piano approvato da Fabio il 16/12 (con le date britanniche). **Fase 1 fatta il 16/12** sul ramo `i18n-fase-1`,
-  non ancora unita né pubblicata (dettagli sotto). Fasi 2–5 da fare; la 3 aspetta il glossario approvato da Michael.
+- **Stato**: piano approvato da Fabio il 16/12 (con le date britanniche). **Fase 1 pubblicata il 16/12** (50a44a2).
+  **Fase 2 fatta il 17/12**: il glossario completo è in [`riferimenti/49-glossario.md`](riferimenti/49-glossario.md),
+  in attesa delle risposte di Michael e Fabio (dettagli sotto). Fasi 3–5 da fare; la 3 parte con il glossario
+  approvato.
 
 ## Situazione di partenza
 
@@ -81,7 +83,26 @@ unità di `levelView`. Da rivedere con Michael: le traduzioni dei testi comuni (
 "Night/Marble" e i metalli.
 
 ### 2. Glossario
-Una pagina con i termini fissi, approvata **prima** di tradurre le schermate (proposta sotto).
+Una pagina con i termini fissi, approvata **prima** di tradurre le schermate.
+
+#### Fatto (fase 2, 17/12)
+
+- **La pagina**: [`riferimenti/49-glossario.md`](riferimenti/49-glossario.md), circa 200 termini numerati in 10
+  sezioni: scelte generali (ortografia, trattini, plurali, maiuscole, sigle), navigazione, allenamento, Livello, le 14
+  barre e i 4 esercizi di Endurance, le voci dei record, social, trainer, aspetto e account, i 54 esercizi del
+  catalogo. I nomi del Livello e del catalogo sono presi dal codice (`lib/levels/v3`, migration 0010 e 0016), le
+  parole delle schermate dai testi veri dell'app. Ogni riga dice chi decide (Michael o Fabio).
+- **Da mandare a Michael**: la stessa pagina come documento commentabile,
+  [Kalos in inglese: glossario da approvare](https://claude.ai/artifact/RS3dJoB2Jc4mXBFmpxT3Ee), privato di Fabio
+  finché non lo condivide (si può anche esportare in PDF). Si risponde col numero della riga; il silenzio vale come
+  approvazione.
+- **Otto domande vere**, in fondo alla pagina: Trainer → Coach; ortografia britannica e Scheda → Programme; nomi dei
+  livelli; Military → Overhead press; Massimale → 1RM; Novità → Activity; nomi delle skill di tirata e spinta;
+  Altro → Other.
+- **Cambia rispetto alla prima proposta del ticket**: con l'ortografia britannica la scheda diventa "Programme" (era
+  "Program"), coerente con le date e con "Catalogue", già usato nella fase 1.
+- **Codice**: nessun termine cambiato. `src/lib/terms.ts` rimanda alla pagina; con le risposte si allinea lì, e nei
+  testi della fase 1 che usano un termine corretto, prima di cominciare la fase 3.
 
 ### 3. Schermate
 Una alla volta, ognuna pubblicabile perché l'inglese è ancora nascosto: accesso → Scheda e Logger → Esercizi e
@@ -94,21 +115,10 @@ Migration `name_en`, provata anche su dati esistenti, e traduzione degli errori 
 Informativa in inglese, giro completo in inglese a 360 px e a 376×786 (le schermate ferme), poi scelta della lingua
 visibile a tutti. Prima come "English (beta)" con alcuni utenti, poi riconoscimento automatico sui dispositivi nuovi.
 
-## Glossario, proposta
+## Glossario
 
-| Italiano | Inglese | | Italiano | Inglese |
-|---|---|---|---|---|
-| Scheda | Program | | Trazioni | Pull-ups |
-| Serie / rip. | Sets / reps | | Verticale | Handstand |
-| Recupero | Rest | | Bandiera | Human flag |
-| Tenuta | Hold | | Panca piana | Bench press |
-| Zavorre | Weighted | | Stacco da terra | Deadlift |
-| Tirata / Spinta | Pull / Push | | Military | Overhead press |
-| Statica / Dinamica | Static / Dynamic | | Affondi | Lunges |
-| Forza / Volume / Tecnico | Strength / Volume / Technique | | Piegamenti in verticale | Handstand push-ups |
-
-Livelli: Base → Beginner, Intermedio → Intermediate, Avanzato → Advanced, Elite → Elite, Titano → Titan,
-Leggenda → Legend.
+La prima proposta che stava qui (16 termini e i livelli) è dentro la pagina completa,
+[`riferimenti/49-glossario.md`](riferimenti/49-glossario.md): il glossario sta solo lì, per non averne due versioni.
 
 ## Criteri di accettazione
 
@@ -129,7 +139,8 @@ Leggenda → Legend.
 
 ## Da decidere
 
-- (Michael) Glossario e nomi dei livelli. Blocca la fase 3.
+- (Michael e Fabio) Risposte al [glossario](riferimenti/49-glossario.md), comprese le 8 domande in fondo e i nomi dei
+  livelli. Blocca la fase 3.
 - ~~(Fabio) Inglese britannico per le date ("16 Dec", settimana da lunedì)~~: approvato il 16/12.
 - (Fabio) Rilettura dell'informativa in inglese. Blocca la fase 5.
 - (Fabio) SMTP per le email nelle due lingue (A20 + A24). Non blocca: si apre anche senza.
