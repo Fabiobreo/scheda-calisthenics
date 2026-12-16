@@ -5,6 +5,7 @@ import { useToast } from '../app/toast';
 import type { Repo } from './repo';
 import { enqueue, netDown, newId, pendingFor, queue, QUEUE_FORMAT, type QueueOp } from './offline';
 import { enduranceToSave, scoreToSave } from './scoreSync';
+import { DATA_TEXT } from './text';
 import { todayStr } from '../lib/dates';
 import { enduranceBestRows, levelScores, levelSummary, type LevelRecord } from '../lib/levels';
 import { schemeOf, type CopyStep } from '../lib/share';
@@ -106,13 +107,13 @@ function useRepoMutation<A, R>(fn: (repo: Repo, args: A) => Promise<R>, keys: Qu
   return useMutation({
     mutationFn: (args: A) => fn(repo, args),
     onSuccess: () => okMsg && toast(okMsg),
-    onError: (e) => toast(dbMessage && e instanceof Error && e.message ? e.message : 'Non riesco a salvare. Riprova.'),
+    onError: (e) => toast(dbMessage && e instanceof Error && e.message ? e.message : DATA_TEXT.saveFailed),
     onSettled: () => Promise.all(keys.map((queryKey) => qc.invalidateQueries({ queryKey }))),
   });
 }
 
 /** Il salvataggio è rimasto sul telefono (ticket 27): l'utente deve sapere che non è ancora arrivato. */
-export const QUEUED_MSG = 'Salvato sul telefono: lo invio appena torna la rete';
+export const QUEUED_MSG = DATA_TEXT.queued;
 
 /**
  * Come `useRepoMutation`, ma senza rete il salvataggio va in coda invece di fallire (ticket 27): si vede subito nelle
@@ -158,13 +159,13 @@ function useQueuedMutation<A>(
       const msg = r.queued ? QUEUED_MSG : typeof okMsg === 'function' ? okMsg(r.result) : okMsg;
       if (msg) toast(msg);
     },
-    onError: (e) => toast(dbMessage && e instanceof Error && e.message ? e.message : 'Non riesco a salvare. Riprova.'),
+    onError: (e) => toast(dbMessage && e instanceof Error && e.message ? e.message : DATA_TEXT.saveFailed),
     onSettled: (r) => r?.queued || Promise.all(keys.map((queryKey) => qc.invalidateQueries({ queryKey }))),
   });
 }
 
 // luogo e visibilità cambiano le classifiche: si rileggono insieme al profilo
-export const useUpdateProfile = (okMsg = 'Profilo salvato') =>
+export const useUpdateProfile = (okMsg = DATA_TEXT.profileSaved) =>
   useRepoMutation((r, a: ProfilePatch) => r.updateProfile(a), [K.profile, K.ranking], okMsg);
 
 export function useLinks() {
@@ -189,7 +190,7 @@ export function useTrainerLock(): (p: PlanItem) => boolean {
   return (p) => p.assignedBy !== null && p.assignedBy === trainer;
 }
 
-export const useAcceptInvite = () => useRepoMutation((r, code: string) => r.acceptInvite(code), [K.links], 'Collegato al trainer', true);
+export const useAcceptInvite = () => useRepoMutation((r, code: string) => r.acceptInvite(code), [K.links], DATA_TEXT.linkedToTrainer, true);
 
 export const useEndLink = (okMsg: string) => useRepoMutation((r, id: string) => r.endLink(id), [K.links], okMsg, true);
 
@@ -198,12 +199,12 @@ export function useDeleteAccount() {
   const toast = useToast();
   return useMutation({
     mutationFn: () => repo.deleteAccount(),
-    onError: () => toast('Non riesco a eliminare l’account. Riprova.'),
+    onError: () => toast(DATA_TEXT.deleteAccountFailed),
   });
 }
 
 export const useCreateExercise = () =>
-  useRepoMutation((r, a: ExerciseInput) => r.createExercise(a), [K.exercises], 'Esercizio aggiunto');
+  useRepoMutation((r, a: ExerciseInput) => r.createExercise(a), [K.exercises], DATA_TEXT.exerciseAdded);
 
 export const useUpdateExercise = (okMsg?: string) =>
   useRepoMutation(
@@ -219,7 +220,7 @@ export const useArchiveExercise = () =>
   );
 
 export const useDeleteExercise = () =>
-  useRepoMutation((r, id: string) => r.deleteExercise(id), [K.exercises, K.entries, K.plan], 'Esercizio eliminato');
+  useRepoMutation((r, id: string) => r.deleteExercise(id), [K.exercises, K.entries, K.plan], DATA_TEXT.exerciseDeleted);
 
 /**
  * Aggiunge al programma una voce del catalogo che l'utente non ha tra i suoi esercizi attivi:
@@ -256,15 +257,15 @@ export const useReplacePlanExercise = () =>
       });
     },
     [K.exercises, K.plan],
-    'Esercizio cambiato',
+    DATA_TEXT.exerciseSwapped,
   );
 
-export const useCreateEntry = (okMsg = 'Salvato') => useQueuedMutation('createEntry', (a: EntryInput) => [a, newId()], [K.entries], okMsg);
+export const useCreateEntry = (okMsg = DATA_TEXT.saved) => useQueuedMutation('createEntry', (a: EntryInput) => [a, newId()], [K.entries], okMsg);
 
 export const useUpdateEntry = (okMsg?: string) =>
   useQueuedMutation('updateEntry', (a: { id: string; patch: Partial<EntryInput> }) => [a.id, a.patch], [K.entries], okMsg);
 
-export const useDeleteEntry = () => useQueuedMutation('deleteEntry', (id: string) => [id], [K.entries], 'Registrazione eliminata');
+export const useDeleteEntry = () => useQueuedMutation('deleteEntry', (id: string) => [id], [K.entries], DATA_TEXT.entryDeleted);
 
 export const useAddPlanItem = () =>
   useRepoMutation(
@@ -273,7 +274,7 @@ export const useAddPlanItem = () =>
   );
 
 export const useSetPlanScheme = () =>
-  useRepoMutation((r, a: { id: string; scheme: Scheme }) => r.setPlanScheme(a.id, a.scheme), [K.plan], 'Schema del giorno salvato');
+  useRepoMutation((r, a: { id: string; scheme: Scheme }) => r.setPlanScheme(a.id, a.scheme), [K.plan], DATA_TEXT.schemeSaved);
 
 export const useRemovePlanItem = () => useRepoMutation((r, id: string) => r.removePlanItem(id), [K.plan]);
 
@@ -326,7 +327,7 @@ export const useCreateProgram = () =>
 export const useUpdateProgram = (okMsg?: string) =>
   useRepoMutation((r, a: { id: string; patch: { name?: string; weeks?: number } }) => r.updateProgram(a.id, a.patch), [K.programs], okMsg);
 
-export const useDeleteProgram = () => useRepoMutation((r, id: string) => r.deleteProgram(id), [K.programs], 'Scheda eliminata');
+export const useDeleteProgram = () => useRepoMutation((r, id: string) => r.deleteProgram(id), [K.programs], DATA_TEXT.programDeleted);
 
 export const useAddProgramItems = (okMsg?: string) =>
   useRepoMutation((r, items: ProgramItemInput[]) => r.addProgramItems(items), [K.programItems, K.programs], okMsg);
@@ -476,13 +477,13 @@ export function useRanking(scope: RankingScope | null, metric: RankingMetric) {
   });
 }
 
-export const useCreateLevelRecord = (okMsg = 'Record salvato') =>
+export const useCreateLevelRecord = (okMsg = DATA_TEXT.recordSaved) =>
   useQueuedMutation('createLevelRecord', (a: LevelRecordInput) => [a, newId()], [K.levelRecords], okMsg);
 
-export const useUpdateLevelRecord = (okMsg = 'Record aggiornato') =>
+export const useUpdateLevelRecord = (okMsg = DATA_TEXT.recordUpdated) =>
   useQueuedMutation('updateLevelRecord', (a: { id: string; patch: Partial<LevelRecordInput> }) => [a.id, a.patch], [K.levelRecords], okMsg);
 
-export const useDeleteLevelRecord = () => useQueuedMutation('deleteLevelRecord', (id: string) => [id], [K.levelRecords], 'Record eliminato');
+export const useDeleteLevelRecord = () => useQueuedMutation('deleteLevelRecord', (id: string) => [id], [K.levelRecords], DATA_TEXT.recordDeleted);
 
 // ---------------------------------------------------------------------------------------------------------
 // Home social (ticket 39). Sono sempre i dati dell'utente che ha fatto l'accesso: la Home non si apre sui dati di un
@@ -555,20 +556,20 @@ const SOCIAL_KEYS = [K.social, K.ranking];
 
 /** "Segui": manda una richiesta che l'altro accetta (ticket 46). Senza rete resta in coda (ticket 27). */
 export const useFollow = () =>
-  useQueuedMutation('followUser', (userId: string) => [userId], SOCIAL_KEYS, (r) => (r === 'pending' ? 'Richiesta inviata' : 'Hai iniziato a seguire'), true);
+  useQueuedMutation('followUser', (userId: string) => [userId], SOCIAL_KEYS, (r) => (r === 'pending' ? DATA_TEXT.followRequested : DATA_TEXT.followStarted), true);
 
 export const useUnfollow = (okMsg: string) => useRepoMutation((r, id: string) => r.unfollowUser(id), SOCIAL_KEYS, okMsg, true);
-export const useAcceptFollow = () => useRepoMutation((r, id: string) => r.acceptFollow(id), SOCIAL_KEYS, 'Richiesta accettata', true);
-export const useRejectFollow = () => useRepoMutation((r, id: string) => r.rejectFollow(id), SOCIAL_KEYS, 'Richiesta rifiutata', true);
-export const useRemoveFollower = () => useRepoMutation((r, id: string) => r.removeFollower(id), SOCIAL_KEYS, 'Non ti segue più', true);
-export const useBlockUser = () => useRepoMutation((r, id: string) => r.blockUser(id), SOCIAL_KEYS, 'Persona bloccata', true);
-export const useUnblockUser = () => useRepoMutation((r, id: string) => r.unblockUser(id), SOCIAL_KEYS, 'Blocco tolto', true);
+export const useAcceptFollow = () => useRepoMutation((r, id: string) => r.acceptFollow(id), SOCIAL_KEYS, DATA_TEXT.followAccepted, true);
+export const useRejectFollow = () => useRepoMutation((r, id: string) => r.rejectFollow(id), SOCIAL_KEYS, DATA_TEXT.followRejected, true);
+export const useRemoveFollower = () => useRepoMutation((r, id: string) => r.removeFollower(id), SOCIAL_KEYS, DATA_TEXT.followerRemoved, true);
+export const useBlockUser = () => useRepoMutation((r, id: string) => r.blockUser(id), SOCIAL_KEYS, DATA_TEXT.userBlocked, true);
+export const useUnblockUser = () => useRepoMutation((r, id: string) => r.unblockUser(id), SOCIAL_KEYS, DATA_TEXT.userUnblocked, true);
 export const useReportUser = () =>
-  useRepoMutation((r, a: { userId: string; reason: string }) => r.reportUser(a.userId, a.reason), [], 'Segnalazione inviata', true);
+  useRepoMutation((r, a: { userId: string; reason: string }) => r.reportUser(a.userId, a.reason), [], DATA_TEXT.reportSent, true);
 
 /** "Condividi con gli amici": una copia in sola lettura dell'allenamento. Senza rete resta in coda. */
 export const useShareWorkout = () =>
-  useQueuedMutation('shareWorkout', (a: SharedWorkoutInput) => [a, newId()], [K.social], 'Allenamento condiviso con chi ti segue', true);
+  useQueuedMutation('shareWorkout', (a: SharedWorkoutInput) => [a, newId()], [K.social], DATA_TEXT.workoutShared, true);
 
 /** Gli allenamenti che ho condiviso io. */
 export function useMySharedWorkouts() {
@@ -576,7 +577,7 @@ export function useMySharedWorkouts() {
   return useQuery({ queryKey: [...useKey(K.social), 'my-workouts'], queryFn: () => repo.listMySharedWorkouts(), staleTime: SOCIAL_STALE });
 }
 
-export const useDeleteSharedWorkout = () => useRepoMutation((r, id: string) => r.deleteSharedWorkout(id), [K.social], 'Allenamento non più condiviso');
+export const useDeleteSharedWorkout = () => useRepoMutation((r, id: string) => r.deleteSharedWorkout(id), [K.social], DATA_TEXT.workoutUnshared);
 
 /** Un allenamento condiviso da una persona che seguo (o da me). */
 export function useSharedWorkout(id: string | null) {

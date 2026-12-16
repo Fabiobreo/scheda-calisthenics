@@ -2,10 +2,11 @@ import { useState } from 'react';
 import { Sheet } from '../../components/Sheet';
 import { Select } from '../../components/ui';
 import type { LevelRow } from '../../data/hooks';
+import { locale } from '../../lib/lang';
 import { ENDURANCE, EXERCISES, enduranceAverage, enduranceLevelOf, type EnduranceId, type LevelPosition, type LevelSummary } from '../../lib/levels';
 import { enduranceInBand, isEnduranceScope, ladder, nextText, type LadderScope, type Places } from './levelView';
 
-const pts = (n: number) => n.toLocaleString('it-IT');
+const pts = (n: number) => n.toLocaleString(locale);
 
 const OPTIONS: { v: LadderScope; l: string }[] = [
   { v: 'generale', l: 'Generale (Skill + Zavorre)' },

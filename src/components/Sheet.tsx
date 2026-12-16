@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { UI_TEXT } from './text';
 
 /**
  * Foglio che sale dal basso (ticket 39, per i fogli della Home: novità, record di un amico, allenamento condiviso,
@@ -72,7 +73,7 @@ export function Sheet({
           <h2 id={id} ref={head} tabIndex={-1} className={hideTitle ? 'sr-only' : undefined}>
             {title}
           </h2>
-          <button type="button" className="x" onClick={onClose} aria-label="Chiudi">
+          <button type="button" className="x" onClick={onClose} aria-label={UI_TEXT.close}>
             ×
           </button>
         </div>

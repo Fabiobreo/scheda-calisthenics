@@ -2,9 +2,11 @@ import { dehydrate, hydrate, type QueryClient, type QueryKey } from '@tanstack/r
 import { K } from './hooks';
 import { CACHE_KEY, dequeue, isStale as isStaleFormat, pendingFor, QUEUE_FORMAT, type QueueItem, type QueueOp } from './offline';
 import type { Repo } from './repo';
+import { DATA_TEXT } from './text';
 import { shortDate } from '../lib/dates';
 import { chainRule, validateRecord } from '../lib/levels';
 import type { Entry, EntryInput, Exercise, LevelRecordInput, LevelRecordRow, PlanItem, SharedWorkoutInput } from './types';
+import { SYNC_TEXT } from './sync.text';
 
 /**
  * Offline (ticket 27), la parte che si scarica dopo il primo disegno: invio della coda, modifiche ottimistiche alla
@@ -58,7 +60,7 @@ export function isStaleRecord(item: Pick<QueueItem, 'v' | 'op' | 'args'>): boole
 export const isStale = (item: QueueItem) => isStaleFormat(item) || isStaleRecord(item);
 
 /** Motivo del rifiuto di un salvataggio fatto con una versione vecchia dell'app (vedi `isStale`). */
-export const STALE_REASON = "Salvato con una versione vecchia dell'app";
+export const STALE_REASON = SYNC_TEXT.staleReason;
 
 export interface FlushResult {
   sent: QueueItem[];
@@ -123,40 +125,40 @@ export function describe(qc: QueryClient, item: QueueItem): string {
   const { userId, args } = item;
   const entries = qc.getQueryData<Entry[]>(['entries', userId]) ?? [];
   const records = qc.getQueryData<LevelRecordRow[]>(['level-records', userId]) ?? [];
-  const exName = (id?: string) => qc.getQueryData<Exercise[]>(['exercises', userId])?.find((e) => e.id === id)?.name ?? 'Esercizio';
-  const subName = (id?: string) => (id ? chainRule(id)?.name : undefined) ?? 'Record';
+  const exName = (id?: string) => qc.getQueryData<Exercise[]>(['exercises', userId])?.find((e) => e.id === id)?.name ?? SYNC_TEXT.exercise;
+  const subName = (id?: string) => (id ? chainRule(id)?.name : undefined) ?? SYNC_TEXT.record;
   const entryEx = (id: string) => entries.find((e) => e.id === id)?.exerciseId;
   const recordSub = (id: string) => records.find((r) => r.id === id)?.subId;
   // rimasto in coda da una versione vecchia dell'app: il peso corporeo a parte non esiste più
-  if (/BodyWeight$/.test(item.op)) return 'Peso corporeo';
+  if (/BodyWeight$/.test(item.op)) return SYNC_TEXT.bodyweight;
   switch (item.op) {
     case 'createEntry': {
       const [a] = args as [EntryInput];
-      return `${a.kind === 'attempt' ? 'Tentativo' : 'Allenamento'} · ${exName(a.exerciseId)} · ${shortDate(a.date)}`;
+      return `${a.kind === 'attempt' ? SYNC_TEXT.attempt : SYNC_TEXT.workout} · ${exName(a.exerciseId)} · ${shortDate(a.date)}`;
     }
     case 'updateEntry': {
       const [id, p] = args as [string, Partial<EntryInput>];
-      return `Modifica · ${exName(p.exerciseId ?? entryEx(id))}`;
+      return `${SYNC_TEXT.edit} · ${exName(p.exerciseId ?? entryEx(id))}`;
     }
     case 'deleteEntry': {
       // di solito la riga non è più in cache (tolta subito dalla vista): resta solo che cosa si è fatto
       const ex = entryEx(args[0] as string);
-      return ex ? `Eliminazione · ${exName(ex)}` : 'Allenamento eliminato';
+      return ex ? `${SYNC_TEXT.deletion} · ${exName(ex)}` : SYNC_TEXT.workoutDeleted;
     }
     case 'createLevelRecord':
-      return `Record · ${subName((args[0] as LevelRecordInput).subId)}`;
+      return `${SYNC_TEXT.record} · ${subName((args[0] as LevelRecordInput).subId)}`;
     case 'updateLevelRecord': {
       const [id, p] = args as [string, Partial<LevelRecordInput>];
-      return `Record modificato · ${subName(p.subId ?? recordSub(id))}`;
+      return `${SYNC_TEXT.recordEdited} · ${subName(p.subId ?? recordSub(id))}`;
     }
     case 'deleteLevelRecord': {
       const sub = recordSub(args[0] as string);
-      return sub ? `Record tolto · ${subName(sub)}` : 'Record eliminato';
+      return sub ? `${SYNC_TEXT.recordRemoved} · ${subName(sub)}` : DATA_TEXT.recordDeleted;
     }
     case 'followUser':
-      return 'Richiesta di seguire una persona';
+      return SYNC_TEXT.followRequest;
     case 'shareWorkout':
-      return `Allenamento condiviso · ${(args[0] as SharedWorkoutInput).name}`;
+      return `${SYNC_TEXT.sharedWorkout} · ${(args[0] as SharedWorkoutInput).name}`;
   }
 }
 

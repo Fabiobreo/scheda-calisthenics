@@ -3,6 +3,7 @@ import { parseDate, shortDate } from '../lib/dates';
 import { fmt } from '../lib/format';
 import { labelIndexes } from '../lib/periods';
 import { niceScale, type Point } from '../lib/stats';
+import { FORM_TEXT } from './forms.text';
 
 // in alto c'è spazio per l'etichetta "Record" e per il fumetto del punto scelto
 const PAD = { l: 40, r: 16, t: 22, b: 26 };
@@ -137,7 +138,7 @@ function Plot({
   };
 
   return (
-    <svg viewBox={`0 0 ${w} ${h}`} width={w} height={h} role="img" aria-label="Grafico andamento: tocca o trascina per leggere i valori" className="g-big">
+    <svg viewBox={`0 0 ${w} ${h}`} width={w} height={h} role="img" aria-label={FORM_TEXT.chartLabel} className="g-big">
       <defs>
         <linearGradient id={`${uid}-f`} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" className="g-fill-top" />
@@ -182,7 +183,7 @@ function Plot({
           <circle className="g-dot rec" cx={x(rec.date)} cy={y(rec.v)} r={5.5} />
         </>
       )}
-      {sel && <Tip x={x(sel.date)} y={y(sel.v)} value={`${format(sel)}${sel === rec ? ' · record' : ''}`} date={tipLabel(sel.date)} w={w} p={p} />}
+      {sel && <Tip x={x(sel.date)} y={y(sel.v)} value={`${format(sel)}${sel === rec ? ` · ${FORM_TEXT.tipRecord}` : ''}`} date={tipLabel(sel.date)} w={w} p={p} />}
       {onSelect && (
         <rect
           className="pt"

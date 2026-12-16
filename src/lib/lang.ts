@@ -1,0 +1,50 @@
+/**
+ * Lingua dell'app (ticket 49). Si legge una volta sola, all'avvio e in modo sincrono, dalla scelta salvata sul
+ * telefono; cambiarla salva la scelta e ricarica l'app, così testi ed etichette definiti a livello di modulo restano
+ * costanti. Senza una scelta salvata (o fuori dal browser, nei test) è italiano: chi usa già l'app non cambia lingua.
+ * La stessa chiave la legge lo script in `index.html` per mettere `<html lang>` prima del primo disegno.
+ */
+
+export type Lang = 'it' | 'en';
+
+export const LANGS: readonly Lang[] = ['it', 'en'];
+
+export const LANG_KEY = 'scheda:lang';
+
+function readLang(): Lang {
+  try {
+    return globalThis.localStorage?.getItem(LANG_KEY) === 'en' ? 'en' : 'it';
+  } catch {
+    return 'it';
+  }
+}
+
+/** La lingua di questa apertura dell'app. */
+export const lang: Lang = readLang();
+
+/** Il locale per date e numeri: inglese britannico (giorno prima del mese, settimana dal lunedì). */
+export const locale: string = lang === 'en' ? 'en-GB' : 'it-IT';
+
+/** Salva la scelta e ricarica: le scritture in coda sono già sul telefono, non si perde niente. */
+export function setLang(next: Lang): void {
+  if (next === lang) return;
+  try {
+    localStorage.setItem(LANG_KEY, next);
+  } catch {
+    return;
+  }
+  window.location.reload();
+}
+
+/**
+ * I testi di un dizionario nella lingua dell'app. L'inglese ha il tipo dell'italiano: una chiave mancante (o in più,
+ * o una funzione con argomenti diversi) non compila. Plurali e frasi con valori sono funzioni.
+ *
+ *     const T = texts({ it: { save: 'Salva', n: (n: number) => `${n} serie` }, en: { save: 'Save', n: (n) => `${n} sets` } });
+ */
+export function texts<T>(d: { it: T; en: NoInfer<T> }): T {
+  return d[lang];
+}
+
+/** Il plurale giusto per la lingua: italiano e inglese hanno solo "uno" e "altri". */
+export const pick = (n: number, one: string, many: string) => (n === 1 ? one : many);

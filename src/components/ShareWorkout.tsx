@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { useData, useShareWorkout } from '../data/hooks';
 import { longDate } from '../lib/dates';
-import { plural } from '../lib/format';
 import { sharedItems } from '../lib/share';
 import { Field } from './ui';
+import { UI_TEXT } from './text';
 
 /**
  * "Condividi con gli amici" (ticket 39): dal riepilogo di fine sessione (`onlyDone`: solo quello che è stato fatto) e
@@ -23,7 +23,7 @@ export function ShareWorkout({ date, onlyDone, className }: { date: string; only
   if (done)
     return (
       <p className={`hint share-done${className ? ` ${className}` : ''}`} role="status">
-        Condiviso con chi ti segue.
+        {UI_TEXT.sharedDone}
       </p>
     );
 
@@ -34,12 +34,13 @@ export function ShareWorkout({ date, onlyDone, className }: { date: string; only
           type="button"
           className="btn small ghost"
           onClick={() => {
-            const day = longDate(date).split(' ')[0];
-            setName(`Allenamento di ${day}`);
+            // "lunedì 3 novembre" / "Monday 3 November": il giorno della settimana, senza un'eventuale virgola
+            const day = longDate(date).split(' ')[0].replace(',', '');
+            setName(UI_TEXT.workoutOf(day));
             setOpen(true);
           }}
         >
-          Condividi con gli amici
+          {UI_TEXT.shareWithFriends}
         </button>
       </div>
     );
@@ -47,20 +48,20 @@ export function ShareWorkout({ date, onlyDone, className }: { date: string; only
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     const v = name.trim();
-    if (!v) return setError('Dai un nome all’allenamento.');
+    if (!v) return setError(UI_TEXT.nameTheWorkout);
     share.mutate({ name: v, date, items }, { onSuccess: () => setDone(true) });
   };
 
   return (
     <form className={`form share-form${className ? ` ${className}` : ''}`} onSubmit={submit} noValidate>
       <Field
-        label="Nome dell'allenamento"
+        label={UI_TEXT.workoutName}
         value={name}
         maxLength={60}
         autoComplete="off"
         autoFocus
         error={error ?? undefined}
-        hint={`Chi ti segue vede ${plural(items.length, 'esercizio', 'esercizi')} con serie e valori, e può copiarli nella sua scheda. Note e difficoltà restano tue.`}
+        hint={UI_TEXT.shareHint(items.length)}
         onChange={(e) => {
           setName(e.target.value);
           setError(null);
@@ -68,10 +69,10 @@ export function ShareWorkout({ date, onlyDone, className }: { date: string; only
       />
       <div className="row">
         <button className="btn small" disabled={share.isPending} aria-busy={share.isPending || undefined}>
-          Condividi
+          {UI_TEXT.share}
         </button>
         <button type="button" className="btn small ghost" onClick={() => setOpen(false)}>
-          Annulla
+          {UI_TEXT.cancel}
         </button>
       </div>
     </form>

@@ -3,8 +3,11 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { K } from '../data/hooks';
 import { netDown, pendingFor, queue, savesText } from '../data/offline';
 import { supabase } from '../lib/supabase';
+import { locale } from '../lib/lang';
+import { APP_TEXT } from './text';
 import { useRepo, useScope } from './session';
 import { useToast } from './toast';
+import { OFFLINE_TEXT } from './offline.text';
 
 /**
  * Offline (ticket 27): chi invia la coda e la pastiglia in testata che dice cosa aspetta. La logica dell'invio è in
@@ -42,13 +45,11 @@ function useFlush() {
     // i salvataggi ancora in coda restano visibili anche dopo la rilettura
     sync.reapplyPending(qc, userId);
     if (r.rejected.length)
-      toast(
-        `${savesText(r.rejected.length, 'non inviato')}: ${sync.describe(qc, r.rejected[0].item)}. ${
-          r.rejected[0].reason === sync.STALE_REASON ? "Era stato salvato con una versione vecchia dell'app: inseriscilo di nuovo." : "Il server l'ha rifiutato."
-        }`,
-        { label: 'Ok', run: () => {} },
-      );
-    else if (r.sent.length) toast(`${savesText(r.sent.length, 'inviato')} al server`);
+      toast(OFFLINE_TEXT.notSent(savesText(r.rejected.length, 'non inviato'), sync.describe(qc, r.rejected[0].item), r.rejected[0].reason === sync.STALE_REASON), {
+        label: OFFLINE_TEXT.ok,
+        run: () => {},
+      });
+    else if (r.sent.length) toast(OFFLINE_TEXT.sentToServer(savesText(r.sent.length, 'inviato')));
   };
 }
 
@@ -104,7 +105,7 @@ export function SyncAgent() {
   return null;
 }
 
-const time = (ms: number) => new Date(ms).toLocaleString('it-IT', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
+const time = (ms: number) => new Date(ms).toLocaleString(locale, { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
 
 /** Pastiglia in testata: "Offline", "2 in attesa" o tutte e due. Toccandola si vede l'elenco e si può inviare subito. */
 export function OfflinePill() {
@@ -130,8 +131,8 @@ export function OfflinePill() {
 
   if (!down && !n && !open) return null;
   // corta, per stare accanto al riepilogo del livello a 375 px: con qualcosa in coda il pallino rosso dice "offline"
-  const text = n ? `${n} in attesa` : down ? 'Offline' : 'Inviato';
-  const full = [down ? 'Offline' : 'In linea', n > 0 && `${n} in attesa di invio`].filter(Boolean).join(', ');
+  const text = n ? OFFLINE_TEXT.pending(n) : down ? OFFLINE_TEXT.offline : OFFLINE_TEXT.sent;
+  const full = [down ? OFFLINE_TEXT.offline : OFFLINE_TEXT.online, n > 0 && OFFLINE_TEXT.pendingLong(n)].filter(Boolean).join(', ');
 
   const send = async () => {
     setBusy(true);
@@ -149,7 +150,7 @@ export function OfflinePill() {
         className={`net-pill${down ? ' down' : ''}`}
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
-        aria-label={`${full}: vedi i dettagli`}
+        aria-label={OFFLINE_TEXT.seeDetails(full)}
         title={full}
       >
         <span className="net-dot" aria-hidden="true" />
@@ -159,17 +160,17 @@ export function OfflinePill() {
         <div className="sheet-back" onClick={(e) => e.target === e.currentTarget && setOpen(false)}>
           <div className="sheet net-sheet" role="dialog" aria-modal="true" aria-labelledby="net-title">
             <div className="card-h">
-              <h2 id="net-title">{n ? 'In attesa di invio' : down ? 'Senza rete' : 'Tutto inviato'}</h2>
-              <button className="x" onClick={() => setOpen(false)} aria-label="Chiudi">
+              <h2 id="net-title">{n ? OFFLINE_TEXT.titlePending : down ? OFFLINE_TEXT.titleOffline : OFFLINE_TEXT.titleAllSent}</h2>
+              <button className="x" onClick={() => setOpen(false)} aria-label={APP_TEXT.close}>
                 ×
               </button>
             </div>
             <p className="hint">
               {down
-                ? 'Vedi gli ultimi dati salvati sul telefono. Allenamenti e record si salvano qui e partono da soli quando torna la rete, anche se chiudi l’app.'
+                ? OFFLINE_TEXT.hintOffline
                 : n
-                  ? 'La rete c’è: li sto inviando.'
-                  : 'Il server ha ricevuto tutto.'}
+                  ? OFFLINE_TEXT.hintSending
+                  : OFFLINE_TEXT.hintAllSent}
             </p>
             {n > 0 && (
               <ul className="net-list">
@@ -183,7 +184,7 @@ export function OfflinePill() {
             )}
             {n > 0 && (
               <button type="button" className="btn" onClick={send} disabled={busy} aria-busy={busy}>
-                {busy ? 'Invio…' : 'Invia ora'}
+                {busy ? OFFLINE_TEXT.sending : OFFLINE_TEXT.sendNow}
               </button>
             )}
           </div>

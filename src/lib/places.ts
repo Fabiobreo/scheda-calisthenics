@@ -4,6 +4,8 @@
  * Il luogo lo sceglie l'utente da un elenco: l'app non chiede mai la posizione del telefono.
  */
 
+import { lang } from './lang';
+
 export interface Province {
   /** sigla ("MI") */
   code: string;
@@ -43,7 +45,7 @@ export const province = (code: string | null | undefined): Province | undefined 
 
 export const ITALY = 'IT';
 
-/** Codici ISO 3166-1 alpha-2. I nomi in italiano li dà il browser (`Intl.DisplayNames`). */
+/** Codici ISO 3166-1 alpha-2. I nomi, nella lingua dell'app, li dà il browser (`Intl.DisplayNames`). */
 const COUNTRY_CODES =
   'AD AE AF AG AI AL AM AO AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GT GU GW GY HK HN HR HT HU ID IE IL IM IN IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW'.split(
     ' ',
@@ -53,7 +55,7 @@ let names: Intl.DisplayNames | null | undefined;
 const displayNames = () => {
   if (names === undefined)
     try {
-      names = new Intl.DisplayNames(['it'], { type: 'region' });
+      names = new Intl.DisplayNames([lang], { type: 'region' });
     } catch {
       names = null;
     }
@@ -74,15 +76,15 @@ export interface PlaceOption {
   l: string;
 }
 
-/** Nazioni per il menu: Italia per prima, le altre in ordine alfabetico. */
+/** Nazioni per il menu: Italia per prima, le altre in ordine alfabetico nella lingua dell'app. */
 export function countryOptions(): PlaceOption[] {
   const rest = COUNTRY_CODES.filter((c) => c !== ITALY)
     .map((c) => ({ v: c, l: countryName(c) }))
-    .sort((a, b) => a.l.localeCompare(b.l, 'it'));
+    .sort((a, b) => a.l.localeCompare(b.l, lang));
   return [{ v: ITALY, l: countryName(ITALY) }, ...rest];
 }
 
-/** Province per il menu, in ordine alfabetico: "Milano (MI)". */
+/** Province per il menu, in ordine alfabetico: "Milano (MI)". I nomi sono italiani in tutte e due le lingue. */
 export function provinceOptions(): PlaceOption[] {
   return [...PROVINCES].sort((a, b) => a.name.localeCompare(b.name, 'it')).map((p) => ({ v: p.code, l: `${p.name} (${p.code})` }));
 }

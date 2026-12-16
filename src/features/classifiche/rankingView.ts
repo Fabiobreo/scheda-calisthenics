@@ -4,6 +4,7 @@
  */
 import type { Profile, Ranking, RankingMetric, RankingPlace, RankingRow, RankingScope } from '../../data/types';
 import { ENDURANCE, enduranceOfMetric, EXERCISES, metricLevel, SCORE_METRICS, type EnduranceId, type ExerciseId } from '../../lib/levels';
+import { locale } from '../../lib/lang';
 import { countryName, province } from '../../lib/places';
 
 /**
@@ -130,7 +131,7 @@ export function scopePlace(s: RankingScope, profile: Place | undefined): string 
 /** Titolo di una classifica: "Milano", "Italia", "Amici", "Mondo". */
 export const scopeTitle = (s: RankingScope, profile: Place | undefined): string => scopePlace(s, profile) ?? scopeKind(s);
 
-const NUM = new Intl.NumberFormat('it-IT');
+const NUM = new Intl.NumberFormat(locale);
 export const fmtInt = (n: number) => NUM.format(n);
 
 /** Testo di un riquadro: posizione grande e riga sotto. "—" quando l'ambito non vale o non c'è una posizione. */

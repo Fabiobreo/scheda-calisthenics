@@ -2,6 +2,7 @@ import { DIFFICULTY_LABEL, type Entry } from '../data/types';
 import { shortDate, todayStr } from '../lib/dates';
 import { fmtSets } from '../lib/format';
 import { TypeChip } from './ui';
+import { FORM_TEXT } from './forms.text';
 
 /**
  * Una registrazione passata (o programmata): serie, tipo, tentativo, record, difficoltà e nota.
@@ -13,7 +14,7 @@ export function EntryItem({
   record,
   showDate,
   onOpen,
-  noteLabel = 'Nota',
+  noteLabel = FORM_TEXT.note,
 }: {
   entry: Entry;
   /** nome dell'esercizio; senza, la riga è di una sessione dello stesso esercizio e mostra la data */
@@ -39,15 +40,15 @@ export function EntryItem({
         )}
         <div className="chips">
           <TypeChip type={e.type} />
-          {e.date > todayStr() && <span className="chip mut">In programma</span>}
-          {e.kind === 'attempt' && <span className="chip mut">Tentativo</span>}
-          {record && <span className="chip pr">★ Record</span>}
+          {e.date > todayStr() && <span className="chip mut">{FORM_TEXT.scheduled}</span>}
+          {e.kind === 'attempt' && <span className="chip mut">{FORM_TEXT.attempt}</span>}
+          {record && <span className="chip pr">{FORM_TEXT.record}</span>}
         </div>
       </div>
       {onOpen && (
         <div className="pact">
-          <button className="btn small ghost" onClick={onOpen} aria-label={`Apri ${name ?? 'la sessione'} del ${shortDate(e.date)}`}>
-            Apri
+          <button className="btn small ghost" onClick={onOpen} aria-label={FORM_TEXT.openSession(name, shortDate(e.date))}>
+            {FORM_TEXT.open}
           </button>
         </div>
       )}

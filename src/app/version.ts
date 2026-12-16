@@ -1,3 +1,6 @@
+import { locale } from '../lib/lang';
+import { VERSION_TEXT } from './version.text';
+
 /**
  * "È aggiornata?" (Account): la build sul telefono confrontata con quella sul server. Il server espone /version.json
  * (lo scrive vite.config.ts a ogni build, fuori dalla cache dell'app); due build diverse hanno `builtAt` diverso.
@@ -17,10 +20,10 @@ export function versionState(mineBuiltAt: string, latest: Build | null): Version
 }
 
 const TEXT: Record<VersionState, string> = {
-  checking: 'Controllo se è l’ultima versione…',
-  current: '✓ È l’ultima versione',
-  outdated: 'C’è una versione più nuova',
-  unknown: 'Non riesco a controllare: serve la rete',
+  checking: VERSION_TEXT.versionChecking,
+  current: VERSION_TEXT.versionCurrent,
+  outdated: VERSION_TEXT.versionOutdated,
+  unknown: VERSION_TEXT.versionUnknown,
 };
 export const versionText = (s: VersionState): string => TEXT[s];
 
@@ -28,7 +31,7 @@ export const versionText = (s: VersionState): string => TEXT[s];
 export function builtText(builtAt: string): string {
   const d = new Date(builtAt);
   if (Number.isNaN(d.getTime())) return '';
-  return `del ${d.toLocaleDateString('it-IT', { day: 'numeric', month: 'short' })}, ${d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}`;
+  return VERSION_TEXT.built(d.toLocaleDateString(locale, { day: 'numeric', month: 'short' }), d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' }));
 }
 
 /** La build sul server, sempre dalla rete. null se non si riesce a leggerla (senza rete, risposta che non è il file). */

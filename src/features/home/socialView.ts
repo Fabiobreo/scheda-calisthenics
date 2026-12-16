@@ -5,6 +5,7 @@
  */
 import type { EndurancePlace, FeedEvent, FollowState, PersonCard, PersonScores, RankingMetric } from '../../data/types';
 import { shortDate } from '../../lib/dates';
+import { lang, locale } from '../../lib/lang';
 import { BAND_NAMES, BAND_ORDER, CHAINS, ENDURANCE, enduranceLevelOf, EXERCISES, chainRule, levelOf, totalLevelOf, type BandId, type EnduranceId } from '../../lib/levels';
 import { countryName, province } from '../../lib/places';
 import { METRICS, metricTitle } from '../classifiche/rankingView';
@@ -38,7 +39,7 @@ export const personSub = (p: Pick<PersonCard, 'band' | 'country' | 'province'>):
 export const personName = (name: string | null): string => name?.trim() || 'Senza nome';
 
 /** Iniziale per il tondo accanto al nome. */
-export const initial = (name: string | null): string => (name?.trim().charAt(0) || '?').toLocaleUpperCase('it');
+export const initial = (name: string | null): string => (name?.trim().charAt(0) || '?').toLocaleUpperCase(lang);
 
 /**
  * Il bottone per seguire: che cosa dice e se si può toccare. Toccando "Segui" parte sempre una richiesta (ticket
@@ -138,7 +139,7 @@ export function recordLabel(r: Pick<RecordNews, 'subId' | 'stage' | 'value'>): s
   const chain = chainRule(r.subId);
   const entry = chain?.entries.find((e) => e.id === r.stage);
   // una voce che le regole non conoscono più (record di prima): almeno la catena, invece dell'identificativo
-  if (chain && !entry) return `${chain.name} · ${new Intl.NumberFormat('it-IT', { maximumFractionDigits: 2 }).format(r.value)}`;
+  if (chain && !entry) return `${chain.name} · ${new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(r.value)}`;
   const text = recordText(r);
   if (!chain || !entry || (ENTRY_NAME_USES.get(entry.name) ?? 0) <= 1) return text;
   return `${chain.name} ${lowerFirst(text)}`;

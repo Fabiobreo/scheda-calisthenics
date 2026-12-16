@@ -35,6 +35,7 @@ import {
   type ValidationError,
 } from '../../lib/levels';
 import type { EndurancePlace } from '../../data/types';
+import { locale } from '../../lib/lang';
 
 export const sectionName = (id: SectionId) => SECTIONS.find((s) => s.id === id)?.name ?? id;
 
@@ -215,7 +216,7 @@ export function pentagonText(scale: PentagonScale): string {
 
 const UNIT: Record<Measure, string> = { reps: 'rip.', seconds: 's', kg: 'kg' };
 
-const num = (n: number) => new Intl.NumberFormat('it-IT', { maximumFractionDigits: 2 }).format(n);
+const num = (n: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(n);
 
 const entryRule = (chainId: string, entryId: string) => chainRule(chainId)?.entries.find((e) => e.id === entryId);
 
@@ -381,7 +382,7 @@ export function enduranceInBand(percent: number): number {
 export function nextText(l: Pick<Ladder, 'next' | 'unit'>): string {
   if (!l.next) return 'Hai raggiunto il livello più alto';
   if (l.unit === '%') return `${l.next.name} dal ${l.next.from}%`;
-  return l.next.missing === 1 ? `Manca 1 punto per ${l.next.name}` : `Mancano ${l.next.missing.toLocaleString('it-IT')} punti per ${l.next.name}`;
+  return l.next.missing === 1 ? `Manca 1 punto per ${l.next.name}` : `Mancano ${l.next.missing.toLocaleString(locale)} punti per ${l.next.name}`;
 }
 
 // ---------------------------------------------------------------------------------------------------------

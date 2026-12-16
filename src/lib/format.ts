@@ -1,6 +1,9 @@
 import type { Scheme, WorkSet } from '../data/types';
+import { lang, locale } from './lang';
+import { LIB_TEXT } from './text';
 
-const nf = new Intl.NumberFormat('it-IT', { maximumFractionDigits: 2 });
+/** Numeri nella lingua dell'app (ticket 49): virgola decimale in italiano, punto in inglese. */
+const nf = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
 
 export const fmt = (n: number) => nf.format(n);
 
@@ -10,11 +13,11 @@ export const isInt = (n: number, min: number, max: number) => Number.isInteger(n
 /** "1 esercizio", "3 esercizi". */
 export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-/** Accetta sia "52,5" che "52.5". Restituisce NaN se non è un numero. */
+/** Accetta sia "52,5" che "52.5", in tutte e due le lingue. Restituisce NaN se non è un numero. */
 export const parseNum = (v: string) => (v.trim() === '' ? NaN : Number(v.trim().replace(',', '.')));
 
-/** Numero → stringa per un input, con la virgola decimale. */
-export const numInput = (n: number) => String(n).replace('.', ',');
+/** Numero → stringa per un input, col separatore decimale della lingua (virgola in italiano, punto in inglese). */
+export const numInput = (n: number) => (lang === 'en' ? String(n) : String(n).replace('.', ','));
 
 export const fmtDuration = (sec: number) => {
   const s = Math.max(0, Math.ceil(sec));
@@ -34,11 +37,11 @@ export function fmtSets(sets: WorkSet[]): string {
   const w = sets[0].weight;
   const timed = sets.every((s) => s.seconds > 0);
   const n = (s: WorkSet) => (timed ? s.seconds : s.reps);
-  const unit = timed ? 's' : 'rip.';
+  const unit = timed ? 's' : LIB_TEXT.reps;
   if (sets.every((s) => s.weight === w)) {
     // a tempo il peso non si chiede più (ticket 41): si scrive solo se una registrazione vecchia ce l'ha
     const kg = timed && w === 0 ? '' : ` · ${fmt(w)} kg`;
-    if (sets.every((s) => n(s) === n(sets[0]))) return `${sets.length} serie × ${n(sets[0])} ${unit}${kg}`;
+    if (sets.every((s) => n(s) === n(sets[0]))) return `${LIB_TEXT.sets(sets.length)} × ${n(sets[0])} ${unit}${kg}`;
     return `${sets.map(n).join(' / ')} ${unit}${kg}`;
   }
   return sets.map((s) => `${fmt(s.weight)} kg × ${val(s)}`).join(' · ');
@@ -49,4 +52,4 @@ export const fmtSet = (s: WorkSet) => (s.seconds > 0 && s.weight === 0 ? `${s.se
 
 /** Schema del giorno: "4 × 8 · 10 kg · rec. 90 s", "4 × 8 s · 0 kg". */
 export const fmtScheme = (sc: Scheme) =>
-  `${sc.sets} × ${sc.seconds > 0 ? `${sc.seconds} s` : sc.reps}${sc.seconds > 0 && sc.weight === 0 ? '' : ` · ${fmt(sc.weight)} kg`}${sc.rest > 0 ? ` · rec. ${sc.rest} s` : ''}`;
+  `${sc.sets} × ${sc.seconds > 0 ? `${sc.seconds} s` : sc.reps}${sc.seconds > 0 && sc.weight === 0 ? '' : ` · ${fmt(sc.weight)} kg`}${sc.rest > 0 ? ` · ${LIB_TEXT.restShort} ${sc.rest} s` : ''}`;

@@ -1,5 +1,9 @@
-export const DAY_SHORT = ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'];
-export const DAY_LONG = ['Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato', 'Domenica'];
+import { locale } from './lang';
+import { LIB_TEXT } from './text';
+
+/** Giorni della settimana dal lunedì, nella lingua dell'app (ticket 49). */
+export const DAY_SHORT: string[] = LIB_TEXT.dayShort;
+export const DAY_LONG: string[] = LIB_TEXT.dayLong;
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -31,16 +35,16 @@ export const daysBetween = (a: string, b: string) => Math.round((parseDate(b).ge
 /** true se `s` cade nella settimana che inizia dal lunedì `monday`. */
 export const inWeek = (s: string, monday: string) => s >= monday && s <= addDays(monday, 6);
 
-/** "2–8 nov", oppure "30 nov – 6 dic" se la settimana cambia mese. */
+/** "2–8 nov", oppure "30 nov – 6 dic" se la settimana cambia mese (in inglese "2–8 Nov"). */
 export function weekLabel(monday: string): string {
   const a = parseDate(monday);
   const b = parseDate(addDays(monday, 6));
-  const month = (d: Date) => d.toLocaleDateString('it-IT', { month: 'short' }).replace('.', '');
+  const month = (d: Date) => d.toLocaleDateString(locale, { month: 'short' }).replace('.', '');
   return a.getMonth() === b.getMonth() ? `${a.getDate()}–${b.getDate()} ${month(b)}` : `${a.getDate()} ${month(a)} – ${b.getDate()} ${month(b)}`;
 }
 
 export const shortDate = (s: string) =>
-  parseDate(s).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }).replace('.', '');
+  parseDate(s).toLocaleDateString(locale, { day: 'numeric', month: 'short' }).replace('.', '');
 
 export const longDate = (s: string) =>
-  parseDate(s).toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
+  parseDate(s).toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' });

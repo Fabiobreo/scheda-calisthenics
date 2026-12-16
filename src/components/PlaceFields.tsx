@@ -2,13 +2,14 @@ import { useMemo, useState } from 'react';
 import { useProfile, useUpdateProfile } from '../data/hooks';
 import { countryOptions, ITALY, placeError, placeOf, province, provinceOptions } from '../lib/places';
 import { Select } from './ui';
+import { UI_TEXT } from './text';
 
 export interface PlaceValue {
   country: string;
   province: string;
 }
 
-export const PLACE_ERRORS = { country: 'Scegli la nazione.', province: 'Scegli la provincia.' } as const;
+export const PLACE_ERRORS = { country: `${UI_TEXT.chooseCountry}.`, province: `${UI_TEXT.chooseProvince}.` } as const;
 
 /**
  * Nazione e, in Italia, provincia: due menu, niente posizione del telefono (ticket 38). Usati alla registrazione, in
@@ -20,13 +21,13 @@ export function PlaceFields({ value, onChange, error, disabled }: {
   error?: 'country' | 'province' | null;
   disabled?: boolean;
 }) {
-  const countries = useMemo(() => [{ v: '', l: 'Scegli la nazione' }, ...countryOptions()], []);
-  const provinces = useMemo(() => [{ v: '', l: 'Scegli la provincia' }, ...provinceOptions()], []);
+  const countries = useMemo(() => [{ v: '', l: UI_TEXT.chooseCountry }, ...countryOptions()], []);
+  const provinces = useMemo(() => [{ v: '', l: UI_TEXT.chooseProvince }, ...provinceOptions()], []);
   const region = province(value.province)?.region;
   return (
     <>
       <Select
-        label="Nazione"
+        label={UI_TEXT.country}
         value={value.country}
         options={countries}
         autoComplete="country"
@@ -36,7 +37,7 @@ export function PlaceFields({ value, onChange, error, disabled }: {
       />
       {value.country === ITALY && (
         <Select
-          label="Provincia"
+          label={UI_TEXT.province}
           value={value.province}
           options={provinces}
           disabled={disabled}
@@ -50,9 +51,9 @@ export function PlaceFields({ value, onChange, error, disabled }: {
 }
 
 /** Il luogo del profilo, con "Salva": in Account e, per chi non l'ha ancora indicato, in cima alla Home (ticket 39). */
-export function PlaceForm({ saveLabel = 'Salva' }: { saveLabel?: string }) {
+export function PlaceForm({ saveLabel = UI_TEXT.save }: { saveLabel?: string }) {
   const profile = useProfile();
-  const update = useUpdateProfile('Luogo salvato');
+  const update = useUpdateProfile(UI_TEXT.placeSaved);
   // null = nessuna modifica in corso: mostra il luogo salvato
   const [draft, setDraft] = useState<PlaceValue | null>(null);
   const [error, setError] = useState<'country' | 'province' | null>(null);

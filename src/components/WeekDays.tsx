@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import { DAY_SHORT, addDays, longDate, mondayOf, parseDate, todayStr, weekLabel, weekdayIndex } from '../lib/dates';
-import { plural } from '../lib/format';
-import type { ExerciseType } from '../data/types';
+import { TYPE_LABEL, type ExerciseType } from '../data/types';
+import { UI_TEXT } from './text';
+import { FORM_TEXT } from './forms.text';
 
 /** Pallino di un esercizio nel giorno (ticket 21): colore del tipo, pieno se fatto. */
 export interface DayMark {
@@ -17,10 +18,10 @@ export interface DayMark {
 export function DotsLegend() {
   return (
     <p className="dots-legend" aria-hidden="true">
-      <span className="t-forza"><i />Forza</span>
-      <span className="t-volume"><i />Volume</span>
-      <span className="t-tecnico"><i />Tecnico</span>
-      <span>● fatto · ○ da fare</span>
+      <span className="t-forza"><i />{TYPE_LABEL.forza}</span>
+      <span className="t-volume"><i />{TYPE_LABEL.volume}</span>
+      <span className="t-tecnico"><i />{TYPE_LABEL.tecnico}</span>
+      <span>{FORM_TEXT.legendDone}</span>
     </p>
   );
 }
@@ -53,20 +54,20 @@ export function WeekDays({
   return (
     <>
       <div className="weeknav">
-        <button className="x" onClick={() => onChange(addDays(monday, -7), day)} aria-label="Settimana precedente">
+        <button className="x" onClick={() => onChange(addDays(monday, -7), day)} aria-label={FORM_TEXT.prevWeek}>
           ‹
         </button>
         <div className="weeknav-t">
           <b>{weekLabel(monday)}</b>
           {monday === thisMonday ? (
-            <span>Questa settimana</span>
+            <span>{FORM_TEXT.thisWeek}</span>
           ) : (
             <button className="link small" onClick={() => onChange(thisMonday, weekdayIndex())}>
-              Torna a oggi
+              {FORM_TEXT.backToToday}
             </button>
           )}
         </div>
-        <button className="x" onClick={() => onChange(addDays(monday, 7), day)} aria-label="Settimana successiva">
+        <button className="x" onClick={() => onChange(addDays(monday, 7), day)} aria-label={FORM_TEXT.nextWeek}>
           ›
         </button>
       </div>
@@ -80,7 +81,7 @@ export function WeekDays({
               key={d}
               className={`day${i === day ? ' on' : ''}${dt === today ? ' today' : ''}`}
               onClick={() => onChange(monday, i)}
-              aria-label={`${longDate(dt)}, ${plural(n, 'esercizio', 'esercizi')}${sg ? (sg === 'done' ? ', fatto' : ', da fare') : ''}`}
+              aria-label={`${longDate(dt)}, ${UI_TEXT.exercises(n)}${sg ? (sg === 'done' ? FORM_TEXT.signDone : FORM_TEXT.signTodo) : ''}`}
               aria-pressed={i === day}
             >
               <span>{d}</span>

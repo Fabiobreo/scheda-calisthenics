@@ -1,0 +1,61 @@
+import { texts } from './lang';
+
+/**
+ * Glossario (ticket 49): i termini fissi dell'app in un punto solo, nelle due lingue. L'inglese è la proposta del
+ * ticket, non ancora approvata da Michael: se cambia, si cambia qui. I dizionari dei singoli file usano questi
+ * invece di riscriverli.
+ */
+export const TERM = texts({
+  it: {
+    program: 'Scheda',
+    sets: 'serie',
+    reps: 'rip.',
+    rest: 'Recupero',
+    restShort: 'rec.',
+    hold: 'Tenuta',
+    weighted: 'Zavorre',
+    pull: 'Tirata',
+    push: 'Spinta',
+    legs: 'Gambe',
+    core: 'Core',
+    skill: 'Skill',
+    static: 'Statica',
+    dynamic: 'Dinamica',
+    strength: 'Forza',
+    volume: 'Volume',
+    technique: 'Tecnico',
+    level: 'Livello',
+    record: 'Record',
+    exercise: 'Esercizio',
+    exercises: 'Esercizi',
+    charts: 'Grafici',
+    athletes: 'Atleti',
+    bodyweight: 'Peso corporeo',
+  },
+  en: {
+    program: 'Program',
+    sets: 'sets',
+    reps: 'reps',
+    rest: 'Rest',
+    restShort: 'rest',
+    hold: 'Hold',
+    weighted: 'Weighted',
+    pull: 'Pull',
+    push: 'Push',
+    legs: 'Legs',
+    core: 'Core',
+    skill: 'Skill',
+    static: 'Static',
+    dynamic: 'Dynamic',
+    strength: 'Strength',
+    volume: 'Volume',
+    technique: 'Technique',
+    level: 'Level',
+    record: 'Record',
+    exercise: 'Exercise',
+    exercises: 'Exercises',
+    charts: 'Charts',
+    athletes: 'Athletes',
+    bodyweight: 'Bodyweight',
+  },
+});

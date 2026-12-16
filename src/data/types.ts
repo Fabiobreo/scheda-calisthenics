@@ -1,3 +1,4 @@
+import { DATA_TEXT } from './text';
 import type { EnduranceId, ExerciseId, ScoreMetric } from '../lib/levels';
 
 export interface Profile {
@@ -72,19 +73,19 @@ export type EntryKind = 'training' | 'attempt';
 export const EXERCISE_TYPES: ExerciseType[] = ['forza', 'volume', 'tecnico'];
 export const DIFFICULTIES: Difficulty[] = ['facile', 'medio', 'difficile'];
 
-export const TYPE_LABEL: Record<ExerciseType, string> = { forza: 'Forza', volume: 'Volume', tecnico: 'Tecnico' };
-export const DIFFICULTY_LABEL: Record<Difficulty, string> = { facile: 'Facile', medio: 'Medio', difficile: 'Difficile' };
+export const TYPE_LABEL: Record<ExerciseType, string> = DATA_TEXT.type;
+export const DIFFICULTY_LABEL: Record<Difficulty, string> = DATA_TEXT.difficulty;
 
 /** Come si misura un esercizio: ripetizioni o secondi di tenuta. */
 export type Measure = 'reps' | 'time';
 
 export const MEASURES: Measure[] = ['reps', 'time'];
-export const MEASURE_LABEL: Record<Measure, string> = { reps: 'Ripetizioni', time: 'Secondi' };
+export const MEASURE_LABEL: Record<Measure, string> = DATA_TEXT.measure;
 
 export type Category = 'tirata' | 'spinta' | 'gambe' | 'core' | 'skill';
 
 export const CATEGORIES: Category[] = ['tirata', 'spinta', 'gambe', 'core', 'skill'];
-export const CATEGORY_LABEL: Record<Category, string> = { tirata: 'Tirata', spinta: 'Spinta', gambe: 'Gambe', core: 'Core', skill: 'Skill' };
+export const CATEGORY_LABEL: Record<Category, string> = DATA_TEXT.category;
 
 /** Voce del catalogo esercizi comune a tutti gli utenti. */
 export interface CatalogExercise {

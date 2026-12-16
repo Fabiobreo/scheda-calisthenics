@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { APP_TEXT } from './text';
 import { Sheet } from '../components/Sheet';
 
 /** Evento di Chrome/Edge/Samsung Internet (Android e desktop): non è nei tipi standard di TypeScript. */
@@ -110,14 +111,14 @@ export function InstallPrompt() {
   };
 
   return (
-    <Sheet title="Installa l’app" sub="Si apre dalla schermata Home come un’app vera: a tutto schermo, più veloce, e funziona anche offline." className="inst-sheet" onClose={close}>
+    <Sheet title={APP_TEXT.installTitle} sub={APP_TEXT.installSub} className="inst-sheet" onClose={close}>
       {deferred ? (
         <div className="row inst-act">
           <button type="button" className="btn" onClick={() => void install()}>
-            Installa
+            {APP_TEXT.install}
           </button>
           <button type="button" className="btn ghost" onClick={close}>
-            Non ora
+            {APP_TEXT.notNow}
           </button>
         </div>
       ) : (
@@ -126,25 +127,25 @@ export function InstallPrompt() {
             {manual === 'ios' ? (
               <>
                 <li>
-                  Tocca <ShareIcon /> <b>Condividi</b> nella barra del browser
+                  {APP_TEXT.iosTap} <ShareIcon /> <b>{APP_TEXT.iosShare}</b> {APP_TEXT.iosInBar}
                 </li>
                 <li>
-                  Scegli <b>Aggiungi alla schermata Home</b>
+                  {APP_TEXT.choose} <b>{APP_TEXT.iosAdd}</b>
                 </li>
               </>
             ) : (
               <>
                 <li>
-                  Nel menu <b>File</b> di Safari (oppure <ShareIcon /> Condividi)
+                  {APP_TEXT.macMenu} <b>{APP_TEXT.macFile}</b> {APP_TEXT.macOfSafari} <ShareIcon /> {APP_TEXT.macShare}
                 </li>
                 <li>
-                  Scegli <b>Aggiungi al Dock</b>
+                  {APP_TEXT.choose} <b>{APP_TEXT.macAdd}</b>
                 </li>
               </>
             )}
           </ol>
           <button type="button" className="btn ghost block" onClick={close}>
-            Ho capito
+            {APP_TEXT.gotIt}
           </button>
         </>
       )}

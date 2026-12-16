@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useId, useRef, useState, useSyncExternalStore, type HTMLAttributes, type InputHTMLAttributes, type KeyboardEvent, type ReactNode, type Ref } from 'react';
 import { TYPE_LABEL, type ExerciseType } from '../data/types';
+import { UI_TEXT } from './text';
 
 /**
  * Titolo della schermata (audit A02): l'`h1` e il titolo della scheda del browser, diverso per ogni schermata.
@@ -42,13 +43,13 @@ export function usePageTitle(title: string | null) {
  */
 export function Skeleton({ inline }: { inline?: boolean }) {
   return inline ? (
-    <div className="skel skel-in" role="status" aria-label="Caricamento">
+    <div className="skel skel-in" role="status" aria-label={UI_TEXT.loading}>
       <i />
       <i />
       <i />
     </div>
   ) : (
-    <div className="skel" role="status" aria-label="Caricamento">
+    <div className="skel" role="status" aria-label={UI_TEXT.loading}>
       <i className="skel-hero" />
       <i className="skel-card" />
       <i className="skel-row" />
@@ -128,7 +129,7 @@ export function Seg<T extends string>({
 }
 
 /** Primo tocco chiede conferma, secondo esegue. Torna normale dopo 3 s. */
-export function ConfirmButton({ onConfirm, children = 'Elimina', confirmLabel = 'Conferma' }: {
+export function ConfirmButton({ onConfirm, children = UI_TEXT.delete, confirmLabel = UI_TEXT.confirm }: {
   onConfirm: () => void;
   children?: ReactNode;
   confirmLabel?: string;
@@ -215,7 +216,7 @@ export function PasswordField({ label, aside, hint, error, ...input }: FieldProp
           type="button"
           className="pw-toggle"
           onClick={() => setShow(!show)}
-          aria-label={show ? 'Nascondi password' : 'Mostra password'}
+          aria-label={show ? UI_TEXT.hidePassword : UI_TEXT.showPassword}
           aria-pressed={show}
         >
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -299,7 +300,7 @@ const fold = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCas
  * Scelta da un elenco lungo con ricerca (audit A17): si scrive e l'elenco si restringe, per nome, gruppo o sinonimo.
  * Stesse opzioni e gruppi di `Select`. Combobox ARIA: frecce per muoversi, Invio per scegliere, Esc per chiudere.
  */
-export function SearchSelect<T extends string>({ label, value, options, onChange, hideLabel, placeholder = 'Cerca…' }: {
+export function SearchSelect<T extends string>({ label, value, options, onChange, hideLabel, placeholder = UI_TEXT.search }: {
   label: string;
   value: T;
   options: SelectOption<T>[];
@@ -411,7 +412,7 @@ export function SearchSelect<T extends string>({ label, value, options, onChange
       />
       {open && (
         <ul className={`ss-list${up ? ' up' : ''}`} id={listId} role="listbox" aria-label={label} ref={listRef}>
-          {items.length ? items : <li className="ss-none">Nessun esercizio con questo nome</li>}
+          {items.length ? items : <li className="ss-none">{UI_TEXT.noExerciseNamed}</li>}
         </ul>
       )}
     </div>
@@ -434,7 +435,7 @@ export function CardHead({ title, help, big, sub, as: H = 'h2', children }: { ti
             {sub && <small className="card-sub">{sub}</small>}
           </span>
           {help && (
-            <button type="button" className="help" aria-expanded={open} aria-controls={id} aria-label={open ? `Nascondi la spiegazione di ${title}` : `Cos'è ${title}`} onClick={() => setOpen(!open)}>
+            <button type="button" className="help" aria-expanded={open} aria-controls={id} aria-label={open ? UI_TEXT.hideHelp(title) : UI_TEXT.whatIs(title)} onClick={() => setOpen(!open)}>
               <span aria-hidden="true">?</span>
             </button>
           )}
@@ -476,7 +477,7 @@ export function Ring({ done, total, label }: { done: number; total: number; labe
       </svg>
       <b aria-hidden="true">
         {full ? '✓' : `${done}/${total}`}
-        <small>{full ? 'fatto' : 'fatti'}</small>
+        <small>{UI_TEXT.ringDone(full)}</small>
       </b>
     </div>
   );

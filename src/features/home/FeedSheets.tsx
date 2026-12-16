@@ -6,6 +6,7 @@ import type { FeedEvent } from '../../data/types';
 import { longDate, shortDate, todayStr } from '../../lib/dates';
 import { fmtSets, plural } from '../../lib/format';
 import { copySteps } from '../../lib/share';
+import { fmtInt } from '../classifiche/rankingView';
 import { useToast } from '../../app/toast';
 import { chainName, recordText } from '../livello/levelView';
 import { NewsList } from './HomeView';
@@ -65,7 +66,7 @@ export function RecordNewsSheet({ event, onClose }: { event: FeedEvent; onClose:
             {r.gained !== null && r.gained > 0 && (
               <div>
                 <dt>Punti guadagnati</dt>
-                <dd>+{new Intl.NumberFormat('it-IT').format(r.gained)}</dd>
+                <dd>+{fmtInt(r.gained)}</dd>
               </div>
             )}
           </dl>

@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import type { BandId } from '../lib/levels';
+import { APP_TEXT } from './text';
 
 /**
  * Aspetto dell'app (ticket 43): il fondo (Notte, quello di sempre, o Marmo, chiaro) e il metallo che fa da oro.
@@ -12,17 +13,17 @@ export type Metal = 'oro' | 'rame' | 'argento' | 'cobalto' | 'ametista';
 export type Look = { ground: Ground; metal: Metal };
 
 export const GROUNDS: readonly { v: Ground; l: string }[] = [
-  { v: 'notte', l: 'Notte' },
-  { v: 'marmo', l: 'Marmo' },
+  { v: 'notte', l: APP_TEXT.ground.notte },
+  { v: 'marmo', l: APP_TEXT.ground.marmo },
 ];
 
 /** `from`: il livello complessivo da cui il metallo si può scegliere; senza, è libero. */
 export const METALS: readonly { v: Metal; l: string; from?: BandId }[] = [
-  { v: 'oro', l: 'Oro' },
-  { v: 'rame', l: 'Rame' },
-  { v: 'argento', l: 'Argento' },
-  { v: 'cobalto', l: 'Cobalto' },
-  { v: 'ametista', l: 'Ametista', from: 'elite' },
+  { v: 'oro', l: APP_TEXT.metal.oro },
+  { v: 'rame', l: APP_TEXT.metal.rame },
+  { v: 'argento', l: APP_TEXT.metal.argento },
+  { v: 'cobalto', l: APP_TEXT.metal.cobalto },
+  { v: 'ametista', l: APP_TEXT.metal.ametista, from: 'elite' },
 ];
 
 const KEY = 'scheda:look';

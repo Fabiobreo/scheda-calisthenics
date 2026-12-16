@@ -4,6 +4,8 @@
  * cache e la cache persistita sono in `sync.ts`, che si scarica dopo (il service worker lo tiene in cache).
  */
 
+import { DATA_TEXT } from './text';
+
 /**
  * Salvataggi che, senza rete, finiscono in coda (scelta dell'utente: allenamenti e record). Dal ticket 39 anche le
  * richieste di seguire qualcuno e gli allenamenti condivisi.
@@ -136,5 +138,8 @@ export function dequeue(ids: string[]) {
   write(read().filter((i) => !gone.has(i.id)));
 }
 
-/** Testo per il messaggio dopo l'invio: "1 salvataggio inviato", "3 salvataggi inviati". */
-export const savesText = (n: number, verb: string) => (n === 1 ? `1 salvataggio ${verb}` : `${n} salvataggi ${verb.replace(/o$/, 'i')}`);
+/**
+ * Testo per il messaggio dopo l'invio: "1 salvataggio inviato", "3 salvataggi inviati" (in inglese "1 save sent"). Il
+ * secondo argomento sceglie la frase; il testo viene dal dizionario della lingua.
+ */
+export const savesText = (n: number, verb: 'inviato' | 'non inviato') => (verb === 'inviato' ? DATA_TEXT.sent(n) : DATA_TEXT.notSent(n));

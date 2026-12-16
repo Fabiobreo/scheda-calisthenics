@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { CATEGORY_LABEL, type CatalogExercise, type ExerciseRef } from '../data/types';
 import { byCategory, matchCatalog } from '../lib/catalog';
 import { Field, SearchSelect } from './ui';
+import { UI_TEXT } from './text';
+import { FORM_TEXT } from './forms.text';
 
 const CUSTOM = '__custom';
 
@@ -29,22 +31,22 @@ export function useExercisePicker(catalog: CatalogExercise[], exclude: (ref: Exe
   const view = (
     <>
       <SearchSelect
-        label="Esercizio"
-        placeholder="Cerca esercizio…"
+        label={UI_TEXT.exercise}
+        placeholder={FORM_TEXT.searchExercise}
         value={value}
         options={[
           ...options.map((c) => ({ v: c.id, l: c.name, group: CATEGORY_LABEL[c.category], keywords: c.aliases })),
-          { v: CUSTOM, l: 'Personalizzato…', group: 'Altro' },
+          { v: CUSTOM, l: FORM_TEXT.custom, group: FORM_TEXT.other },
         ]}
         onChange={setSel}
       />
       {value === CUSTOM && (
-        <Field label="Nome" value={custom} maxLength={80} autoComplete="off" autoFocus onChange={(e) => setCustom(e.target.value)} />
+        <Field label={FORM_TEXT.name} value={custom} maxLength={80} autoComplete="off" autoFocus onChange={(e) => setCustom(e.target.value)} />
       )}
     </>
   );
 
-  return { view, ref, key: value, missing: value ? "Scrivi il nome dell'esercizio" : 'Scegli un esercizio' };
+  return { view, ref, key: value, missing: value ? FORM_TEXT.writeExerciseName : FORM_TEXT.chooseExercise };
 }
 
 /** Nome da mostrare per un riferimento a un esercizio. */

@@ -2,6 +2,7 @@ import { useId, type ReactNode } from 'react';
 import { NavLink } from 'react-router-dom';
 import { useLevelFocus } from '../app/levelFocus';
 import { useLevel, useProfile } from '../data/hooks';
+import { UI_TEXT } from './text';
 
 /**
  * Testata comune di tutte le pagine (ticket 33, al posto di marchio e riepilogo del 12): nome grande con il livello
@@ -13,19 +14,19 @@ import { useLevel, useProfile } from '../data/hooks';
 export function TopBar({ email, end }: { email: string | null; end?: ReactNode }) {
   const profile = useProfile().data;
   const { summary, isLoading } = useLevel();
-  const name = profile?.displayName || email?.split('@')[0] || 'Il tuo profilo';
+  const name = profile?.displayName || email?.split('@')[0] || UI_TEXT.yourProfile;
   const focus = useLevelFocus();
   const level: RingLevel | null = isLoading
     ? null
-    : (focus ?? { label: 'Totale', name: summary.name, percent: summary.percent, aria: `Totale: ${summary.percent}% del livello ${summary.name}` });
+    : (focus ?? { label: UI_TEXT.total, name: summary.name, percent: summary.percent, aria: UI_TEXT.totalAria(summary.percent, summary.name) });
   return (
     <>
-      <NavLink to="/account" className="top-id" aria-label={`${name}${level ? `, livello ${level.name}` : ''}: apri l'account`}>
+      <NavLink to="/account" className="top-id" aria-label={UI_TEXT.openAccount(name, level ? level.name : null)}>
         <span className="top-name">
           <span>{name}</span>
           <IconUser />
         </span>
-        <span className="top-level">{level ? level.name : 'Livello'}</span>
+        <span className="top-level">{level ? level.name : UI_TEXT.level}</span>
       </NavLink>
       <span className="top-end">
         {end}
@@ -52,7 +53,7 @@ function TotalRing({ level }: { level: RingLevel | null }) {
   const c = 2 * Math.PI * r;
   const pct = level === null ? 0 : level.percent / 100;
   return (
-    <NavLink to="/livello" className="total" aria-label={level === null ? 'Totale: apri Livello' : `${level.aria}. Apri Livello`}>
+    <NavLink to="/livello" className="total" aria-label={level === null ? UI_TEXT.totalOpenLevel : UI_TEXT.openLevel(level.aria)}>
       <svg viewBox="0 0 68 68" aria-hidden="true">
         <defs>
           <linearGradient id={gid} x1="0" y1="0" x2="1" y2="1">
@@ -69,7 +70,7 @@ function TotalRing({ level }: { level: RingLevel | null }) {
           {level && <i>%</i>}
         </span>
         {/* "Endurance" è lunga per il cerchio: va più piccola */}
-        <small className={level && level.label.length > 7 ? 'long' : undefined}>{level?.label ?? 'Totale'}</small>
+        <small className={level && level.label.length > 7 ? 'long' : undefined}>{level?.label ?? UI_TEXT.total}</small>
       </b>
     </NavLink>
   );

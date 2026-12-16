@@ -1,4 +1,5 @@
 import type { KeyboardEvent } from 'react';
+import { FORM_TEXT } from './forms.text';
 
 /** Una scheda: `sub` è la riga piccola sotto il nome (il livello della sezione); senza, la scheda è su una riga. */
 export interface SectionTabItem<T extends string> {
@@ -20,7 +21,7 @@ export function SectionTabs<T extends string>({
   onPick,
   idPrefix,
   panelId,
-  label = 'Sezioni',
+  label = FORM_TEXT.sections,
 }: {
   tabs: readonly SectionTabItem<T>[];
   value: T;

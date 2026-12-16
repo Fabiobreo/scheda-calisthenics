@@ -10,6 +10,7 @@ import { LoggerProvider } from '../features/logger/Logger';
 import { whenIdle } from '../lib/idle';
 import { netDown, pendingFor, queue } from '../data/offline';
 import { usePasswordRecovery, useSession } from './session';
+import { APP_TEXT } from './text';
 
 // Home (la prima pagina, ticket 39) e registratore servono subito; il resto si scarica quando lo apri (audit A12): chi
 // non è trainer non scarica mai la parte trainer, chi è già dentro non scarica l'accesso. Il service worker li tiene
@@ -36,13 +37,13 @@ const PrivacyView = lazy(() => import('../features/privacy/PrivacyView').then((m
 const PeopleView = lazy(() => import('../features/home/PeopleView').then((m) => ({ default: m.PeopleView })));
 
 const TABS: { to: string; label: string; icon: ReactNode }[] = [
-  { to: '/', label: 'Home', icon: <IconHome /> },
-  { to: '/livello', label: 'Livello', icon: <IconLivello /> },
-  { to: '/scheda', label: 'Scheda', icon: <IconScheda /> },
-  { to: '/grafici', label: 'Grafici', icon: <IconGrafici /> },
-  { to: '/esercizi', label: 'Esercizi', icon: <IconEsercizi /> },
+  { to: '/', label: APP_TEXT.tabHome, icon: <IconHome /> },
+  { to: '/livello', label: APP_TEXT.tabLevel, icon: <IconLivello /> },
+  { to: '/scheda', label: APP_TEXT.tabProgram, icon: <IconScheda /> },
+  { to: '/grafici', label: APP_TEXT.tabCharts, icon: <IconGrafici /> },
+  { to: '/esercizi', label: APP_TEXT.tabExercises, icon: <IconEsercizi /> },
 ];
-const ATLETI_TAB = { to: '/atleti', label: 'Atleti', icon: <IconAtleti /> };
+const ATLETI_TAB = { to: '/atleti', label: APP_TEXT.tabAthletes, icon: <IconAtleti /> };
 
 /**
  * Link d'invito aperto da chi non ha ancora un account (quello di un trainer, `/invito/…`, o un link "seguimi",
@@ -155,7 +156,7 @@ function Main() {
   return (
     <>
       {/* barra in basso, a portata di pollice; NavLink mette aria-current="page" sulla voce attiva */}
-      <nav className="tabbar" aria-label="Sezioni">
+      <nav className="tabbar" aria-label={APP_TEXT.sections}>
         <div className="tabbar-in">
           {tabs.map((t) => (
             // "Atleti" resta acceso anche sulla pagina di un atleta e nelle schede modello
@@ -174,7 +175,7 @@ function Main() {
           ))}
         </div>
       </nav>
-      {error && !down && <div className="banner">Non riesco a leggere i dati. Controlla la connessione e riprova.</div>}
+      {error && !down && <div className="banner">{APP_TEXT.loadFailed}</div>}
       <main>
         {isLoading ? (
           <Skeleton />

@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { APP_TEXT } from './text';
 import { fmtDuration } from '../lib/format';
 
 const KEY = 'scheda:rest-timer';
@@ -48,7 +49,7 @@ export function RestTimerProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const start = useCallback(
-    (seconds: number, label = 'Recupero') => {
+    (seconds: number, label = APP_TEXT.rest) => {
       // l'AudioContext va creato durante un gesto dell'utente, altrimenti il browser lo blocca
       try {
         audio.current ??= new AudioContext();
@@ -93,22 +94,22 @@ export function RestTimerProvider({ children }: { children: ReactNode }) {
           <div className="timer-bar" style={{ transform: `scaleX(${state.total ? Math.max(0, remaining) / state.total : 0})` }} />
           <div className="timer-body">
             <div>
-              <div className="timer-label">{done ? 'Recupero finito' : state.label}</div>
-              <div className="timer-time">{done ? 'Vai!' : fmtDuration(remaining)}</div>
+              <div className="timer-label">{done ? APP_TEXT.restDone : state.label}</div>
+              <div className="timer-time">{done ? APP_TEXT.go : fmtDuration(remaining)}</div>
             </div>
             <div className="row">
               {!done && (
                 <>
-                  <button className="btn small ghost" onClick={() => add(-15)} aria-label="Togli 15 secondi">
+                  <button className="btn small ghost" onClick={() => add(-15)} aria-label={APP_TEXT.minus15}>
                     −15
                   </button>
-                  <button className="btn small ghost" onClick={() => add(15)} aria-label="Aggiungi 15 secondi">
+                  <button className="btn small ghost" onClick={() => add(15)} aria-label={APP_TEXT.plus15}>
                     +15
                   </button>
                 </>
               )}
               <button className="btn small" onClick={stop}>
-                {done ? 'OK' : 'Stop'}
+                {done ? APP_TEXT.timerOk : APP_TEXT.timerStop}
               </button>
             </div>
           </div>

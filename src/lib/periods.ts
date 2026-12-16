@@ -1,4 +1,6 @@
 import { addDays, daysBetween, mondayOf, parseDate, shortDate, toDateStr } from './dates';
+import { locale } from './lang';
+import { LIB_TEXT } from './text';
 import { recordPoint, type Metric, type Point } from './stats';
 
 /** Periodi dei Grafici. */
@@ -107,14 +109,14 @@ export function summarize(points: Point[], metric: Metric): number {
  */
 export function axisLabel(date: string, grain: Grain): string {
   if (grain === 'day') return shortDate(date);
-  return parseDate(date).toLocaleDateString('it-IT', { month: 'short', year: '2-digit' }).replace('.', '');
+  return parseDate(date).toLocaleDateString(locale, { month: 'short', year: '2-digit' }).replace('.', '');
 }
 
 /** Descrizione di un gruppo nel testo: "3 nov", "settimana del 3 nov", "novembre 2025". */
 export function bucketLabel(date: string, grain: Grain): string {
   if (grain === 'day') return shortDate(date);
-  if (grain === 'week') return `settimana del ${shortDate(date)}`;
-  return parseDate(date).toLocaleDateString('it-IT', { month: 'long', year: 'numeric' });
+  if (grain === 'week') return LIB_TEXT.weekOf(shortDate(date));
+  return parseDate(date).toLocaleDateString(locale, { month: 'long', year: 'numeric' });
 }
 
 /** Indici di al più `max` etichette distribuite sull'asse (sempre la prima e l'ultima). */

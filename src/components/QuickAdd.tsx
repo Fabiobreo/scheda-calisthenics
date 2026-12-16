@@ -3,9 +3,11 @@ import { useToast } from '../app/toast';
 import { CATEGORY_LABEL, EXERCISE_TYPES, TYPE_LABEL, type CatalogExercise, type ExerciseRef, type ExerciseType, type Measure } from '../data/types';
 import { byCategory } from '../lib/catalog';
 import { sharedPreset, type SharedScheme } from '../lib/editor';
-import { isInt, numInput, parseNum, plural } from '../lib/format';
+import { isInt, numInput, parseNum } from '../lib/format';
 import { ExIcon } from './ExIcon';
 import { Field, Seg } from './ui';
+import { UI_TEXT } from './text';
+import { FORM_TEXT } from './forms.text';
 
 /** Minuscole, senza accenti: "pistol squàt" trova "Pistol squat" (come nella ricerca del catalogo). */
 const fold = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -56,7 +58,7 @@ export function MultiAdd({
   };
 
   const save = () => {
-    if (!chosen.length) return toast('Spunta almeno un esercizio');
+    if (!chosen.length) return toast(FORM_TEXT.tickOne);
     const s: SharedScheme = {
       type: shownType,
       sets: Number(f.sets),
@@ -65,10 +67,10 @@ export function MultiAdd({
       weight: parseNum(f.weight || '0'),
       rest: Number(f.rest || '0'),
     };
-    if (!(s.weight >= 0 && s.weight < 10000) || !isInt(s.sets, 1, 50)) return toast('Controlla peso e serie');
-    if (anyReps && !isInt(s.reps, 1, 1000)) return toast('Ripetizioni tra 1 e 1000');
-    if (anyTime && !isInt(s.seconds, 1, 3600)) return toast('Secondi di tenuta tra 1 e 3600');
-    if (!isInt(s.rest, 0, 3600)) return toast('Recupero tra 0 e 3600 secondi');
+    if (!(s.weight >= 0 && s.weight < 10000) || !isInt(s.sets, 1, 50)) return toast(FORM_TEXT.checkWeightSets);
+    if (anyReps && !isInt(s.reps, 1, 1000)) return toast(FORM_TEXT.repsRange);
+    if (anyTime && !isInt(s.seconds, 1, 3600)) return toast(FORM_TEXT.secondsRange);
+    if (!isInt(s.rest, 0, 3600)) return toast(FORM_TEXT.restRange);
     onAdd(chosen.map((c) => ({ ref: { catalogId: c.id, customName: null }, measure: c.measure })), s);
   };
 
@@ -76,8 +78,8 @@ export function MultiAdd({
 
   return (
     <div className="form multi-add span-all mt-8">
-      <Field label="Cerca" type="search" placeholder="Nome, gruppo o sinonimo…" value={query} autoComplete="off" onChange={(e) => setQuery(e.target.value)} />
-      <div className="ma-list" role="group" aria-label="Esercizi da aggiungere">
+      <Field label={FORM_TEXT.searchLabel} type="search" placeholder={FORM_TEXT.searchPlaceholder} value={query} autoComplete="off" onChange={(e) => setQuery(e.target.value)} />
+      <div className="ma-list" role="group" aria-label={FORM_TEXT.toAdd}>
         {shown.map((c, i) => (
           <div key={c.id}>
             {c.category !== shown[i - 1]?.category && <div className="ss-group">{CATEGORY_LABEL[c.category]}</div>}
@@ -85,33 +87,33 @@ export function MultiAdd({
               <input type="checkbox" checked={picked.includes(c.id)} onChange={() => toggle(c)} />
               <ExIcon catalogId={c.id} />
               <span>{c.name}</span>
-              {c.measure === 'time' && <small className="ma-time">a tempo</small>}
+              {c.measure === 'time' && <small className="ma-time">{FORM_TEXT.timed}</small>}
             </label>
           </div>
         ))}
-        {!shown.length && <p className="hint">Nessun esercizio con questo nome: per un nome tuo usa l'aggiunta singola.</p>}
+        {!shown.length && <p className="hint">{FORM_TEXT.noneNamedUseSingle}</p>}
       </div>
       <p className="ma-sum" aria-live="polite">
-        {chosen.length ? `${plural(chosen.length, 'esercizio scelto', 'esercizi scelti')}: ${chosen.map((c) => c.name).join(', ')}` : 'Nessun esercizio scelto'}
+        {chosen.length ? FORM_TEXT.chosen(chosen.length, chosen.map((c) => c.name).join(', ')) : FORM_TEXT.noneChosen}
       </p>
       <div className="fld">
-        <span>Tipo</span>
-        <Seg label="Tipo" value={shownType} options={EXERCISE_TYPES.map((t) => ({ v: t, l: TYPE_LABEL[t] }))} onChange={pickType} />
+        <span>{FORM_TEXT.type}</span>
+        <Seg label={FORM_TEXT.type} value={shownType} options={EXERCISE_TYPES.map((t) => ({ v: t, l: TYPE_LABEL[t] }))} onChange={pickType} />
       </div>
       <div className="grid3">
-        <Field label="Serie" inputMode="numeric" value={f.sets} onChange={set('sets')} />
-        {anyReps && <Field label="Rip." inputMode="numeric" value={f.reps} onChange={set('reps')} />}
-        {anyTime && <Field label="Secondi" inputMode="numeric" value={f.seconds} onChange={set('seconds')} />}
-        <Field label="Peso (kg)" inputMode="decimal" value={f.weight} onChange={set('weight')} />
-        <Field label="Recupero (s)" inputMode="numeric" value={f.rest} onChange={set('rest')} />
+        <Field label={FORM_TEXT.setsLabel} inputMode="numeric" value={f.sets} onChange={set('sets')} />
+        {anyReps && <Field label={FORM_TEXT.repsLabel} inputMode="numeric" value={f.reps} onChange={set('reps')} />}
+        {anyTime && <Field label={FORM_TEXT.secondsLabel} inputMode="numeric" value={f.seconds} onChange={set('seconds')} />}
+        <Field label={FORM_TEXT.weightLabel} inputMode="decimal" value={f.weight} onChange={set('weight')} />
+        <Field label={FORM_TEXT.restLabel} inputMode="numeric" value={f.rest} onChange={set('rest')} />
       </div>
-      <p className="hint">{hint} Lo schema vale per tutti; poi ritocchi il singolo con Modifica.</p>
+      <p className="hint">{hint} {FORM_TEXT.schemeForAll}</p>
       <div className="row">
         <button className="btn" disabled={busy || !chosen.length} onClick={save}>
-          {chosen.length ? `Aggiungi ${chosen.length}` : 'Aggiungi'}
+          {FORM_TEXT.addN(chosen.length)}
         </button>
         <button className="btn ghost" onClick={onCancel}>
-          Annulla
+          {UI_TEXT.cancel}
         </button>
       </div>
     </div>
@@ -141,13 +143,13 @@ export function DuplicateDay({
   return (
     <div className="form dup-day span-all mt-8">
       <div className="fld">
-        <span>Copia {days[from].long.toLowerCase()} in</span>
-        <div className="days dup" role="group" aria-label="Giorni in cui copiare">
+        <span>{FORM_TEXT.copyDayTo(days[from].long)}</span>
+        <div className="days dup" role="group" aria-label={FORM_TEXT.daysToCopy}>
           {days.map((d, i) =>
             i === from ? (
               <span key={d.short} className="day src">
                 <span>{d.short}</span>
-                <small>da qui</small>
+                <small>{FORM_TEXT.fromHere}</small>
               </span>
             ) : (
               <button
@@ -155,23 +157,23 @@ export function DuplicateDay({
                 type="button"
                 className={`day${to.includes(i) ? ' on' : ''}`}
                 aria-pressed={to.includes(i)}
-                aria-label={`${d.long}${d.count ? `, ha già ${plural(d.count, 'esercizio', 'esercizi')}` : ''}`}
+                aria-label={`${d.long}${d.count ? FORM_TEXT.alreadyHas(d.count) : ''}`}
                 onClick={() => setTo(to.includes(i) ? to.filter((x) => x !== i) : [...to, i].sort())}
               >
                 <span>{d.short}</span>
-                <small>{to.includes(i) ? '✓' : d.count ? `${d.count} es.` : '–'}</small>
+                <small>{to.includes(i) ? '✓' : d.count ? FORM_TEXT.exShort(d.count) : '–'}</small>
               </button>
             ),
           )}
         </div>
       </div>
-      <p className="hint">Esercizi, schemi e note. Se un giorno ha già lo stesso esercizio, quello resta com'è.</p>
+      <p className="hint">{FORM_TEXT.copyHint}</p>
       <div className="row">
         <button className="btn" disabled={busy || !to.length} onClick={() => onDuplicate(to)}>
-          {to.length ? `Duplica in ${plural(to.length, 'giorno', 'giorni')}` : 'Duplica'}
+          {FORM_TEXT.duplicateIn(to.length)}
         </button>
         <button className="btn ghost" onClick={onCancel}>
-          Annulla
+          {UI_TEXT.cancel}
         </button>
       </div>
     </div>

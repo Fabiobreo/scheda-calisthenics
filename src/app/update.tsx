@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { useToast } from './toast';
+import { APP_TEXT } from './text';
 
 /** Ogni quanto, con l'app aperta, si chiede al server se c'è una versione nuova. */
 const CHECK_EVERY = 30 * 60 * 1000;
@@ -46,7 +47,7 @@ export function AutoUpdate() {
     if (!needRefresh) return;
     const apply = () => void updateServiceWorker(true);
     if (document.visibilityState === 'hidden' || (!touched && Date.now() - loadedAt < FRESH)) return apply();
-    toast('Nuova versione pronta: arriva la prossima volta che apri l’app', { label: 'Aggiorna ora', run: apply });
+    toast(APP_TEXT.updateReady, { label: APP_TEXT.updateNow, run: apply });
     const onHide = () => {
       if (document.visibilityState === 'hidden') apply();
     };

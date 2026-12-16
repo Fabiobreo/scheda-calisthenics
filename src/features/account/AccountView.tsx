@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { LangSwitch } from '../../app/LangSwitch';
 import { GROUNDS, METALS, metalUnlocked, setLook, useLook } from '../../app/look';
 import { useRepo, useSession } from '../../app/session';
 import { useToast } from '../../app/toast';
@@ -27,6 +28,8 @@ export function AccountView({ inviteCode }: { inviteCode?: string }) {
       <div className="masonry">
         <ProfileCard />
         <LookCard />
+        {/* lingua (ticket 49): solo in sviluppo fino alla fase 5; nella build il ramo e il modulo spariscono */}
+        {import.meta.env.DEV && <LangSwitch />}
         <RankingCard />
         {!inviteCode && <MyTrainerCard />}
         <TrainerModeCard />

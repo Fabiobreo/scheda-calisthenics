@@ -3,6 +3,8 @@ import { useToast } from '../app/toast';
 import { EXERCISE_TYPES, MEASURE_LABEL, MEASURES, TYPE_LABEL, type ExerciseType, type Measure, type Scheme } from '../data/types';
 import { isInt, numInput, parseNum } from '../lib/format';
 import { Field, Seg } from './ui';
+import { UI_TEXT } from './text';
+import { FORM_TEXT } from './forms.text';
 
 /**
  * Tipo, serie, ripetizioni (o secondi), peso e recupero di un esercizio in un giorno (del calendario o di una scheda).
@@ -57,11 +59,11 @@ export function SchemeForm({
       rest: Number(rest || '0'),
     };
     if (!(scheme.weight >= 0 && scheme.weight < 10000) || !isInt(scheme.sets, 1, 50))
-      return toast(timed ? 'Controlla le serie' : 'Controlla peso, serie e ripetizioni');
+      return toast(timed ? FORM_TEXT.checkSets : FORM_TEXT.checkWeightSetsReps);
     if (timed ? !isInt(n, 1, 3600) : !isInt(n, 1, 1000))
-      return toast(timed ? 'Secondi di tenuta tra 1 e 3600' : 'Ripetizioni tra 1 e 1000');
-    if (!isInt(scheme.rest, 0, 3600)) return toast('Recupero tra 0 e 3600 secondi');
-    if (text.trim().length > 500) return toast('Nota troppo lunga (massimo 500 caratteri)');
+      return toast(timed ? FORM_TEXT.secondsRange : FORM_TEXT.repsRange);
+    if (!isInt(scheme.rest, 0, 3600)) return toast(FORM_TEXT.restRange);
+    if (text.trim().length > 500) return toast(FORM_TEXT.noteTooLong);
     onSave(scheme, withNote ? text.trim() || null : null);
   };
 
@@ -69,52 +71,52 @@ export function SchemeForm({
     <div className="form span-all mt-8">
       {!noType && (
         <div className="fld">
-          <span>Tipo</span>
-          <Seg label="Tipo" value={type} options={EXERCISE_TYPES.map((t) => ({ v: t, l: TYPE_LABEL[t] }))} onChange={setType} />
+          <span>{FORM_TEXT.type}</span>
+          <Seg label={FORM_TEXT.type} value={type} options={EXERCISE_TYPES.map((t) => ({ v: t, l: TYPE_LABEL[t] }))} onChange={setType} />
         </div>
       )}
       {measureEditable && (
         <div className="fld">
-          <span>Si misura in</span>
-          <Seg label="Si misura in" value={measure} options={MEASURES.map((m) => ({ v: m, l: MEASURE_LABEL[m] }))} onChange={setMeasure} />
+          <span>{FORM_TEXT.measuredIn}</span>
+          <Seg label={FORM_TEXT.measuredIn} value={measure} options={MEASURES.map((m) => ({ v: m, l: MEASURE_LABEL[m] }))} onChange={setMeasure} />
         </div>
       )}
       {measure === 'time' ? (
         <div className="grid3">
-          <Field label="Serie" inputMode="numeric" value={sets} autoFocus onChange={(e) => setSets(e.target.value)} />
-          <Field label="Secondi" inputMode="numeric" value={reps} onChange={(e) => setReps(e.target.value)} />
-          <Field label="Rec. (s)" inputMode="numeric" value={rest} onChange={(e) => setRest(e.target.value)} />
+          <Field label={FORM_TEXT.setsLabel} inputMode="numeric" value={sets} autoFocus onChange={(e) => setSets(e.target.value)} />
+          <Field label={FORM_TEXT.secondsLabel} inputMode="numeric" value={reps} onChange={(e) => setReps(e.target.value)} />
+          <Field label={FORM_TEXT.restShortLabel} inputMode="numeric" value={rest} onChange={(e) => setRest(e.target.value)} />
         </div>
       ) : (
         <>
           <div className="grid3">
-            <Field label="Peso (kg)" inputMode="decimal" value={weight} autoFocus onChange={(e) => setWeight(e.target.value)} />
-            <Field label="Serie" inputMode="numeric" value={sets} onChange={(e) => setSets(e.target.value)} />
-            <Field label="Rip." inputMode="numeric" value={reps} onChange={(e) => setReps(e.target.value)} />
+            <Field label={FORM_TEXT.weightLabel} inputMode="decimal" value={weight} autoFocus onChange={(e) => setWeight(e.target.value)} />
+            <Field label={FORM_TEXT.setsLabel} inputMode="numeric" value={sets} onChange={(e) => setSets(e.target.value)} />
+            <Field label={FORM_TEXT.repsLabel} inputMode="numeric" value={reps} onChange={(e) => setReps(e.target.value)} />
           </div>
           <div className="grid2">
-            <Field label="Recupero (s)" inputMode="numeric" value={rest} onChange={(e) => setRest(e.target.value)} />
+            <Field label={FORM_TEXT.restLabel} inputMode="numeric" value={rest} onChange={(e) => setRest(e.target.value)} />
           </div>
         </>
       )}
       {withNote && (
         <Field
-          label="Nota per l'atleta"
+          label={FORM_TEXT.noteForAthlete}
           value={text}
           maxLength={500}
-          placeholder="Tecnica, tempi, varianti…"
+          placeholder={FORM_TEXT.notePlaceholder}
           onChange={(e) => setText(e.target.value)}
         />
       )}
       <p className="hint">
-        {hint} {measure === 'time' ? 'Recupero 0 vuol dire niente timer.' : 'Peso 0 kg vuol dire corpo libero, recupero 0 niente timer.'}
+        {hint} {measure === 'time' ? FORM_TEXT.zeroRestTimed : FORM_TEXT.zeroWeightRest}
       </p>
       <div className="row">
         <button className="btn small" onClick={save}>
           {saveLabel}
         </button>
         <button className="btn small ghost" onClick={onCancel}>
-          Annulla
+          {UI_TEXT.cancel}
         </button>
       </div>
     </div>

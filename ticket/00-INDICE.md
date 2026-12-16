@@ -180,6 +180,12 @@ Il numero 43 è l'aspetto in Account (Notte/Marmo, metalli), fatto senza file di
 |---|--------|-------------------|-------|-------|
 | 48 | [Profilo e Confronta come la pagina Livello, e il busto tinto fuori posto](48-profilo-e-confronta-come-livello.md) | Frontend + UI designer | M | fatto e pubblicato il 14/12, nessuna migration; la sera busto e grafico della stessa misura in ogni sezione, profilo e confronto in una schermata, bottoni più piccoli (seconda e terza richiesta di Michael); il 15/12 record di Endurance nel profilo, migration `0027`; provato nella demo (Chromium e WebKit); 5 scelte da confermare a Michael (nel ticket) |
 
+### Inglese (16 dicembre 2026)
+
+| # | Ticket | Figura principale | Stima | Stato |
+|---|--------|-------------------|-------|-------|
+| 49 | [Localizzazione: l'app anche in inglese](49-localizzazione-inglese.md) | Full-stack + PO | L | piano approvato il 16/12; fase 1 (fondamenta) fatta il 16/12 sul ramo `i18n-fase-1`, non ancora pubblicata: nessuna differenza per chi usa l'app, inglese solo in sviluppo, JS iniziale +2,8 KB; fase 3 in attesa del glossario di Michael |
+
 ### Ordine e rilasci
 
 1. **Fase 1 — fondamenta** (due filoni in parallelo): 30 → 31 → 32 (punteggi) e 33 (stile). Il 33 da solo è già
