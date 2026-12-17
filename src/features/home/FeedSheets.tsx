@@ -5,7 +5,7 @@ import { useCatalog, useCopySharedWorkout, useData, useFeed, useMarkFeedRead, us
 import type { FeedEvent } from '../../data/types';
 import { longDate, shortDate, todayStr } from '../../lib/dates';
 import { fmtSets } from '../../lib/format';
-import { copySteps } from '../../lib/share';
+import { copySteps, sharedItemName } from '../../lib/share';
 import { fmtInt } from '../classifiche/rankingView';
 import { useToast } from '../../app/toast';
 import { chainName, recordText } from '../livello/levelView';
@@ -128,7 +128,7 @@ export function WorkoutSheet({ event, onClose }: { event: FeedEvent; onClose: ()
           <ol className="nv-wo-list">
             {w.items.map((it, i) => (
               <li key={i}>
-                <b>{it.name}</b>
+                <b>{sharedItemName(it, catalog.data ?? [])}</b>
                 <span>{fmtSets(it.sets)}</span>
               </li>
             ))}

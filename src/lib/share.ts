@@ -69,6 +69,13 @@ export type CopyStep =
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
 /**
+ * Nome di un esercizio condiviso da mostrare: quello della voce del catalogo, nella lingua di chi guarda (ticket 49);
+ * per gli esercizi personalizzati, o una voce che non c'è più, quello salvato da chi ha condiviso.
+ */
+export const sharedItemName = (item: Pick<SharedItem, 'name' | 'catalogId'>, catalog: CatalogExercise[]): string =>
+  (item.catalogId && catalog.find((c) => c.id === item.catalogId)?.name) || item.name;
+
+/**
  * Per ogni esercizio dell'allenamento condiviso: il mio esercizio che gli corrisponde (stessa voce del catalogo, o
  * stesso nome per quelli personalizzati), oppure quello da creare. `dayPlan`: quello che ho già in programma quel
  * giorno. Una voce del catalogo che non esiste più si copia come esercizio personalizzato.

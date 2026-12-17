@@ -6,8 +6,9 @@
 - **Stima**: L, in 5 fasi pubblicabili una alla volta.
 - **Stato**: piano approvato da Fabio il 16/12. **Fase 1 pubblicata il 16/12** (50a44a2). **Fase 2 pubblicata il 17/12**
   (e1f7a7d), con l'**inglese americano per tutto** (d0fc6fb, pubblicato il 17/12). **Glossario approvato da Fabio il
-  17/12**, senza correzioni. **Fase 3 fatta il 17/12** sul ramo `i18n-fase-3`, non ancora pubblicata: tutte le
-  schermate hanno l'inglese (dettagli sotto). Restano la fase 4 (catalogo ed errori del database) e la 5 (apertura).
+  17/12**, senza correzioni. **Fase 3 pubblicata il 17/12** (3d6e916): tutte le schermate hanno l'inglese. **Fase 4
+  fatta il 17/12** sul ramo `i18n-fase-4`, non ancora pubblicata: nomi del catalogo ed errori del database in inglese
+  (dettagli sotto). Resta la fase 5 (apertura).
 
 ## Situazione di partenza
 
@@ -190,6 +191,50 @@ dell'app.
 
 ### 4. Catalogo ed errori
 Migration `name_en`, provata anche su dati esistenti, e traduzione degli errori del database.
+
+#### Fatto (fase 4, 17/12)
+
+Ramo `i18n-fase-4`. **Per chi usa l'app non cambia niente**: in italiano nomi ed errori restano quelli di prima.
+
+- **Migration `0028_catalogo_inglese.sql`**: colonna `name_en` con i nomi della sezione I del glossario (35 cambiano, le
+  altre 19 restano uguali: OAP, Plank, L-sit, le progressioni delle skill…), poi `not null`, così una voce nuova deve
+  dire anche l'inglese. `name` resta italiano: le versioni vecchie dell'app e la copia in `exercises.name` non cambiano.
+- **L'app** legge `name_en` insieme a `name` (catalogo ed esercizi collegati, `supabaseRepo`) e mostra quello della sua
+  lingua (`catalogName`, `localCatalog` in `lib/catalog.ts`). Il nome nell'altra lingua diventa un sinonimo: "panca"
+  trova "Bench press", e "Trazioni prone" scritto da chi usa l'inglese è riconosciuto come doppione di "Pull-ups".
+  Trainer e atleta vedono la stessa scheda ognuno nella sua lingua, perché le schede portano il `catalogId`.
+- **Allenamenti condivisi**: il nome salvato è nella lingua di chi ha condiviso; chi guarda vede quello del catalogo
+  nella sua (`sharedItemName` in `lib/share.ts`). Gli esercizi personalizzati restano come sono stati scritti.
+- **Copia dei dati sul telefono**: si ricorda la lingua; se è cambiata si mostra lo stesso (offline è meglio di niente)
+  ma si rilegge tutto appena c'è rete, catalogo compreso, che altrimenti non si rileggerebbe mai (`sync.ts`).
+- **Errori del database**: le funzioni SQL restano in italiano. `must` in `supabaseRepo` passa il messaggio da
+  `dbError`, che in inglese lo traduce con la tabella di `data/dbErrors.text.ts` (31 messaggi, anche quelli con un
+  valore, "Unknown metric: x"); un messaggio sconosciuto (PostgREST, Postgres) resta com'è. L'errore tiene il testo
+  originale: `PeopleView` riconosce il limite dei codici sbagliati da lì (`isTooManyCodes`), non dal testo mostrato.
+  `dbErrors.test.ts` legge le migration e fallisce se un `raise exception` non ha traduzione o se una traduzione non
+  corrisponde più a niente.
+- **Demo**: catalogo coi nomi inglesi della 0028 (un test controlla che coincidano) ed errori simulati in
+  `demo/text.ts`.
+- **Prove**: database locale ricreato fino alla 0027 col seed, poi applicata la 0028: esercizi, registrazioni,
+  programma e record identici prima e dopo; i 54 nomi inglesi come nel glossario; la query delle versioni vecchie
+  (senza `name_en`) funziona; una voce nuova senza inglese è rifiutata; le query vere dell'app via PostgREST con
+  l'utente di prova. Poi database ricreato da zero con tutte le migration e `supabase test db`: 13 file, 472 prove,
+  compreso il nuovo `catalog_en.test.sql`. Test dell'app da 570 a **590** (3 file nuovi: errori, catalogo nelle due
+  lingue, cache e lingua), quelli esistenti non cambiati; typecheck a posto. Nella demo a 376×786, in inglese:
+  esercizi, catalogo, ricerca "panca", doppione "Trazioni prone", Scheda, schede modello del coach, un allenamento
+  condiviso con nomi italiani che si legge "Dips", "Planche push-ups". In italiano Esercizi uguale a prima. Nessun
+  errore in console.
+- **JS iniziale** (Vite, gzip): da 177,0 a **178,5 KB** (+1,5), quasi tutto la tabella degli errori. È nel JS iniziale
+  perché un errore può arrivare alla prima azione; caricarla dopo, solo per l'inglese, lascerebbe un momento in cui
+  l'errore arriva in italiano.
+
+**Da sapere**:
+
+- `supabase/seed.sql` non si carica più per intero dalla 0025: il record "panca piana, push-up" non ha il peso corporeo,
+  che il motore v3 vuole. Non dipende da questa fase; per le prove ho usato una copia corretta fuori dal progetto.
+  Va sistemato a parte (basta un peso, come nelle altre righe).
+- Nomi del Livello e del catalogo, tutti e due approvati, a volte non coincidono: in inglese "Squat" nei record (D)
+  e "Squats" nel catalogo (I). Da rivedere con Michael insieme alle altre scelte.
 
 ### 5. Apertura
 Informativa in inglese, giro completo in inglese a 360 px e a 376×786 (le schermate ferme), poi scelta della lingua

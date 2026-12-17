@@ -50,6 +50,7 @@ import {
 import { addDays } from '../lib/dates';
 import { province as provinceOf } from '../lib/places';
 import { demoId, type DemoUser, type DemoWorld } from './seed';
+import { DEMO_TEXT } from './text';
 
 const copy = <T>(x: T): T => structuredClone(x);
 
@@ -72,7 +73,7 @@ const regionOf = (u: Pick<DemoUser, 'province'>) => provinceOf(u.province)?.regi
 const bandOf = (general: number) => (general <= 200 ? 0 : general <= 400 ? 1 : general <= 600 ? 2 : general <= 800 ? 3 : general <= 1000 ? 4 : 5);
 
 function userOf(w: DemoWorld, id: string): DemoUser {
-  return w.users.find((u) => u.id === id) ?? fail('Utente non trovato');
+  return w.users.find((u) => u.id === id) ?? fail(DEMO_TEXT.userNotFound);
 }
 
 const followOf = (w: DemoWorld, follower: string, followee: string) => w.follows.find((f) => f.follower === follower && f.followee === followee);
@@ -195,7 +196,7 @@ export function createDemoRepo(w: DemoWorld, userId: string): Repo {
     const ex: Exercise = {
       id: demoId('ex'),
       catalogId: ref.catalogId,
-      name: cat?.name ?? ref.customName ?? 'Esercizio',
+      name: cat?.name ?? ref.customName ?? DEMO_TEXT.exercise,
       inRecords: false,
       measure: cat?.measure ?? 'reps',
       sortOrder: Math.max(0, ...owner.exercises.map((e) => e.sortOrder)) + 1,
@@ -233,7 +234,7 @@ export function createDemoRepo(w: DemoWorld, userId: string): Repo {
       if (patch.shareRecords !== undefined) x.shareRecords = patch.shareRecords;
     },
     async deleteAccount() {
-      fail("Demo: l'account non si elimina. Ricarica la pagina per ripartire dai dati iniziali.");
+      fail(DEMO_TEXT.noDelete);
     },
 
     async listLevelRecords() {
@@ -245,7 +246,7 @@ export function createDemoRepo(w: DemoWorld, userId: string): Repo {
       const row: LevelRecordRow = { ...copy(input), shared: input.shared ?? true, id: id ?? demoId('rec'), createdAt: new Date().toISOString() };
       // come il controllo del database (migration 0025): voce esistente, valore nei limiti, peso dove serve
       const err = validateRecord({ chainId: row.subId, entry: row.stage, value: row.value, bodyweightKg: row.bodyweightKg });
-      if (err) fail(`Record non valido (${err})`);
+      if (err) fail(DEMO_TEXT.invalidRecord(err));
       x.records.push(row);
       // come il trigger del database: un record che fa salire almeno un esercizio diventa una novità per chi mi segue
       const after = scoresOf(x);
@@ -263,7 +264,7 @@ export function createDemoRepo(w: DemoWorld, userId: string): Repo {
       return copy(row);
     },
     async updateLevelRecord(id, patch) {
-      const r = u().records.find((x) => x.id === id) ?? fail('Record non trovato');
+      const r = u().records.find((x) => x.id === id) ?? fail(DEMO_TEXT.recordNotFound);
       Object.assign(r, copy(patch));
     },
     async deleteLevelRecord(id) {
@@ -340,8 +341,8 @@ export function createDemoRepo(w: DemoWorld, userId: string): Repo {
       } satisfies People;
     },
     async followUser(id) {
-      if (id === me) fail('Non puoi seguire te stesso');
-      if (blockedWith(w, me, id)) fail('Non puoi seguire questa persona');
+      if (id === me) fail(DEMO_TEXT.cantFollowSelf);
+      if (blockedWith(w, me, id)) fail(DEMO_TEXT.cantFollow);
       const cur = followOf(w, me, id);
       if (cur) return cur.status;
       w.follows.push({ follower: me, followee: id, status: 'pending', createdAt: new Date().toISOString() });
@@ -470,7 +471,7 @@ export function createDemoRepo(w: DemoWorld, userId: string): Repo {
       return copy(ex);
     },
     async updateExercise(id, patch) {
-      const ex = u().exercises.find((e) => e.id === id) ?? fail('Esercizio non trovato');
+      const ex = u().exercises.find((e) => e.id === id) ?? fail(DEMO_TEXT.exerciseNotFound);
       if (patch.catalogId !== undefined) ex.catalogId = patch.catalogId;
       const cat = ex.catalogId ? w.catalog.find((c) => c.id === ex.catalogId) : undefined;
       if (cat) ex.name = cat.name;
@@ -480,7 +481,7 @@ export function createDemoRepo(w: DemoWorld, userId: string): Repo {
     },
     async setExerciseArchived(id, archived) {
       const x = u();
-      const ex = x.exercises.find((e) => e.id === id) ?? fail('Esercizio non trovato');
+      const ex = x.exercises.find((e) => e.id === id) ?? fail(DEMO_TEXT.exerciseNotFound);
       ex.archivedAt = archived ? new Date().toISOString() : null;
       // un esercizio archiviato non resta nel programma
       if (archived) x.plan = x.plan.filter((p) => p.exerciseId !== id);
@@ -511,7 +512,7 @@ export function createDemoRepo(w: DemoWorld, userId: string): Repo {
       return copy(entry);
     },
     async updateEntry(id, patch) {
-      const e = u().entries.find((x) => x.id === id) ?? fail('Registrazione non trovata');
+      const e = u().entries.find((x) => x.id === id) ?? fail(DEMO_TEXT.entryNotFound);
       Object.assign(e, copy(patch));
     },
     async deleteEntry(id) {
@@ -527,11 +528,11 @@ export function createDemoRepo(w: DemoWorld, userId: string): Repo {
       x.plan.push(planFrom({ date, exerciseId, sortOrder: nextSort(x, date), scheme, note: null }));
     },
     async setPlanScheme(id, scheme) {
-      const p = u().plan.find((x) => x.id === id) ?? fail('Riga non trovata');
+      const p = u().plan.find((x) => x.id === id) ?? fail(DEMO_TEXT.rowNotFound);
       p.scheme = copy(scheme);
     },
     async setPlanNote(id, note) {
-      const p = u().plan.find((x) => x.id === id) ?? fail('Riga non trovata');
+      const p = u().plan.find((x) => x.id === id) ?? fail(DEMO_TEXT.rowNotFound);
       p.note = note;
     },
     async coachAddPlanItem(date, ref, scheme, note) {
@@ -563,7 +564,7 @@ export function createDemoRepo(w: DemoWorld, userId: string): Repo {
       return copy(out);
     },
     async updateProgram(id, patch) {
-      const p = w.programs.find((x) => x.id === id && x.trainerId === me) ?? fail('Scheda non trovata');
+      const p = w.programs.find((x) => x.id === id && x.trainerId === me) ?? fail(DEMO_TEXT.programNotFound);
       Object.assign(p, copy(patch), { updatedAt: new Date().toISOString() });
       if (patch.weeks !== undefined) w.programItems = w.programItems.filter((i) => i.programId !== id || i.week <= patch.weeks!);
     },
@@ -581,7 +582,7 @@ export function createDemoRepo(w: DemoWorld, userId: string): Repo {
       touch(items.map((i) => i.programId));
     },
     async updateProgramItem(id, patch) {
-      const i = w.programItems.find((x) => x.id === id) ?? fail('Riga non trovata');
+      const i = w.programItems.find((x) => x.id === id) ?? fail(DEMO_TEXT.rowNotFound);
       if (patch.scheme) i.scheme = copy(patch.scheme);
       if (patch.note !== undefined) i.note = patch.note;
       touch([i.programId]);
@@ -604,12 +605,12 @@ export function createDemoRepo(w: DemoWorld, userId: string): Repo {
       };
     },
     async assignProgram(programId, athleteId, startMonday) {
-      if (!w.links.some((l) => l.active && l.trainerId === me && l.athleteId === athleteId)) fail('Non sei il trainer di questo atleta');
+      if (!w.links.some((l) => l.active && l.trainerId === me && l.athleteId === athleteId)) fail(DEMO_TEXT.notYourAthlete);
       const athlete = userOf(w, athleteId);
       const items = w.programItems.filter((i) => i.programId === programId);
       for (const i of items) {
         const date = addDays(startMonday, (i.week - 1) * 7 + i.weekday);
-        const ex = exerciseFor(athlete, i.catalogId ? { catalogId: i.catalogId, customName: null } : { catalogId: null, customName: i.customName ?? 'Esercizio' });
+        const ex = exerciseFor(athlete, i.catalogId ? { catalogId: i.catalogId, customName: null } : { catalogId: null, customName: i.customName ?? DEMO_TEXT.exercise });
         athlete.plan.push(planFrom({ date, exerciseId: ex.id, sortOrder: nextSort(athlete, date), scheme: i.scheme, note: i.note }, me));
       }
       return items.length;
@@ -634,7 +635,7 @@ export function failingReads(repo: Repo): Repo {
       if (typeof prop !== 'string' || typeof value !== 'function' || !READS.test(prop)) return value;
       return async () => {
         await new Promise((r) => setTimeout(r, 300));
-        throw Object.assign(new Error('Demo: lettura non riuscita (variante «errore»)'), { status: 500 });
+        throw Object.assign(new Error(DEMO_TEXT.readFailed), { status: 500 });
       };
     },
   });

@@ -4,7 +4,8 @@ import { texts } from './lang';
  * Glossario (ticket 49): i termini fissi dell'app in un punto solo, nelle due lingue. I dizionari dei singoli file
  * usano questi invece di riscriverli. È il glossario approvato il 17/12 (`ticket/riferimenti/49-glossario.md`), in
  * inglese americano; se una riga cambia lì, si cambia qui. I nomi dei livelli (C2–C7) e degli esercizi del Livello
- * (D, E) stanno con le regole, in `lib/levels/v3/rules.text.ts`; il catalogo (I) arriva con la fase 4.
+ * (D, E) stanno con le regole, in `lib/levels/v3/rules.text.ts`; quelli del catalogo (I) nel database (`name_en`,
+ * migration 0028).
  */
 export const TERM = texts({
   it: {

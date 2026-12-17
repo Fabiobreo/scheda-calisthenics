@@ -3,6 +3,7 @@
  * ogni caricamento della pagina. I record sono record veri del motore v3 (catene e voci di src/lib/levels/v3/rules.ts):
  * punti, livelli, classifiche ed Endurance li calcola il motore, qui non c'è nessun numero di punti scritto a mano.
  */
+import { localCatalog } from '../lib/catalog';
 import { addDays, todayStr } from '../lib/dates';
 import type {
   CatalogExercise,
@@ -142,33 +143,31 @@ function user(id: string, displayName: string | null, place: [country: string | 
 }
 
 // ---------------------------------------------------------------------------------------------------------
-// Catalogo (una parte di quello vero, migration 0010: bastano a scegliere esercizi e a costruire schede)
+// Catalogo (una parte di quello vero, migration 0010, con i nomi inglesi della 0028: bastano a scegliere esercizi e a
+// costruire schede). La lingua si sceglie all'avvio, come il mondo della demo: i nomi sono già quelli da mostrare.
 
-const C = (id: string, name: string, category: CatalogExercise['category'], defaultType: CatalogExercise['defaultType'], measure: CatalogExercise['measure'] = 'reps', aliases: string[] = []): CatalogExercise => ({
-  id,
-  name,
-  category,
-  defaultType,
-  aliases,
-  measure,
-});
+/** `name`: il nome italiano, oppure `[italiano, inglese]` quando sono diversi. */
+const C = (id: string, name: string | [string, string], category: CatalogExercise['category'], defaultType: CatalogExercise['defaultType'], measure: CatalogExercise['measure'] = 'reps', aliases: string[] = []): CatalogExercise => {
+  const [it, en] = typeof name === 'string' ? [name, name] : name;
+  return localCatalog({ id, name: it, category, defaultType, aliases, measure }, en);
+};
 
 const CATALOG: CatalogExercise[] = [
-  C('trazioni', 'Trazioni prone', 'tirata', 'forza', 'reps', ['trazioni', 'pull up']),
-  C('trazioni-supine', 'Trazioni supine', 'tirata', 'forza', 'reps', ['chin up']),
-  C('muscle-up', 'Muscle up', 'tirata', 'tecnico'),
+  C('trazioni', ['Trazioni prone', 'Pull-ups'], 'tirata', 'forza', 'reps', ['trazioni', 'pull up']),
+  C('trazioni-supine', ['Trazioni supine', 'Chin-ups'], 'tirata', 'forza', 'reps', ['chin up']),
+  C('muscle-up', ['Muscle up', 'Muscle-ups'], 'tirata', 'tecnico'),
   C('oap', 'OAP', 'tirata', 'forza', 'reps', ['one arm pull up']),
-  C('rematore-inverso', 'Australian pull up', 'tirata', 'volume', 'reps', ['inverted row']),
-  C('piegamenti', 'Push up', 'spinta', 'volume', 'reps', ['push-up', 'piegamenti', 'flessioni']),
-  C('pike-push-up', 'Pike push up', 'spinta', 'forza'),
-  C('piegamenti-verticale', 'Piegamenti in verticale', 'spinta', 'forza', 'reps', ['hspu']),
-  C('dip', 'Dip', 'spinta', 'forza', 'reps', ['dips']),
-  C('military', 'Military', 'spinta', 'forza', 'reps', ['military press']),
-  C('panca-piana', 'Panca piana', 'spinta', 'forza', 'reps', ['bench press']),
-  C('pseudo-planche', 'Pseudo planche push up', 'spinta', 'forza'),
-  C('squat', 'Squat', 'gambe', 'volume', 'reps', ['air squat']),
-  C('affondi', 'Affondi', 'gambe', 'volume'),
-  C('pistol-squat', 'Pistol squat', 'gambe', 'forza'),
+  C('rematore-inverso', ['Australian pull up', 'Australian pull-ups'], 'tirata', 'volume', 'reps', ['inverted row']),
+  C('piegamenti', ['Push up', 'Push-ups'], 'spinta', 'volume', 'reps', ['push-up', 'piegamenti', 'flessioni']),
+  C('pike-push-up', ['Pike push up', 'Pike push-ups'], 'spinta', 'forza'),
+  C('piegamenti-verticale', ['Piegamenti in verticale', 'Handstand push-ups'], 'spinta', 'forza', 'reps', ['hspu']),
+  C('dip', ['Dip', 'Dips'], 'spinta', 'forza', 'reps', ['dips']),
+  C('military', ['Military', 'Overhead press'], 'spinta', 'forza', 'reps', ['military press']),
+  C('panca-piana', ['Panca piana', 'Bench press'], 'spinta', 'forza', 'reps', ['bench press']),
+  C('pseudo-planche', ['Pseudo planche push up', 'Pseudo planche push-ups'], 'spinta', 'forza'),
+  C('squat', ['Squat', 'Squats'], 'gambe', 'volume', 'reps', ['air squat']),
+  C('affondi', ['Affondi', 'Lunges'], 'gambe', 'volume'),
+  C('pistol-squat', ['Pistol squat', 'Pistol squats'], 'gambe', 'forza'),
   C('plank', 'Plank', 'core', 'volume', 'time'),
   C('hollow-hold', 'Hollow body hold', 'core', 'tecnico', 'time'),
   C('l-sit', 'L-sit', 'core', 'tecnico', 'time'),
@@ -176,12 +175,15 @@ const CATALOG: CatalogExercise[] = [
   C('tuck-planche', 'Tuck planche', 'skill', 'tecnico', 'time'),
   C('advanced-tuck-planche', 'Advanced tuck planche', 'skill', 'tecnico', 'time'),
   C('straddle-planche', 'Straddle planche', 'skill', 'tecnico', 'time'),
-  C('planche-push-up', 'Planche push up', 'skill', 'forza'),
+  C('planche-push-up', ['Planche push up', 'Planche push-ups'], 'skill', 'forza'),
   C('tuck-front-lever', 'Tuck front lever', 'skill', 'tecnico', 'time'),
   C('advanced-tuck-front-lever', 'Advanced tuck front lever', 'skill', 'tecnico', 'time'),
-  C('one-leg-front-lever', 'One leg front lever', 'skill', 'tecnico', 'time'),
-  C('front-lever-pull-up', 'Front lever pull up', 'skill', 'forza'),
+  C('one-leg-front-lever', ['One leg front lever', 'One-leg front lever'], 'skill', 'tecnico', 'time'),
+  C('front-lever-pull-up', ['Front lever pull up', 'Front lever pull-ups'], 'skill', 'forza'),
 ];
+
+/** Nome di una voce del catalogo della demo, nella lingua dell'app (come lo dà il database per un esercizio collegato). */
+const catalogNameOf = (id: string) => CATALOG.find((c) => c.id === id)?.name ?? id;
 
 // ---------------------------------------------------------------------------------------------------------
 // Allenamenti: esercizi, programma e registrazioni di qualche settimana (Scheda e Grafici)
@@ -201,10 +203,11 @@ interface DayPlan {
  */
 function training(opts: { strength: number; weeksBack: number; trainerId?: string | null }): Pick<DemoUser, 'exercises' | 'entries' | 'plan'> {
   const { strength, weeksBack } = opts;
+  // per una voce del catalogo il nome viene dal catalogo, nella lingua dell'app: `name` vale per i personalizzati
   const mk = (catalogId: string | null, name: string, measure: Exercise['measure'], inRecords: boolean, sortOrder: number): Exercise => ({
     id: demoId('ex'),
     catalogId,
-    name,
+    name: catalogId ? catalogNameOf(catalogId) : name,
     inRecords,
     measure,
     sortOrder,

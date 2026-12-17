@@ -22,6 +22,7 @@ import {
   useUnblockUser,
   useUnfollow,
 } from '../../data/hooks';
+import { isTooManyCodes } from '../../data/dbErrors';
 import type { PersonCard } from '../../data/types';
 import { shortDate } from '../../lib/dates';
 import { peopleSearchEnabled } from '../../lib/privacy';
@@ -319,7 +320,7 @@ function InviteCard({ code, onReport }: { code: string; onReport: (p: PersonCard
       {invite.isLoading && <Skeleton inline />}
       {invite.error && (
         <p className="empty" role="alert">
-          {invite.error instanceof Error && /Troppi/.test(invite.error.message) ? invite.error.message : T.linkFailed}
+          {isTooManyCodes(invite.error) ? invite.error.message : T.linkFailed}
         </p>
       )}
       {invite.isSuccess && !person && <p className="empty">{T.linkExpired}</p>}

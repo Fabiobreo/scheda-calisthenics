@@ -1,6 +1,8 @@
+import { catalogName, localCatalog } from '../lib/catalog';
 import type { Db } from '../lib/supabase';
 import { POINT_METRICS, scoreColumn, type EnduranceBestRow, type EnduranceId, type ExerciseId, type LevelScores } from '../lib/levels';
 import type { Repo } from './repo';
+import { dbError } from './dbErrors';
 import { DATA_TEXT } from './text';
 import type {
   CatalogExercise,
@@ -57,6 +59,8 @@ const toLink = (r: LinkRow): CoachLink => ({
 interface CatalogRow {
   id: string;
   name: string;
+  /** nome inglese (migration 0028) */
+  name_en: string;
   category: CatalogExercise['category'];
   default_type: CatalogExercise['defaultType'];
   aliases: string[];
@@ -67,8 +71,8 @@ interface ExerciseRow {
   id: string;
   catalog_id: string | null;
   name: string | null;
-  /** nome della voce del catalogo collegata */
-  catalog: { name: string } | null;
+  /** nome della voce del catalogo collegata, in italiano e in inglese */
+  catalog: { name: string; name_en: string } | null;
   in_records: boolean;
   measure: Exercise['measure'];
   sort_order: number;
@@ -169,22 +173,16 @@ const toProgramItem = (r: ProgramItemRow): ProgramItem => ({
   note: r.note,
 });
 
-/** Colonne di un esercizio, con il nome della voce del catalogo. */
-const EXERCISE_COLS = '*, catalog:catalog_exercises(name)';
+/** Colonne di un esercizio, con il nome della voce del catalogo nelle due lingue. */
+const EXERCISE_COLS = '*, catalog:catalog_exercises(name, name_en)';
 
-const toCatalog = (r: CatalogRow): CatalogExercise => ({
-  id: r.id,
-  name: r.name,
-  category: r.category,
-  defaultType: r.default_type,
-  aliases: r.aliases,
-  measure: r.measure,
-});
+const toCatalog = (r: CatalogRow): CatalogExercise =>
+  localCatalog({ id: r.id, name: r.name, category: r.category, defaultType: r.default_type, aliases: r.aliases, measure: r.measure }, r.name_en);
 
 const toExercise = (r: ExerciseRow): Exercise => ({
   id: r.id,
   catalogId: r.catalog_id,
-  name: r.catalog?.name ?? r.name ?? '',
+  name: r.catalog ? catalogName(r.catalog.name, r.catalog.name_en) : (r.name ?? ''),
   inRecords: r.in_records,
   measure: r.measure,
   sortOrder: r.sort_order,
@@ -331,11 +329,12 @@ export function toSharedItems(raw: unknown): SharedItem[] {
 }
 
 /**
- * Lancia l'errore di PostgREST invece di restituirlo. Codice e stato HTTP restano sull'errore: la coda offline
- * distingue così la rete assente (stato 0) da un rifiuto del server, e riconosce un doppione (23505).
+ * Lancia l'errore di PostgREST invece di restituirlo, col messaggio nella lingua dell'app (`dbError`). Codice e stato
+ * HTTP restano sull'errore: la coda offline distingue così la rete assente (stato 0) da un rifiuto del server, e
+ * riconosce un doppione (23505).
  */
 function must(res: { data: unknown; error: { message: string; code?: string } | null; status?: number }): unknown {
-  if (res.error) throw Object.assign(new Error(res.error.message), { code: res.error.code, status: res.status });
+  if (res.error) throw dbError(res.error, res.status);
   return res.data;
 }
 
@@ -613,7 +612,7 @@ export function createSupabaseRepo(sb: Db, userId: string): Repo {
     },
 
     async listCatalog() {
-      const rows = must(await sb.from('catalog_exercises').select('id, name, category, default_type, aliases, measure').order('sort_order'));
+      const rows = must(await sb.from('catalog_exercises').select('id, name, name_en, category, default_type, aliases, measure').order('sort_order'));
       return (rows as CatalogRow[]).map(toCatalog);
     },
 

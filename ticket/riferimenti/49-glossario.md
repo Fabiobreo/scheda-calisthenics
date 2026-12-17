@@ -215,8 +215,8 @@ Inverted hang, Skin the cat, Frog stand, Maltese, Planche lean, Bench dip…) re
 
 ## I. Catalogo esercizi
 
-I 54 esercizi del catalogo comune. Le righe senza inglese restano uguali. Arriveranno con la fase 4 (colonna
-`name_en`); la ricerca troverà l'esercizio in tutte e due le lingue, come oggi coi sinonimi.
+I 54 esercizi del catalogo comune. Le righe senza inglese restano uguali. Sono nel database dalla fase 4 (colonna
+`name_en`, migration 0028); la ricerca trova l'esercizio in tutte e due le lingue, come coi sinonimi.
 
 | N | Italiano | Inglese |
 |---|---|---|
@@ -303,4 +303,5 @@ Sono le righe dove una traduzione letterale non basta. Per tutte c'è una propos
 I termini approvati vanno in `src/lib/terms.ts` (il glossario nel codice, già usato dalla fase 1) e nei dizionari delle
 schermate durante la fase 3; il catalogo (sezione I) con la fase 4. Le righe corrette qui si correggono anche lì.
 Fatto il 17/12: `terms.ts`, "Linked to your coach" nei testi della fase 1, e tutte le schermate con la fase 3 (ramo
-`i18n-fase-3`). Le scelte fuori dal glossario sono elencate nella fase 3 del ticket 49, da rileggere.
+`i18n-fase-3`). Le scelte fuori dal glossario sono elencate nella fase 3 del ticket 49, da rileggere. Il catalogo
+(sezione I) con la fase 4, il 17/12: migration 0028 sul ramo `i18n-fase-4`.

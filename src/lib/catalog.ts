@@ -1,6 +1,24 @@
 import { CATEGORIES, type CatalogExercise, type Exercise, type ExerciseType } from '../data/types';
+import { lang } from './lang';
 
 const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ');
+
+/**
+ * Nome di una voce del catalogo nella lingua dell'app (ticket 49, migration 0028): `name` è l'italiano, `name_en`
+ * l'inglese. Senza inglese (una riga salvata da una versione vecchia) resta l'italiano.
+ */
+export const catalogName = (it: string, en: string | null | undefined): string => (lang === 'en' && en ? en : it);
+
+/**
+ * Voce del catalogo nella lingua dell'app. Il nome nell'altra lingua diventa un sinonimo: ricerca e riconoscimento dei
+ * doppioni ("Trazioni prone" scritto da chi usa l'inglese) guardano tutte e due le lingue.
+ */
+export function localCatalog<T extends { name: string; aliases: string[] }>(item: T, nameEn: string | null | undefined): T {
+  const name = catalogName(item.name, nameEn);
+  const other = norm(name === item.name ? (nameEn ?? '') : item.name);
+  const aliases = other && other !== norm(name) && !item.aliases.includes(other) ? [...item.aliases, other] : item.aliases;
+  return { ...item, name, aliases };
+}
 
 /** Voce del catalogo che ha questo nome o sinonimo, maiuscole e spazi a parte. */
 export function matchCatalog(catalog: CatalogExercise[], name: string): CatalogExercise | undefined {

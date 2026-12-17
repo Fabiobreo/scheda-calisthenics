@@ -99,7 +99,8 @@ supabase/migrations/  schema SQL
   L'utente può eliminare il proprio account (`delete_own_account()`), e con lui spariscono tutti i suoi dati.
 - **catalog_exercises**: catalogo comune a tutti gli utenti, in sola lettura (cambia solo con le migration).
   Id stabili e leggibili (`trazioni`, `dip`…), categoria (tirata, spinta, gambe, core, skill), misura (`reps` o `time`, secondi di tenuta), tipo predefinito (proposto quando l'esercizio entra in scheda) e sinonimi
-  ("pull up", "chin up"…) per riconoscere i nomi scritti a mano.
+  ("pull up", "chin up"…) per riconoscere i nomi scritti a mano. Il nome è in italiano (`name`) e in inglese (`name_en`,
+  migration 0028): l'app mostra quello della sua lingua e usa l'altro come sinonimo.
 - **coach_links** e **trainer_invites**: trainer e atleti. La modalità trainer è un flag del profilo (`is_trainer`),
   attivabile da chiunque. Il trainer genera un codice d'invito (uno per volta: rigenerarlo invalida il vecchio);
   l'atleta vede il nome del trainer e conferma (`preview_invite`, `accept_invite`); chi apre il link senza account vede già il nome del trainer sulla schermata di accesso (`invite_trainer_name`, solo il nome). Da lì il trainer **legge**

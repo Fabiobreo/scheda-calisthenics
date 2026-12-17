@@ -4,6 +4,7 @@ import { CACHE_KEY, dequeue, isStale as isStaleFormat, pendingFor, QUEUE_FORMAT,
 import type { Repo } from './repo';
 import { DATA_TEXT } from './text';
 import { shortDate } from '../lib/dates';
+import { lang as appLang, type Lang } from '../lib/lang';
 import { chainRule, validateRecord } from '../lib/levels';
 import type { Entry, EntryInput, Exercise, LevelRecordInput, LevelRecordRow, PlanItem, SharedWorkoutInput } from './types';
 import { SYNC_TEXT } from './sync.text';
@@ -237,11 +238,17 @@ interface Saved {
   /** versione dell'app: dopo un aggiornamento la forma dei dati può essere cambiata */
   buster: string;
   at: number;
+  /** lingua dell'app quando la copia è stata salvata (ticket 49); manca nelle copie di prima */
+  lang?: Lang;
   state: unknown;
 }
 
-/** Rimette in cache i dati salvati, se sono di questa versione e recenti. */
-export function restoreCache(qc: QueryClient, buster: string, storage: Pick<Storage, 'getItem' | 'removeItem'> = localStorage) {
+/**
+ * Rimette in cache i dati salvati, se sono di questa versione e recenti. Se nel frattempo è cambiata la lingua, i nomi
+ * del catalogo sono nell'altra: la copia si mostra lo stesso (offline è meglio di niente) ma si rilegge tutto appena
+ * c'è rete, catalogo compreso, che altrimenti non si rilegge mai.
+ */
+export function restoreCache(qc: QueryClient, buster: string, storage: Pick<Storage, 'getItem' | 'removeItem'> = localStorage, lang: Lang = appLang) {
   try {
     const saved = JSON.parse(storage.getItem(CACHE_KEY) ?? 'null') as Saved | null;
     if (!saved) return false;
@@ -250,19 +257,20 @@ export function restoreCache(qc: QueryClient, buster: string, storage: Pick<Stor
       return false;
     }
     hydrate(qc, saved.state as Parameters<typeof hydrate>[1]);
+    if ((saved.lang ?? 'it') !== lang) void qc.invalidateQueries();
     return true;
   } catch {
     return false;
   }
 }
 
-export function saveCache(qc: QueryClient, buster: string, storage: Pick<Storage, 'setItem'> = localStorage) {
+export function saveCache(qc: QueryClient, buster: string, storage: Pick<Storage, 'setItem'> = localStorage, lang: Lang = appLang) {
   // Si salva ogni query che ha dati, anche se l'ultima rilettura è fallita: offline è proprio il caso normale, e
   // scartarle farebbe sparire dalla copia esercizi e programma al primo tentativo senza rete. Si salvano come riuscite.
   const raw = dehydrate(qc, { shouldDehydrateQuery: (q) => q.state.data !== undefined });
   const state = { ...raw, queries: raw.queries.map((q) => ({ ...q, state: { ...q.state, status: 'success' as const, error: null, fetchStatus: 'idle' as const } })) };
   try {
-    storage.setItem(CACHE_KEY, JSON.stringify({ buster, at: Date.now(), state } satisfies Saved));
+    storage.setItem(CACHE_KEY, JSON.stringify({ buster, at: Date.now(), lang, state } satisfies Saved));
   } catch {
     /* memoria piena: resta la copia di prima */
   }
