@@ -34,10 +34,10 @@ export const langChosen: boolean = (() => {
 
 /**
  * Apertura (fase 5): la scelta della lingua si vede a tutti, in Account e nella pagina di accesso, con l'inglese in
- * prova ("English (beta)"). Si accende dopo la rilettura dell'informativa in inglese; finché è false si vede solo in
- * sviluppo e nella build non c'è.
+ * prova ("English (beta)"). Accesa il 17/12, dopo l'approvazione dell'informativa in inglese. Con false si vedrebbe
+ * solo in sviluppo: serve per richiuderla senza togliere il codice.
  */
-export const LANG_OPEN = false;
+export const LANG_OPEN = true;
 export const langChoiceVisible: boolean = import.meta.env.DEV || LANG_OPEN;
 
 /**

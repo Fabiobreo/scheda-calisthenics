@@ -1,5 +1,5 @@
 import { Seg } from '../components/ui';
-import { lang, LANG_OPEN, LANGS, type Lang } from '../lib/lang';
+import { lang, LANGS, type Lang } from '../lib/lang';
 import { chooseLang } from './langAccount';
 import { APP_TEXT } from './text';
 
@@ -8,7 +8,7 @@ const NAMES: Record<Lang, string> = { it: 'Italiano', en: 'English (beta)' };
 
 /**
  * Scelta della lingua (ticket 49): card in Account, riga sotto il riquadro nella pagina di accesso. Chi la mostra la
- * mette dietro `langChoiceVisible` (solo in sviluppo finché `LANG_OPEN` è false). Cambiarla ricarica l'app.
+ * mette dietro `langChoiceVisible` (aperta a tutti con `LANG_OPEN`). Cambiarla ricarica l'app.
  */
 export function LangSwitch({ signedIn, inline = false }: { signedIn: boolean; inline?: boolean }) {
   const seg = (
@@ -18,7 +18,7 @@ export function LangSwitch({ signedIn, inline = false }: { signedIn: boolean; in
   return (
     <section className="card">
       <h2>{APP_TEXT.language}</h2>
-      <p className="hint">{LANG_OPEN ? APP_TEXT.languageHint : 'Solo in sviluppo · dev only'}</p>
+      <p className="hint">{APP_TEXT.languageHint}</p>
       {seg}
     </section>
   );

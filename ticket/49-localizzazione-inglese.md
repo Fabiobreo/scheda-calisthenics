@@ -8,9 +8,10 @@
   (e1f7a7d), con l'**inglese americano per tutto** (d0fc6fb, pubblicato il 17/12). **Glossario approvato da Fabio il
   17/12**, senza correzioni. **Fase 3 pubblicata il 17/12** (3d6e916): tutte le schermate hanno l'inglese. **Fase 4
   pubblicata il 17/12** (48de6b9, migration 0028 applicata in produzione): nomi del catalogo ed errori del database in
-  inglese. **Fase 5 preparata il 17/12** sul ramo `i18n-fase-5`, non pubblicata: informativa in inglese, scelta della
-  lingua con "English (beta)" e lingua salvata nell'account, giro completo. L'inglese resta nascosto finché Fabio non
-  rilegge l'informativa; poi si apre cambiando una costante (dettagli sotto).
+  inglese. **Fase 5 pubblicata il 17/12** (3dccd04): informativa in inglese, scelta della lingua con "English (beta)" e
+  lingua salvata nell'account, giro completo. **Informativa approvata da Fabio il 17/12**, senza correzioni.
+  **Inglese aperto a tutti il 17/12** come "English (beta)", in Account e nella pagina di accesso (dettagli sotto).
+  Resta, dopo la beta, il riconoscimento automatico della lingua sui dispositivi nuovi.
 
 ## Situazione di partenza
 
@@ -244,7 +245,7 @@ Ramo `i18n-fase-4`. **Per chi usa l'app non cambia niente**: in italiano nomi ed
 Informativa in inglese, giro completo in inglese a 360 px e a 376×786 (le schermate ferme), poi scelta della lingua
 visibile a tutti. Prima come "English (beta)" con alcuni utenti, poi riconoscimento automatico sui dispositivi nuovi.
 
-#### Fatto (fase 5, 17/12, ramo `i18n-fase-5`)
+#### Fatto (fase 5, 17/12, 3dccd04)
 
 - **Informativa** in `features/privacy/text.ts` (`PRIVACY_TEXT`, italiano e inglese); `PrivacyView` la prende da lì e
   il controllo dei testi italiani ora guarda anche l'informativa. L'italiano è quello di prima più **un punto nuovo**
@@ -287,11 +288,12 @@ visibile a tutti. Prima come "English (beta)" con alcuni utenti, poi riconoscime
   `tsc` passa.
 - **JS iniziale** (gzip): da 178,5 a **178,9 KB** (+0,4).
 
-**Per aprire**, dopo la rilettura di Fabio:
+**Apertura** (17/12), dopo l'approvazione dell'informativa:
 
-1. `LANG_OPEN = true` in `src/lib/lang.ts`. Nella card di Account la nota "solo in sviluppo" lascia il posto a quella
-   vera.
-2. Pubblicare. Chi vuole sceglie "English (beta)"; gli altri restano in italiano.
+1. ~~`LANG_OPEN = true` in `src/lib/lang.ts`~~: fatto; nella card di Account la nota "solo in sviluppo" è diventata
+   quella vera ("Cambiare lingua ricarica l'app. L'inglese è in prova."). Rimettendo `false` la scelta torna visibile
+   solo in sviluppo, senza togliere codice.
+2. ~~Pubblicare~~: fatto il 17/12. Chi vuole sceglie "English (beta)"; gli altri restano in italiano.
 3. Dopo la beta, riconoscimento automatico sui dispositivi nuovi: `navigator.language` solo dove non c'è né una scelta
    né un accesso, quindi un telefono nuovo, mai un utente esistente. Da fare a parte, non c'è ancora.
 
@@ -325,6 +327,6 @@ La prima proposta che stava qui (16 termini e i livelli) è dentro la pagina com
   correggono nei dizionari.
 - ~~(Fabio) Inglese britannico per le date ("16 Dec", settimana da lunedì)~~: approvato il 16/12, poi sostituito il
   17/12 dall'inglese americano per tutto (settimana sempre da lunedì).
-- (Fabio) Rilettura dell'informativa in inglese e del punto nuovo in italiano sulla lingua (testo in
-  `src/features/privacy/text.ts`). Blocca l'apertura (`LANG_OPEN`).
+- ~~(Fabio) Rilettura dell'informativa in inglese e del punto nuovo in italiano sulla lingua (testo in
+  `src/features/privacy/text.ts`)~~: approvata il 17/12, senza correzioni; inglese aperto lo stesso giorno.
 - (Fabio) SMTP per le email nelle due lingue (A20 + A24). Non blocca: si apre anche senza.

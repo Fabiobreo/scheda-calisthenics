@@ -27,7 +27,6 @@ const SKIP_PATH = [
 /** Testi che restano in italiano di proposito. */
 const ALLOWED = new Set<string>([
   'Italiano', // il nome della lingua si scrive nella lingua stessa (scelta della lingua)
-  'Solo in sviluppo · dev only', // la scelta della lingua visibile solo in sviluppo
   'non inviato', // argomento di `savesText` (offline.tsx), non un testo mostrato
 ]);
 
