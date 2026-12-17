@@ -51,7 +51,7 @@ describe('modulo lingua', () => {
   });
 
   it('legge la scelta salvata; un valore sconosciuto vale italiano', async () => {
-    expect((await boot('en')).lang.locale).toBe('en-GB');
+    expect((await boot('en')).lang.locale).toBe('en-US');
     expect((await boot('fr')).lang.lang).toBe('it');
   });
 
@@ -138,11 +138,11 @@ describe('date', () => {
     const { dates, periods } = await boot('en');
     expect(dates.DAY_SHORT).toEqual(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']);
     expect(dates.DAY_LONG[6]).toBe('Sunday');
-    expect(dates.shortDate('2026-11-03')).toBe('3 Nov');
-    expect(dates.weekLabel('2026-11-02')).toBe('2–8 Nov');
-    expect(dates.weekLabel('2026-11-30')).toBe('30 Nov – 6 Dec');
-    expect(dates.longDate('2026-11-03')).toMatch(/^Tuesday,? 3 November$/);
-    expect(periods.bucketLabel('2026-11-02', 'week')).toBe('week of 2 Nov');
+    expect(dates.shortDate('2026-11-03')).toBe('Nov 3');
+    expect(dates.weekLabel('2026-11-02')).toBe('Nov 2–8');
+    expect(dates.weekLabel('2026-11-30')).toBe('Nov 30 – Dec 6');
+    expect(dates.longDate('2026-11-03')).toBe('Tuesday, November 3');
+    expect(periods.bucketLabel('2026-11-02', 'week')).toBe('week of Nov 2');
     expect(periods.bucketLabel('2026-11-02', 'month')).toBe('November 2026');
   });
 
@@ -172,7 +172,7 @@ describe('testi comuni', () => {
   it('versione e errori di accesso in inglese', async () => {
     const m = await boot('en');
     expect(m.version.versionText('current')).toBe('✓ This is the latest version');
-    expect(m.version.builtText('2026-12-07T12:00:00.000Z')).toMatch(/^from 7 Dec, \d{2}:\d{2}$/);
+    expect(m.version.builtText('2026-12-07T12:00:00.000Z')).toMatch(/^from Dec 7, \d{1,2}:\d{2}\s?[AP]M$/);
     const error = { name: 'AuthApiError', status: 400, code: 'invalid_credentials' } as Parameters<typeof m.auth.authMessage>[0];
     expect(m.auth.authMessage(error)).toBe('Incorrect email or password.');
   });

@@ -22,8 +22,14 @@ function readLang(): Lang {
 /** La lingua di questa apertura dell'app. */
 export const lang: Lang = readLang();
 
-/** Il locale per date e numeri: inglese britannico (giorno prima del mese, settimana dal lunedì). */
-export const locale: string = lang === 'en' ? 'en-GB' : 'it-IT';
+/**
+ * Il locale per date e numeri: inglese americano (mese prima del giorno, orologio a 12 ore), scelto da Fabio il 17/12
+ * per tutto, grafia compresa. La settimana dell'app resta dal lunedì: è una regola delle schede, non della lingua.
+ */
+export const locale: string = lang === 'en' ? 'en-US' : 'it-IT';
+
+/** Le ore: "13:05" in italiano, "1:05 PM" in inglese (con '2-digit' sarebbe "01:05 PM"). */
+export const hourFormat: 'numeric' | '2-digit' = lang === 'en' ? 'numeric' : '2-digit';
 
 /** Salva la scelta e ricarica: le scritture in coda sono già sul telefono, non si perde niente. */
 export function setLang(next: Lang): void {

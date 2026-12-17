@@ -4,10 +4,11 @@
 - **Figura professionale**: full-stack + PO (glossario, informativa).
 - **Dipende da**: niente per le fasi 1–4; A24 (email) dipende dall'SMTP di A20.
 - **Stima**: L, in 5 fasi pubblicabili una alla volta.
-- **Stato**: piano approvato da Fabio il 16/12 (con le date britanniche). **Fase 1 pubblicata il 16/12** (50a44a2).
-  **Fase 2 fatta il 17/12**: il glossario completo è in [`riferimenti/49-glossario.md`](riferimenti/49-glossario.md),
-  in attesa delle risposte di Michael e Fabio (dettagli sotto). Fasi 3–5 da fare; la 3 parte con il glossario
-  approvato.
+- **Stato**: piano approvato da Fabio il 16/12. **Fase 1 pubblicata il 16/12** (50a44a2). **Fase 2 pubblicata il 17/12**
+  (e1f7a7d): il glossario completo è in [`riferimenti/49-glossario.md`](riferimenti/49-glossario.md), in attesa delle
+  risposte di Michael e Fabio (dettagli sotto). Il 17/12 Fabio ha scelto l'**inglese americano per tutto**, date e ore
+  comprese (prima erano britanniche): fatto sul ramo `i18n-americano`, non ancora pubblicato. Fasi 3–5 da fare; la 3
+  parte con il glossario approvato.
 
 ## Situazione di partenza
 
@@ -55,7 +56,7 @@ solo in sviluppo. **Per chi usa l'app non cambia niente.**
 
 - **Modulo lingua** `src/lib/lang.ts`: `it` | `en` letta una volta all'avvio dal telefono (`scheda:lang`), italiano senza
   una scelta e fuori dal browser; `setLang` salva e ricarica. `texts({ it, en })`: l'inglese ha il tipo dell'italiano,
-  una chiave mancante non compila. `locale` è `it-IT` o `en-GB`.
+  una chiave mancante non compila. `locale` è `it-IT` o `en-GB` (dal 17/12 `en-US`, sotto).
 - **Glossario in un punto solo**: `src/lib/terms.ts` (`TERM`), con la proposta qui sotto; i dizionari lo usano.
 - **Dizionari**: `lib/text.ts` (giorni, serie, rip., settimana), `app/text.ts`, `components/text.ts`, `data/text.ts`,
   `features/auth/text.ts`. I moduli che si scaricano dopo hanno il loro accanto, perché i loro testi non entrino nel JS
@@ -79,7 +80,7 @@ solo in sviluppo. **Per chi usa l'app non cambia niente.**
 
 Restano in italiano fino alla fase 3: i testi delle schermate passati ai componenti (titoli, `hint`, `saveLabel`, i
 messaggi di conferma scelti da una schermata), i nomi dei livelli e delle catene (`lib/levels`), `pentagonText` e le
-unità di `levelView`. Da rivedere con Michael: le traduzioni dei testi comuni (sono una prima stesura) e "Catalogue",
+unità di `levelView`. Da rivedere con Michael: le traduzioni dei testi comuni (sono una prima stesura) e "Catalog",
 "Night/Marble" e i metalli.
 
 ### 2. Glossario
@@ -96,13 +97,30 @@ Una pagina con i termini fissi, approvata **prima** di tradurre le schermate.
   [Kalos in inglese: glossario da approvare](https://claude.ai/artifact/RS3dJoB2Jc4mXBFmpxT3Ee), privato di Fabio
   finché non lo condivide (si può anche esportare in PDF). Si risponde col numero della riga; il silenzio vale come
   approvazione.
-- **Otto domande vere**, in fondo alla pagina: Trainer → Coach; ortografia britannica e Scheda → Programme; nomi dei
+- **Otto domande vere**, in fondo alla pagina: Trainer → Coach; ortografia (decisa: americana, sotto); nomi dei
   livelli; Military → Overhead press; Massimale → 1RM; Novità → Activity; nomi delle skill di tirata e spinta;
   Altro → Other.
-- **Cambia rispetto alla prima proposta del ticket**: con l'ortografia britannica la scheda diventa "Programme" (era
-  "Program"), coerente con le date e con "Catalogue", già usato nella fase 1.
 - **Codice**: nessun termine cambiato. `src/lib/terms.ts` rimanda alla pagina; con le risposte si allinea lì, e nei
   testi della fase 1 che usano un termine corretto, prima di cominciare la fase 3.
+
+#### Inglese americano per tutto (17/12)
+
+Risposta di Fabio alla domanda 2 del glossario: americano "per qualsiasi cosa". Ramo `i18n-americano`.
+
+- **Locale** `en-US` invece di `en-GB` (`lib/lang.ts`): "Nov 3", "Tuesday, November 3", "week of Nov 2", "11/3" nei
+  salvataggi in attesa. La settimana di `weekLabel` è scritta a mano e ora mette il mese prima in inglese: "Nov 2–8",
+  "Nov 30 – Dec 6".
+- **Ore a 12**: "from Dec 7, 1:05 PM" (versione) e negli orari dei salvataggi in attesa; in inglese l'ora non ha lo zero
+  davanti (`hourFormat` in `lang.ts`). L'italiano resta "13:05".
+- **Grafia**: "Catalogue" → "Catalog" (`forms.text.ts`), l'unica parola britannica nei testi della fase 1. Nel
+  glossario: Program, Catalog, Color, Program template.
+- **Resta uguale**: la settimana dell'app parte dal lunedì (è la regola delle schede e dei programmi, non della
+  lingua); numeri col punto decimale come prima; kg.
+- **Prove**: `lang.test.ts` aggiornato alle date americane (era il test della fase 1); typecheck e 528 test passano;
+  `npx vite build` riesce, JS iniziale praticamente uguale (Vite: 169,1 → 169,2 KB). Nella demo a 376×786: in inglese
+  "Dec 14–20", "Thursday, December 17", "from Dec 17, 12:48 AM"; in italiano "14–20 dic", "Giovedì 17 dicembre",
+  "del 17 dic, 00:48", uguali a prima.
+- Il documento per Michael e la pagina del glossario dicono già la scelta.
 
 ### 3. Schermate
 Una alla volta, ognuna pubblicabile perché l'inglese è ancora nascosto: accesso → Scheda e Logger → Esercizi e
@@ -141,6 +159,7 @@ La prima proposta che stava qui (16 termini e i livelli) è dentro la pagina com
 
 - (Michael e Fabio) Risposte al [glossario](riferimenti/49-glossario.md), comprese le 8 domande in fondo e i nomi dei
   livelli. Blocca la fase 3.
-- ~~(Fabio) Inglese britannico per le date ("16 Dec", settimana da lunedì)~~: approvato il 16/12.
+- ~~(Fabio) Inglese britannico per le date ("16 Dec", settimana da lunedì)~~: approvato il 16/12, poi sostituito il
+  17/12 dall'inglese americano per tutto (settimana sempre da lunedì).
 - (Fabio) Rilettura dell'informativa in inglese. Blocca la fase 5.
 - (Fabio) SMTP per le email nelle due lingue (A20 + A24). Non blocca: si apre anche senza.

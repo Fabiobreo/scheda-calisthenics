@@ -3,7 +3,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { K } from '../data/hooks';
 import { netDown, pendingFor, queue, savesText } from '../data/offline';
 import { supabase } from '../lib/supabase';
-import { locale } from '../lib/lang';
+import { hourFormat, locale } from '../lib/lang';
 import { APP_TEXT } from './text';
 import { useRepo, useScope } from './session';
 import { useToast } from './toast';
@@ -105,7 +105,7 @@ export function SyncAgent() {
   return null;
 }
 
-const time = (ms: number) => new Date(ms).toLocaleString(locale, { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
+const time = (ms: number) => new Date(ms).toLocaleString(locale, { day: 'numeric', month: 'numeric', hour: hourFormat, minute: '2-digit' });
 
 /** Pastiglia in testata: "Offline", "2 in attesa" o tutte e due. Toccandola si vede l'elenco e si può inviare subito. */
 export function OfflinePill() {

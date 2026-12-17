@@ -1,4 +1,4 @@
-import { locale } from '../lib/lang';
+import { hourFormat, locale } from '../lib/lang';
 import { VERSION_TEXT } from './version.text';
 
 /**
@@ -31,7 +31,7 @@ export const versionText = (s: VersionState): string => TEXT[s];
 export function builtText(builtAt: string): string {
   const d = new Date(builtAt);
   if (Number.isNaN(d.getTime())) return '';
-  return VERSION_TEXT.built(d.toLocaleDateString(locale, { day: 'numeric', month: 'short' }), d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' }));
+  return VERSION_TEXT.built(d.toLocaleDateString(locale, { day: 'numeric', month: 'short' }), d.toLocaleTimeString(locale, { hour: hourFormat, minute: '2-digit' }));
 }
 
 /** La build sul server, sempre dalla rete. null se non si riesce a leggerla (senza rete, risposta che non è il file). */

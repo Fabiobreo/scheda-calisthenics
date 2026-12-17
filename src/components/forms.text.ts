@@ -82,7 +82,7 @@ export const FORM_TEXT = texts({
     writeExerciseName: 'Write the exercise name',
     chooseExercise: 'Choose an exercise',
     now: 'Current',
-    catalog: (category) => `Catalogue · ${category}`,
+    catalog: (category) => `Catalog · ${category}`,
     sections: 'Sections',
     legendDone: '● done · ○ to do',
     prevWeek: 'Previous week',

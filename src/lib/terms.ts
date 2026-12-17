@@ -3,8 +3,8 @@ import { texts } from './lang';
 /**
  * Glossario (ticket 49): i termini fissi dell'app in un punto solo, nelle due lingue. I dizionari dei singoli file
  * usano questi invece di riscriverli. Il glossario completo da approvare è `ticket/riferimenti/49-glossario.md`
- * (fase 2): finché Michael e Fabio non rispondono, l'inglese qui è la prima proposta del ticket e alcune voci
- * differiscono dalla pagina (per esempio Program / Programme). Con le risposte si allinea qui, prima della fase 3.
+ * (fase 2), in inglese americano (scelta di Fabio del 17/12): finché Michael e Fabio non rispondono alle altre
+ * domande, qui c'è la prima proposta del ticket. Con le risposte si allinea qui, prima della fase 3.
  */
 export const TERM = texts({
   it: {

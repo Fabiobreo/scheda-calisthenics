@@ -8,8 +8,8 @@ La stessa pagina, da mandare a Michael e da commentare, è il documento
 Fabio finché non lo condivide). Le risposte si riportano qui e nella sezione "Stato" del ticket 49.
 
 **Come rispondere.** Basta scrivere il numero della riga e "ok" oppure la correzione, per esempio
-"G1: meglio Trainer". Le righe senza risposta valgono come approvate. Le domande vere sono otto e stanno in fondo
-(**Da decidere**): conviene partire da lì.
+"G1: meglio Trainer". Le righe senza risposta valgono come approvate. Le domande vere stanno in fondo
+(**Da decidere**): conviene partire da lì. Sono otto; la 2 (ortografia) l'ha già decisa Fabio il 17/12.
 
 - **Michael**: termini di allenamento, livelli ed esercizi (sezioni B, C, D, E e I).
 - **Fabio**: scelte generali, navigazione, social, trainer e account (sezioni 0, A, F, G e H).
@@ -21,7 +21,7 @@ Restano come sono, in tutte e due le lingue: i nomi delle persone, le province, 
 
 | N | Scelta | Proposta | Nota |
 |---|---|---|---|
-| 0.1 | Ortografia | **Britannica**: Programme, Catalogue, Colour | Le date sono già all'inglese britannico ("16 Dec", settimana da lunedì). L'alternativa è l'americano: Program, Catalog, Color. |
+| 0.1 | Ortografia | **Americana**: Program, Catalog, Color | Deciso da Fabio il 17/12, per tutto: anche date e ore sono all'americana ("Dec 16", "1:05 PM"). La settimana dell'app resta da lunedì. |
 | 0.2 | Trattino | Pull-up, Push-up, Muscle-up, Chin-up | È la grafia inglese comune. In italiano l'app scrive "Push up": lì non cambia. |
 | 0.3 | Singolare o plurale | Plurale per gli esercizi a ripetizioni (Pull-ups, Dips, Lunges), singolare per tenute, skill e sollevamenti (Front lever, Plank, Bench press) | Come in italiano: "Trazioni", "Affondi", ma "Panca piana". |
 | 0.4 | Maiuscole | Solo la prima parola: "Weighted pull-ups", non "Weighted Pull-Ups" | Come in italiano. |
@@ -34,7 +34,7 @@ Restano come sono, in tutte e due le lingue: i nomi delle persone, le province, 
 |---|---|---|---|
 | A1 | Home | Home | |
 | A2 | Livello | Level | barra in basso |
-| A3 | Scheda | **Programme** | barra in basso; vedi 0.1 e la domanda 2 |
+| A3 | Scheda | Program | barra in basso |
 | A4 | Grafici | Charts | |
 | A5 | Esercizi | Exercises | |
 | A6 | Atleti | Athletes | barra del trainer |
@@ -74,7 +74,7 @@ Restano come sono, in tutte e due le lingue: i nomi delle persone, le province, 
 | B22 | Note | Notes | |
 | B23 | Programmato / Fatto | Planned / Done | |
 | B24 | Esercizio personalizzato | Custom exercise | |
-| B25 | Catalogo | Catalogue | vedi 0.1 |
+| B25 | Catalogo | Catalog | |
 
 ## C. Livello
 
@@ -190,7 +190,7 @@ Inverted hang, Skin the cat, Frog stand, Maltese, Planche lean, Bench dip…) re
 | G1 | Trainer | **Coach** | vedi la domanda 1 |
 | G2 | Atleta / Atleti | Athlete / Athletes | |
 | G3 | Ti segue (il trainer) | Coaches you | in italiano "seguire" vale sia per il trainer sia per il social; in inglese no (F5) |
-| G4 | Scheda modello | Programme template | |
+| G4 | Scheda modello | Program template | |
 | G5 | Assegnare (una scheda) | Assign | |
 | G6 | Data d'inizio | Start date | |
 | G7 | Invito / Codice d'invito | Invite / Invite code | |
@@ -204,7 +204,7 @@ Inverted hang, Skin the cat, Frog stand, Maltese, Planche lean, Bench dip…) re
 |---|---|---|---|
 | H1 | Aspetto | Appearance | |
 | H2 | Sfondo: Notte / Marmo | Background: Night / Marble | |
-| H3 | Colori: Oro / Rame / Argento / Cobalto / Ametista | Colours: Gold / Copper / Silver / Cobalt / Amethyst | |
+| H3 | Colori: Oro / Rame / Argento / Cobalto / Ametista | Colors: Gold / Copper / Silver / Cobalt / Amethyst | |
 | H4 | Esporta i dati | Export your data | |
 | H5 | Elimina account / Elimina definitivamente | Delete account / Delete permanently | |
 | H6 | La parola da scrivere per eliminare: ELIMINA | DELETE | è uno dei criteri del ticket |
@@ -277,10 +277,9 @@ Sono le righe dove una traduzione letterale non basta. Per tutte c'è una propos
 
 1. **(Fabio e Michael) Trainer → Coach (G1).** In inglese "trainer" fa pensare al personal trainer in palestra; chi
    segue un atleta a distanza con un programma è un "coach". In italiano resta "trainer".
-2. **(Fabio) Ortografia britannica (0.1) e Scheda → Programme (A3).** Con le date britanniche vengono naturali
-   "Programme" e "Catalogue". Se si preferisce l'americano: "Program" e "Catalog" (date britanniche e parole americane
-   insieme sono un'incoerenza piccola, ma si nota). Un'altra strada per la scheda è "Plan": corta e senza problemi di
-   grafia, ma meno precisa per i programmi di più settimane del trainer.
+2. **Decisa (Fabio, 17/12): inglese americano per tutto (0.1).** Program, Catalog, Color; date e ore all'americana
+   ("Dec 16", "Nov 30 – Dec 6", "1:05 PM"). La settimana dell'app resta da lunedì: è una regola delle schede, non della
+   lingua.
 3. **(Michael) Nomi dei livelli (C2–C7).** Beginner, Intermediate, Advanced, Elite, Titan, Legend. "Base" diventa
    "Beginner" perché "Basic" in inglese suona come "scarso".
 4. **(Michael) Military → Overhead press (D11, E30, I17).** "Military press" in inglese esiste ma è più vecchio;
