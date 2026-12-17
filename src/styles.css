@@ -224,7 +224,8 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; display: flex; flex-d
 input[type='checkbox'] { width: 22px; height: 22px; min-height: 0; accent-color: var(--gold); }
 .check-row { display: flex; align-items: center; gap: 10px; font-weight: 500; }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+/* campi in fila: se un'etichetta va a capo ("Weight (kg)" a 360 px) i riquadri restano allineati in basso */
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; align-items: end; }
 .form { display: flex; flex-direction: column; gap: 14px; margin-top: 16px; }
 
 /* record: oro chiaro */
@@ -462,6 +463,7 @@ body:has(.gr:not(.nested)):not(:has(.timer)) { padding-bottom: calc(var(--tabbar
   .auth-card { padding: 32px; border-radius: 24px; }
 }
 .auth-foot { text-align: center; margin-top: 18px; }
+.auth-lang { display: flex; justify-content: center; }
 .auth-card h2:focus { outline: none; }
 .auth-card .em { color: var(--fg); font-weight: 600; overflow-wrap: anywhere; }
 .stack { display: flex; flex-direction: column; gap: 10px; margin-top: 20px; }
@@ -1605,7 +1607,12 @@ input[type='checkbox'] { min-height: 0; padding: 0; }
 .cmp-who { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 12px; font-weight: 600; color: var(--muted); }
 .cmp-who > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cmp-gd { margin-left: auto; display: inline-flex; align-items: center; gap: 3px; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.cmp-score { min-width: 0; font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* punti · livello su una riga; se non ci stanno (in inglese, a 360 px) il livello va a capo e il puntino, che sta nel
+   margine a sinistra del livello, resta fuori dal riquadro */
+.cmp-score { min-width: 0; font-size: 12.5px; color: var(--muted); overflow: hidden; }
+.cmp-score > span { display: flex; flex-wrap: wrap; align-items: baseline; margin-left: -.9em; }
+.cmp-score > span > * { margin-left: .9em; white-space: nowrap; }
+.cmp-score > span > em::before { content: '·'; display: inline-block; width: .9em; margin-left: -.9em; text-align: center; font-weight: 400; color: var(--muted); }
 .cmp-score b { font-family: var(--f-display); font-size: 22px; font-weight: 700; letter-spacing: -.02em; color: var(--fg); font-variant-numeric: tabular-nums; }
 .cmp-score em { font-style: normal; font-weight: 600; color: var(--gold); }
 /* chi è avanti: verde se io, rosso se lei, solo sulla differenza; a parità il grigio dei testi */

@@ -11,6 +11,7 @@ import { CardHead, Field, PageTitle, PasswordField, Seg } from '../../components
 import { useData, useDeleteAccount, useLevel, useProfile, useUpdateProfile } from '../../data/hooks';
 import { BAND_NAMES } from '../../lib/levels';
 import { todayStr } from '../../lib/dates';
+import { langChoiceVisible } from '../../lib/lang';
 import { supabase } from '../../lib/supabase';
 import { TERM } from '../../lib/terms';
 import { authMessage } from '../auth/errors';
@@ -33,7 +34,7 @@ export function AccountView({ inviteCode }: { inviteCode?: string }) {
         <ProfileCard />
         <LookCard />
         {/* lingua (ticket 49): solo in sviluppo fino alla fase 5; nella build il ramo e il modulo spariscono */}
-        {import.meta.env.DEV && <LangSwitch />}
+        {langChoiceVisible && <LangSwitch signedIn />}
         <RankingCard />
         {!inviteCode && <MyTrainerCard />}
         <TrainerModeCard />

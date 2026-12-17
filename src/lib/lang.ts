@@ -22,6 +22,24 @@ function readLang(): Lang {
 /** La lingua di questa apertura dell'app. */
 export const lang: Lang = readLang();
 
+/** true se su questo telefono la lingua è stata scelta; altrimenti è l'italiano per difetto. */
+export const langChosen: boolean = (() => {
+  try {
+    const v = globalThis.localStorage?.getItem(LANG_KEY);
+    return v === 'it' || v === 'en';
+  } catch {
+    return false;
+  }
+})();
+
+/**
+ * Apertura (fase 5): la scelta della lingua si vede a tutti, in Account e nella pagina di accesso, con l'inglese in
+ * prova ("English (beta)"). Si accende dopo la rilettura dell'informativa in inglese; finché è false si vede solo in
+ * sviluppo e nella build non c'è.
+ */
+export const LANG_OPEN = false;
+export const langChoiceVisible: boolean = import.meta.env.DEV || LANG_OPEN;
+
 /**
  * Il locale per date e numeri: inglese americano (mese prima del giorno, orologio a 12 ore), scelto da Fabio il 17/12
  * per tutto, grafia compresa. La settimana dell'app resta dal lunedì: è una regola delle schede, non della lingua.

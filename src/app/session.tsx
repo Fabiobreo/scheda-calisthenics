@@ -5,6 +5,7 @@ import type { Repo } from '../data/repo';
 import { createSupabaseRepo } from '../data/supabaseRepo';
 import { CACHE_KEY } from '../data/offline';
 import { AUTH_STORAGE_KEY, recovery, supabase } from '../lib/supabase';
+import { retryPendingLang } from './langAccount';
 
 type SessionState =
   | { status: 'loading' }
@@ -59,6 +60,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     if (!userId) forget(CACHE_KEY);
     lastUser.current = userId;
   }, [loading, userId, qc]);
+
+  // una lingua scelta senza rete (o prima dell'accesso) che l'account non ha ancora: ci riprova (ticket 49)
+  useEffect(() => {
+    if (userId && !demo) void retryPendingLang();
+  }, [userId]);
 
   const value = useMemo<SessionState>(() => {
     if (demo) return { status: 'ready', userId: demo.userId, email: demo.email, repo: demo.repoFor(demo.userId) };

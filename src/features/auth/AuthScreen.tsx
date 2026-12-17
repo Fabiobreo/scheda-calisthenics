@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { LangSwitch } from '../../app/LangSwitch';
+import { langAfterSignIn } from '../../app/langAccount';
 import { useToast } from '../../app/toast';
 import { PlaceFields, type PlaceValue } from '../../components/PlaceFields';
 import { Field, PageTitle, PasswordField, Seg, usePageTitle } from '../../components/ui';
+import { lang, langChoiceVisible, langChosen } from '../../lib/lang';
 import { ITALY, placeError, placeOf } from '../../lib/places';
 import { recovery, supabase } from '../../lib/supabase';
 import { TERM } from '../../lib/terms';
@@ -124,14 +127,17 @@ export function AuthScreen({ invite }: { invite?: string }) {
     setMsg(null);
     try {
       if (mode === 'signin') {
-        const { error } = await supabase.auth.signInWithPassword({ email: addr, password });
+        const { data, error } = await supabase.auth.signInWithPassword({ email: addr, password });
         if (error) setMsg({ ok: false, text: authMessage(error), resend: error.code === 'email_not_confirmed' });
+        // la lingua dell'account vale anche qui, o quella scelta qui va nell'account (ticket 49)
+        else void langAfterSignIn(data.user?.user_metadata);
       } else if (mode === 'signup') {
-        // il luogo viaggia nei metadati: il profilo nasce già con nazione e provincia (migration 0017)
+        // il luogo viaggia nei metadati: il profilo nasce già con nazione e provincia (migration 0017); la lingua solo
+        // se è stata scelta (ticket 49), così l'account la ritrova su un altro dispositivo
         const { data, error } = await supabase.auth.signUp({
           email: addr,
           password,
-          options: { emailRedirectTo: location.origin, data: placeOf(place.country, place.province) },
+          options: { emailRedirectTo: location.origin, data: { ...placeOf(place.country, place.province), ...(langChosen && { lang }) } },
         });
         if (error) setMsg({ ok: false, text: authMessage(error) });
         // con la conferma email attiva Supabase non dà errore per un'email già usata:
@@ -291,6 +297,7 @@ export function AuthScreen({ invite }: { invite?: string }) {
           </>
         )}
       </section>
+      {langChoiceVisible && <LangSwitch signedIn={false} inline />}
     </div>
   );
 }

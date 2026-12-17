@@ -98,7 +98,12 @@ function Body({
             )}
           </span>
           <span className="cmp-score">
-            <b>{head.mine.points}</b> {LIB_TEXT.pt(mine.general)} · <em>{head.mine.level}</em>
+            <span>
+              <span>
+                <b>{head.mine.points}</b> {LIB_TEXT.pt(mine.general)}
+              </span>
+              <em>{head.mine.level}</em>
+            </span>
           </span>
         </div>
         <div className="cmp-side them">
@@ -107,7 +112,12 @@ function Body({
             <span>{who}</span>
           </span>
           <span className="cmp-score">
-            <b>{head.theirs.points}</b> {LIB_TEXT.pt(theirs.general)} · <em>{head.theirs.level}</em>
+            <span>
+              <span>
+                <b>{head.theirs.points}</b> {LIB_TEXT.pt(theirs.general)}
+              </span>
+              <em>{head.theirs.level}</em>
+            </span>
           </span>
         </div>
       </div>

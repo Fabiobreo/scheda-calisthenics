@@ -7,8 +7,10 @@
 - **Stato**: piano approvato da Fabio il 16/12. **Fase 1 pubblicata il 16/12** (50a44a2). **Fase 2 pubblicata il 17/12**
   (e1f7a7d), con l'**inglese americano per tutto** (d0fc6fb, pubblicato il 17/12). **Glossario approvato da Fabio il
   17/12**, senza correzioni. **Fase 3 pubblicata il 17/12** (3d6e916): tutte le schermate hanno l'inglese. **Fase 4
-  fatta il 17/12** sul ramo `i18n-fase-4`, non ancora pubblicata: nomi del catalogo ed errori del database in inglese
-  (dettagli sotto). Resta la fase 5 (apertura).
+  pubblicata il 17/12** (48de6b9, migration 0028 applicata in produzione): nomi del catalogo ed errori del database in
+  inglese. **Fase 5 preparata il 17/12** sul ramo `i18n-fase-5`, non pubblicata: informativa in inglese, scelta della
+  lingua con "English (beta)" e lingua salvata nell'account, giro completo. L'inglese resta nascosto finché Fabio non
+  rilegge l'informativa; poi si apre cambiando una costante (dettagli sotto).
 
 ## Situazione di partenza
 
@@ -187,7 +189,7 @@ nascoste). **Per chi usa l'app non cambia niente**: l'inglese si sceglie ancora 
 
 **Da guardare nel giro completo della fase 5** (a 360 px): nel confronto "543 pts · Advanc…" si taglia di 2 px (con
 "Intermediate" di più); i bottoni dei periodi stanno giusti; il campo data usa il formato del browser, non quello
-dell'app.
+dell'app. *Guardato nella fase 5: il confronto è sistemato, il campo data resta del browser.*
 
 ### 4. Catalogo ed errori
 Migration `name_en`, provata anche su dati esistenti, e traduzione degli errori del database.
@@ -242,6 +244,57 @@ Ramo `i18n-fase-4`. **Per chi usa l'app non cambia niente**: in italiano nomi ed
 Informativa in inglese, giro completo in inglese a 360 px e a 376×786 (le schermate ferme), poi scelta della lingua
 visibile a tutti. Prima come "English (beta)" con alcuni utenti, poi riconoscimento automatico sui dispositivi nuovi.
 
+#### Fatto (fase 5, 17/12, ramo `i18n-fase-5`)
+
+- **Informativa** in `features/privacy/text.ts` (`PRIVACY_TEXT`, italiano e inglese); `PrivacyView` la prende da lì e
+  il controllo dei testi italiani ora guarda anche l'informativa. L'italiano è quello di prima più **un punto nuovo**
+  in "Quali dati": *"La lingua dell'app, se ne scegli una: resta anche nell'account, così la ritrovi su un altro
+  dispositivo."* Va detto perché la lingua scelta finisce nell'account. La data di aggiornamento passa al **17
+  dicembre 2026**; in `lib/privacy.ts` ora è scritta come `2026-12-17` e l'app la mostra nella sua lingua ("December
+  17, 2026"). In inglese il Garante è "the Italian data protection authority (Garante per la protezione dei dati
+  personali)".
+- **Scelta della lingua**: "Italiano" / "English (beta)", in una card di Account (con la nota "Cambiare lingua ricarica
+  l'app. L'inglese è in prova.") e in una riga sotto il riquadro della pagina di accesso. Si vede solo se
+  `langChoiceVisible`: in sviluppo sempre, nella build solo con **`LANG_OPEN = true`** in `lib/lang.ts`. Oggi è
+  `false`, quindi chi usa l'app non vede niente di nuovo, a parte il punto nuovo nell'informativa.
+- **Lingua nell'account** (`app/langAccount.ts`), nei metadati di Supabase Auth (`user_metadata.lang`), senza
+  migration:
+  - con l'accesso, la scelta va nell'account con `auth.updateUser`, poi l'app si ricarica. Se la rete non risponde
+    entro 4 secondi, ricarica lo stesso e la scelta resta "da scrivere" (`scheda:lang-pending`); a ogni avvio con
+    l'accesso ci riprova;
+  - una scelta fatta nella pagina di accesso resta sul telefono; alla registrazione va nei metadati insieme al luogo,
+    ma solo se è stata scelta;
+  - all'accesso con email e password: se sul telefono c'è una scelta da scrivere, vince lei e va nell'account;
+    altrimenti vale la lingua dell'account, se c'è (il telefono la prende e l'app si ricarica). Un account senza
+    lingua, cioè chi usava l'app prima dell'inglese, non cambia niente: criterio "nessun utente esistente si ritrova
+    l'app in inglese".
+  - Limite: chi entra dal link di conferma email o di reset password non prende la lingua dell'account (di solito si
+    è appena registrato su quel telefono, con la lingua scelta lì). Non la si applica a ogni evento di Supabase
+    perché alcuni arrivano anche quando si torna sull'app, e l'app si ricaricherebbe a sorpresa.
+- **Giro completo in inglese** nella demo, a 360×786 e 376×786: tutte le pagine dell'atleta e del coach, le finestre
+  (classifica, novità, profilo, confronto, sezione del Livello, modifica di un esercizio, Logger), pagina di accesso e
+  registrazione e informativa col server di sviluppo. Uno script cerca i testi tagliati o fuori dallo schermo. Due
+  cose sistemate:
+  - confronto: "543 pts · Advanc…" a 360 px. Ora il livello va sotto i punti quando non ci sta. In italiano e a 376
+    px resta tutto su una riga;
+  - campi in fila (`.grid3`, modifica esercizio e aggiunta multipla): "Weight (kg)" a 360 px va su due righe e
+    abbassava il suo riquadro rispetto a Sets e Reps. Ora i riquadri sono allineati in basso. In italiano le
+    etichette stanno su una riga e non cambia niente.
+  - Resta com'è: il campo data mostra il formato del browser (14/12/2026 con un browser italiano), perché è il
+    controllo del telefono e non lo decide l'app.
+- **Test**: da 590 a **599**, 40 file. Il file nuovo `app/langAccount.test.ts` (9 prove) copre la scelta con e senza
+  accesso, rete assente e lenta, accesso con e senza lingua nell'account, scelta da scrivere e nuovo tentativo.
+  `tsc` passa.
+- **JS iniziale** (gzip): da 178,5 a **178,9 KB** (+0,4).
+
+**Per aprire**, dopo la rilettura di Fabio:
+
+1. `LANG_OPEN = true` in `src/lib/lang.ts`. Nella card di Account la nota "solo in sviluppo" lascia il posto a quella
+   vera.
+2. Pubblicare. Chi vuole sceglie "English (beta)"; gli altri restano in italiano.
+3. Dopo la beta, riconoscimento automatico sui dispositivi nuovi: `navigator.language` solo dove non c'è né una scelta
+   né un accesso, quindi un telefono nuovo, mai un utente esistente. Da fare a parte, non c'è ancora.
+
 ## Glossario
 
 La prima proposta che stava qui (16 termini e i livelli) è dentro la pagina completa,
@@ -272,5 +325,6 @@ La prima proposta che stava qui (16 termini e i livelli) è dentro la pagina com
   correggono nei dizionari.
 - ~~(Fabio) Inglese britannico per le date ("16 Dec", settimana da lunedì)~~: approvato il 16/12, poi sostituito il
   17/12 dall'inglese americano per tutto (settimana sempre da lunedì).
-- (Fabio) Rilettura dell'informativa in inglese. Blocca la fase 5.
+- (Fabio) Rilettura dell'informativa in inglese e del punto nuovo in italiano sulla lingua (testo in
+  `src/features/privacy/text.ts`). Blocca l'apertura (`LANG_OPEN`).
 - (Fabio) SMTP per le email nelle due lingue (A20 + A24). Non blocca: si apre anche senza.

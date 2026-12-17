@@ -20,7 +20,6 @@ const SKIP_PATH = [
   /^lib\/terms\.ts$/,
   /^lib\/lang\.ts$/,
   /^demo\//, // i dati della demo: in coda alla fase 3
-  /^features\/privacy\//, // l'informativa: fase 5
   /^lib\/places\.ts$/, // le province restano italiane
   /\.d\.ts$/,
 ];
