@@ -79,7 +79,7 @@ export const FORM_TEXT = texts({
     custom: 'Custom…',
     other: 'Other',
     name: 'Name',
-    writeExerciseName: 'Write the exercise name',
+    writeExerciseName: 'Enter the exercise name',
     chooseExercise: 'Choose an exercise',
     now: 'Current',
     catalog: (category) => `Catalog · ${category}`,

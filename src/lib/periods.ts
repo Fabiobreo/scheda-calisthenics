@@ -6,26 +6,16 @@ import { recordPoint, type Metric, type Point } from './stats';
 /** Periodi dei Grafici. */
 export type Period = '4w' | '3m' | '6m' | '1y' | 'all';
 
-export const PERIODS: { v: Period; l: string }[] = [
-  { v: '4w', l: '4 sett.' },
-  { v: '3m', l: '3 mesi' },
-  { v: '6m', l: '6 mesi' },
-  { v: '1y', l: '1 anno' },
-  { v: 'all', l: 'Tutto' },
-];
+/** `v` si salva sul telefono (`grafici-periodo`), `l` è il testo del bottone nella lingua dell'app. */
+export const PERIODS: { v: Period; l: string }[] = (['4w', '3m', '6m', '1y', 'all'] as const).map((v) => ({ v, l: LIB_TEXT.periods[v] }));
 
 export const DEFAULT_PERIOD: Period = '3m';
 export const isPeriod = (s: unknown): s is Period => PERIODS.some((p) => p.v === s);
 
 type Fixed = Exclude<Period, 'all'>;
 
-/** "Nessuna registrazione negli ultimi 3 mesi." */
-export const IN_PERIOD: Record<Fixed, string> = {
-  '4w': 'nelle ultime 4 settimane',
-  '3m': 'negli ultimi 3 mesi',
-  '6m': 'negli ultimi 6 mesi',
-  '1y': "nell'ultimo anno",
-};
+/** "Nessuna sessione negli ultimi 3 mesi." */
+export const IN_PERIOD: Record<Fixed, string> = LIB_TEXT.inPeriod;
 
 /** Come si raggruppano i punti: uno per sessione (giorno), per settimana o per mese. */
 export type Grain = 'day' | 'week' | 'month';

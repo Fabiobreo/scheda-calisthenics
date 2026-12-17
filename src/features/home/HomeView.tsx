@@ -10,6 +10,7 @@ import { RankingBoard, RankingSheet } from '../classifiche/ClassificheView';
 import { FirstStepsGuide } from '../livello/FirstStepsCard';
 import type { PersonRef } from './PersonSheet';
 import { initial, newsLine, overtakeMetric, personName, requestsText, timeAgo } from './socialView';
+import { HOME_TEXT as T } from './text';
 
 // i fogli delle novità si aprono a un tocco: si scaricano dopo il primo disegno
 const loadSheets = () => import('./FeedSheets');
@@ -67,13 +68,13 @@ export function HomeView() {
 
   return (
     <>
-      <PageTitle title="Home" />
+      <PageTitle title={T.home} />
       <FirstStepsGuide onRecord={() => navigate('/livello')} />
 
       {profile.data && !profile.data.country && (
         <section className="card">
-          <h2>Dove ti alleni?</h2>
-          <p className="sub">Serve per le classifiche di provincia, regione e nazione. Lo scegli da un elenco: l'app non usa la posizione del telefono.</p>
+          <h2>{T.whereTrain}</h2>
+          <p className="sub">{T.whereTrainSub}</p>
           <PlaceForm />
         </section>
       )}
@@ -85,7 +86,7 @@ export function HomeView() {
           </span>
           <span className="home-req-t">{requestsText(requests.map((r) => r.name))}</span>
           <span className="home-req-go" aria-hidden="true">
-            Vedi ›
+            {T.seeRequests}
           </span>
         </Link>
       )}
@@ -104,9 +105,9 @@ export function HomeView() {
       {/* in fondo: nel mockup di Michael la Home apre con la Classifica (25 novembre 2026) */}
       <Link className="home-find" to="/persone">
         <IconSearch />
-        <span>Cerca persone</span>
+        <span>{T.findPeople}</span>
         {requests.length > 0 && (
-          <b className="badge" aria-label={`${requests.length} ${requests.length === 1 ? 'richiesta' : 'richieste'} di seguirti`}>
+          <b className="badge" aria-label={T.requestsAria(requests.length)}>
             {requests.length}
           </b>
         )}
@@ -137,22 +138,22 @@ function News({ onOpen, onPerson, onAll, loading, friends, waiting }: { onOpen: 
     <section className="nv" aria-labelledby="nv-h">
       <div className="card-h">
         <span className="card-t">
-          <h2 id="nv-h">Novità</h2>
+          <h2 id="nv-h">{T.activity}</h2>
           {unread > 0 && (
-            <b className="badge" aria-label={`${unread} non ${unread === 1 ? 'letta' : 'lette'}`}>
+            <b className="badge" aria-label={T.unreadAria(unread)}>
               {unread > 99 ? '99+' : unread}
             </b>
           )}
         </span>
         {events.length > 0 && (
           <button type="button" className="link small" onClick={onAll}>
-            Vedi tutte
+            {T.seeAll}
           </button>
         )}
       </div>
       {feed.error && !feed.data ? (
         <p className="empty" role="alert">
-          Non riesco a leggere le novità. Controlla la connessione e riprova.
+          {T.feedFailed}
         </p>
       ) : feed.isLoading || loading ? (
         <Skeleton inline />
@@ -162,19 +163,17 @@ function News({ onOpen, onPerson, onAll, loading, friends, waiting }: { onOpen: 
         <EmptyState
           small
           art={<EmptyPeople />}
-          title="Cerca i tuoi amici"
+          title={T.findFriends}
           actions={
             <Link className="btn" to="/persone">
-              Cerca persone
+              {T.findPeople}
             </Link>
           }
         >
-          {waiting
-            ? 'Le tue richieste aspettano una risposta: le novità arrivano quando vengono accettate.'
-            : 'Segui chi si allena con te: qui vedrai i loro record, gli allenamenti che condividono e quando ti superano in classifica.'}
+          {waiting ? T.requestsWaiting : T.followSomeone}
         </EmptyState>
       ) : (
-        <p className="empty">Ancora nessuna novità dalle persone che segui.</p>
+        <p className="empty">{T.noActivity}</p>
       )}
     </section>
   );
@@ -194,14 +193,14 @@ export function NewsList({ events, onOpen, onPerson }: { events: FeedEvent[]; on
             </span>
             <span className="nv-txt">
               <span>
-                <button type="button" className="who-btn" onClick={() => onPerson({ userId: e.actorId, name: e.actorName })} aria-label={`${name}: apri il profilo`}>
+                <button type="button" className="who-btn" onClick={() => onPerson({ userId: e.actorId, name: e.actorName })} aria-label={T.openProfile(name)}>
                   <b>{name}</b>
                 </button>{' '}
                 {line.text}
               </span>
               <small>
                 {timeAgo(e.createdAt)}
-                {e.unread && <span className="sr-only"> · non letta</span>}
+                {e.unread && <span className="sr-only">{T.unreadSr}</span>}
               </small>
             </span>
             {line.action && (

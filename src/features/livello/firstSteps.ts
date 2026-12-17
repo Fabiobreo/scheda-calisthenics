@@ -3,6 +3,7 @@
  * Nessun dato nuovo da salvare: ogni passo è fatto quando esiste quello che chiede. Peso e figura dell'avatar non
  * sono più passi (ticket 32 e 34): il peso sta dentro i record, il busto è uguale per tutti.
  */
+import { FIRST_STEPS_TEXT as T } from './firstSteps.text';
 
 export type StepId = 'record' | 'allenamento';
 
@@ -31,18 +32,18 @@ export interface Steps {
   next: StepId | null;
 }
 
-const RECORD_HINT = 'In Livello: scegli una sezione, un esercizio e la sua catena.';
+const RECORD_HINT = T.recordHint;
 
 function trainingHint(i: StepsInput): string {
-  if (i.plannedToday) return 'Oggi hai un allenamento in programma.';
-  if (i.linked) return 'Il tuo trainer ti prepara la settimana.';
-  return 'Prepara la settimana dalla Scheda.';
+  if (i.plannedToday) return T.plannedToday;
+  if (i.linked) return T.coachPlans;
+  return T.planYourWeek;
 }
 
 export function firstSteps(i: StepsInput): Steps {
   const base: Omit<Step, 'hint'>[] = [
-    { id: 'record', title: 'Il primo record', done: i.records > 0 },
-    { id: 'allenamento', title: 'Il primo allenamento', done: i.trainings > 0 },
+    { id: 'record', title: T.recordTitle, done: i.records > 0 },
+    { id: 'allenamento', title: T.workoutTitle, done: i.trainings > 0 },
   ];
   const next = base.find((s) => !s.done)?.id ?? null;
   const steps = base.map((s) => ({ ...s, hint: s.id !== next ? null : s.id === 'allenamento' ? trainingHint(i) : RECORD_HINT }));

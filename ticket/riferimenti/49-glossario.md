@@ -3,6 +3,10 @@
 Ticket 49, fase 2. Sono i termini fissi dell'app: la traduzione delle schermate (fase 3) li userà tutti così come
 sono scritti qui. Approvarli adesso evita di correggerli dopo in cento punti diversi.
 
+> **Approvato da Fabio il 17/12, senza correzioni**: valgono tutte le righe e tutte le proposte delle domande in fondo.
+> I termini sono in `src/lib/terms.ts` (`TERM`); i nomi dei livelli e degli esercizi del Livello (C, D, E) in
+> `src/lib/levels`; il catalogo (I) arriva con la fase 4.
+
 La stessa pagina, da mandare a Michael e da commentare, è il documento
 [Kalos in inglese: glossario da approvare](https://claude.ai/artifact/RS3dJoB2Jc4mXBFmpxT3Ee) (17/12, privato di
 Fabio finché non lo condivide). Le risposte si riportano qui e nella sezione "Stato" del ticket 49.
@@ -274,6 +278,7 @@ I 54 esercizi del catalogo comune. Le righe senza inglese restano uguali. Arrive
 ## Da decidere
 
 Sono le righe dove una traduzione letterale non basta. Per tutte c'è una proposta: se va bene, basta "ok".
+**Decise il 17/12**: la 2 come scritto sotto, le altre sette approvate così come sono proposte.
 
 1. **(Fabio e Michael) Trainer → Coach (G1).** In inglese "trainer" fa pensare al personal trainer in palestra; chi
    segue un atleta a distanza con un programma è un "coach". In italiano resta "trainer".
@@ -297,3 +302,5 @@ Sono le righe dove una traduzione letterale non basta. Per tutte c'è una propos
 
 I termini approvati vanno in `src/lib/terms.ts` (il glossario nel codice, già usato dalla fase 1) e nei dizionari delle
 schermate durante la fase 3; il catalogo (sezione I) con la fase 4. Le righe corrette qui si correggono anche lì.
+Fatto il 17/12: `terms.ts`, "Linked to your coach" nei testi della fase 1, e tutte le schermate con la fase 3 (ramo
+`i18n-fase-3`). Le scelte fuori dal glossario sono elencate nella fase 3 del ticket 49, da rileggere.

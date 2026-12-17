@@ -4,7 +4,7 @@ import { Field, Skeleton } from '../../components/ui';
 import { useCatalog, useCopySharedWorkout, useData, useFeed, useMarkFeedRead, useSharedWorkout } from '../../data/hooks';
 import type { FeedEvent } from '../../data/types';
 import { longDate, shortDate, todayStr } from '../../lib/dates';
-import { fmtSets, plural } from '../../lib/format';
+import { fmtSets } from '../../lib/format';
 import { copySteps } from '../../lib/share';
 import { fmtInt } from '../classifiche/rankingView';
 import { useToast } from '../../app/toast';
@@ -12,6 +12,8 @@ import { chainName, recordText } from '../livello/levelView';
 import { NewsList } from './HomeView';
 import type { PersonRef } from './PersonSheet';
 import { personName, recordNews, workoutName } from './socialView';
+import { FEED_TEXT as T } from './FeedSheets.text';
+import { HOME_TEXT } from './text';
 
 /** Quante novità mostra "Vedi tutte" (il database ne dà al massimo 100 per volta). */
 const ALL_NEWS = 100;
@@ -33,16 +35,16 @@ export function NewsSheet({ onClose, onOpen, onPerson }: { onClose: () => void; 
   const shown = fresh ? events.map((e) => ({ ...e, unread: fresh.has(e.id) })) : events;
 
   return (
-    <Sheet title="Novità" sub="Dalle persone che segui." className="nv-sheet" onClose={onClose}>
+    <Sheet title={T.activity} sub={T.fromFollowing} className="nv-sheet" onClose={onClose}>
       {feed.isLoading && <Skeleton inline />}
       {feed.error && !feed.data && (
         <p className="empty" role="alert">
-          Non riesco a leggere le novità. Controlla la connessione e riprova.
+          {HOME_TEXT.feedFailed}
         </p>
       )}
-      {feed.data && events.length === 0 && <p className="empty">Ancora nessuna novità.</p>}
+      {feed.data && events.length === 0 && <p className="empty">{T.noActivity}</p>}
       {shown.length > 0 && <NewsList events={shown} onOpen={onOpen} onPerson={onPerson} />}
-      {events.length >= ALL_NEWS && <p className="hint mt-12">Qui ci sono le ultime {ALL_NEWS}.</p>}
+      {events.length >= ALL_NEWS && <p className="hint mt-12">{T.latest(ALL_NEWS)}</p>}
     </Sheet>
   );
 }
@@ -52,28 +54,28 @@ export function RecordNewsSheet({ event, onClose }: { event: FeedEvent; onClose:
   const r = recordNews(event);
   const name = personName(event.actorName);
   return (
-    <Sheet title={r ? chainName(r.subId) : 'Record'} sub={`Record di ${name}`} className="nv-rec" onClose={onClose}>
+    <Sheet title={r ? chainName(r.subId) : T.record} sub={T.recordOf(name)} className="nv-rec" onClose={onClose}>
       {r ? (
         <>
           <p className="nv-rec-v">{recordText(r)}</p>
           <dl className="nv-rec-d">
             {r.date && (
               <div>
-                <dt>Quando</dt>
+                <dt>{T.when}</dt>
                 <dd>{longDate(r.date)}</dd>
               </div>
             )}
             {r.gained !== null && r.gained > 0 && (
               <div>
-                <dt>Punti guadagnati</dt>
+                <dt>{T.pointsGained}</dt>
                 <dd>+{fmtInt(r.gained)}</dd>
               </div>
             )}
           </dl>
-          <p className="hint mt-12">È il record che {name} ha condiviso con chi lo segue. Il resto dei suoi record resta privato.</p>
+          <p className="hint mt-12">{T.recordShared(name)}</p>
         </>
       ) : (
-        <p className="empty">Questo record non si può più aprire.</p>
+        <p className="empty">{T.recordGone}</p>
       )}
     </Sheet>
   );
@@ -97,15 +99,15 @@ export function WorkoutSheet({ event, onClose }: { event: FeedEvent; onClose: ()
 
   const doCopy = () => {
     if (!w) return;
-    if (!date) return setDateErr('Scegli il giorno');
+    if (!date) return setDateErr(T.chooseDay);
     const steps = copySteps(w.items, exercises, catalog.data ?? [], plan.filter((p) => p.date === date));
     const todo = steps.filter((s) => s.kind !== 'skip').length;
-    if (!todo) return toast(`Hai già questi esercizi in programma ${shortDate(date)}`);
+    if (!todo) return toast(T.alreadyPlanned(shortDate(date)));
     copy.mutate(
       { steps, date },
       {
         onSuccess: (n) => {
-          toast(`${plural(n, 'esercizio copiato', 'esercizi copiati')} nella scheda di ${shortDate(date)}`);
+          toast(T.copied(n, shortDate(date)));
           onClose();
         },
       },
@@ -113,14 +115,14 @@ export function WorkoutSheet({ event, onClose }: { event: FeedEvent; onClose: ()
   };
 
   return (
-    <Sheet title={w?.name ?? workoutName(event)} sub={`Allenamento di ${name}${w ? ` · ${shortDate(w.date)}` : ''}`} className="nv-wo" onClose={onClose}>
+    <Sheet title={w?.name ?? workoutName(event)} sub={T.workoutOf(name, w ? shortDate(w.date) : null)} className="nv-wo" onClose={onClose}>
       {workout.isLoading && <Skeleton inline />}
       {workout.error && !w && (
         <p className="empty" role="alert">
-          Non riesco a leggere l'allenamento. Controlla la connessione e riprova.
+          {T.workoutFailed}
         </p>
       )}
-      {workout.isSuccess && !w && <p className="empty">Questo allenamento non è più condiviso.</p>}
+      {workout.isSuccess && !w && <p className="empty">{T.workoutGone}</p>}
       {w && (
         <>
           <ol className="nv-wo-list">
@@ -132,22 +134,22 @@ export function WorkoutSheet({ event, onClose }: { event: FeedEvent; onClose: ()
             ))}
           </ol>
           {w.items.length === 0 ? (
-            <p className="empty">Non ci sono esercizi da mostrare.</p>
+            <p className="empty">{T.noExercises}</p>
           ) : (
             <div className="form nv-wo-copy">
               <Field
-                label="Copia nel giorno"
+                label={T.copyToDay}
                 type="date"
                 value={date}
                 error={dateErr ?? undefined}
-                hint="Gli esercizi entrano nel tuo programma di quel giorno con serie, valori e recupero: poi li ritocchi dalla Scheda."
+                hint={T.copyHint}
                 onChange={(e) => {
                   setDate(e.target.value);
                   setDateErr(null);
                 }}
               />
               <button type="button" className="btn block" disabled={copy.isPending || catalog.isLoading} aria-busy={copy.isPending || undefined} onClick={doCopy}>
-                Copia nella mia scheda
+                {T.copyToProgram}
               </button>
             </div>
           )}

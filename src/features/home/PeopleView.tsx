@@ -1,6 +1,7 @@
 import { createContext, lazy, Suspense, useContext, useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useToast } from '../../app/toast';
+import { UI_TEXT } from '../../components/text';
 import { Sheet } from '../../components/Sheet';
 import { ConfirmButton, EmptyPeople, EmptyState, Field, MoreMenu, PageTitle, SearchField, Skeleton, type MenuItem } from '../../components/ui';
 import {
@@ -23,9 +24,9 @@ import {
 } from '../../data/hooks';
 import type { PersonCard } from '../../data/types';
 import { shortDate } from '../../lib/dates';
-import { plural } from '../../lib/format';
 import { peopleSearchEnabled } from '../../lib/privacy';
 import type { PersonRef } from './PersonSheet';
+import { PEOPLE_TEXT as T } from './people.text';
 import { followButton, followLink, initial, personName, personSub } from './socialView';
 
 const PersonSheet = lazy(() => import('./PersonSheet').then((m) => ({ default: m.PersonSheet })));
@@ -46,7 +47,7 @@ export function PeopleView({ inviteCode }: { inviteCode?: string }) {
   const p = people.data;
   return (
     <OpenPerson.Provider value={setPerson}>
-      <PageTitle show title="Persone" />
+      <PageTitle show title={T.people} />
       {inviteCode && <InviteCard code={inviteCode} onReport={setReport} />}
       <SearchCard onReport={setReport} />
       {p && p.requests.length > 0 && <Requests people={p.requests} onReport={setReport} />}
@@ -54,16 +55,19 @@ export function PeopleView({ inviteCode }: { inviteCode?: string }) {
       {people.isLoading && <Skeleton />}
       {people.error && !p && (
         <div className="banner" role="alert">
-          Non riesco a leggere le persone. Controlla la connessione e riprova.
+          {T.peopleFailed}
         </div>
       )}
       {p && (
         <>
           <section className="card" aria-labelledby="pp-following">
-            <h2 id="pp-following">Persone che segui{p.following.length > 0 && ` · ${p.following.length}`}</h2>
+            <h2 id="pp-following">
+              {T.following}
+              {p.following.length > 0 && ` · ${p.following.length}`}
+            </h2>
             {p.following.length === 0 ? (
-              <EmptyState small art={<EmptyPeople />} title="Non segui ancora nessuno">
-                Cerca qualcuno per nome qui sopra, o fatti mandare il suo link.
+              <EmptyState small art={<EmptyPeople />} title={T.followingNobody}>
+                {T.followingNobodyHint}
               </EmptyState>
             ) : (
               <ul className="pp-list">
@@ -75,8 +79,10 @@ export function PeopleView({ inviteCode }: { inviteCode?: string }) {
           </section>
           {p.followers.length > 0 && (
             <section className="card" aria-labelledby="pp-followers">
-              <h2 id="pp-followers">Ti seguono · {p.followers.length}</h2>
-              <p className="sub">Li hai accettati: oltre a nome, luogo e punti, che vedono tutti, vedono i record e gli allenamenti che condividi.</p>
+              <h2 id="pp-followers">
+                {T.followers} · {p.followers.length}
+              </h2>
+              <p className="sub">{T.followersSub}</p>
               <ul className="pp-list">
                 {p.followers.map((x) => (
                   <Person key={x.userId} person={x} onReport={setReport} followBack />
@@ -90,7 +96,7 @@ export function PeopleView({ inviteCode }: { inviteCode?: string }) {
       <MyShared />
       <p className="pp-back">
         <Link className="link" to="/">
-          ← Torna alla Home
+          {T.backHome}
         </Link>
       </p>
       {report && <ReportSheet person={report} onClose={() => setReport(null)} />}
@@ -111,7 +117,7 @@ function Row({ person, wide, children }: { person: Pick<PersonCard, 'userId' | '
       <span className="nv-av" aria-hidden="true">
         {initial(person.name)}
       </span>
-      <button type="button" className="pp-who who-btn" onClick={() => open({ userId: person.userId, name: person.name })} aria-label={`${personName(person.name)}: apri il profilo`}>
+      <button type="button" className="pp-who who-btn" onClick={() => open({ userId: person.userId, name: person.name })} aria-label={T.openProfile(personName(person.name))}>
         <b>{personName(person.name)}</b>
         <small>{personSub(person)}</small>
       </button>
@@ -130,7 +136,7 @@ function FollowButton({ person }: { person: PersonCard }) {
       type="button"
       className={`btn small${b.disabled ? ' ghost' : ''}`}
       disabled={b.disabled || follow.isPending}
-      aria-label={b.disabled ? `${b.label}: ${name}` : `Chiedi di seguire ${name}`}
+      aria-label={b.disabled ? `${b.label}: ${name}` : T.askToFollow(name)}
       onClick={() => follow.mutate(person.userId)}
     >
       {b.label}
@@ -140,21 +146,21 @@ function FollowButton({ person }: { person: PersonCard }) {
 
 /** Una persona con le azioni che valgono per il rapporto che c'è: seguire, smettere, togliere, segnalare, bloccare. */
 function Person({ person, onReport, followBack }: { person: PersonCard; onReport: (p: PersonCard) => void; followBack?: boolean }) {
-  const unfollow = useUnfollow(person.relation === 'pending' ? 'Richiesta ritirata' : 'Hai smesso di seguire');
+  const unfollow = useUnfollow(person.relation === 'pending' ? T.withdrawn : T.unfollowed);
   const remove = useRemoveFollower();
   const block = useBlockUser();
   const name = personName(person.name);
   const items: MenuItem[] = [];
-  if (person.relation === 'accepted') items.push({ label: 'Smetti di seguire', onSelect: () => unfollow.mutate(person.userId) });
-  if (person.relation === 'pending') items.push({ label: 'Ritira la richiesta', onSelect: () => unfollow.mutate(person.userId) });
-  if (person.followsMe === 'accepted') items.push({ label: 'Togli da chi ti segue', onSelect: () => remove.mutate(person.userId) });
-  items.push({ label: 'Segnala…', onSelect: () => onReport(person) });
-  items.push({ label: 'Blocca', danger: true, onSelect: () => block.mutate(person.userId) });
+  if (person.relation === 'accepted') items.push({ label: T.unfollow, onSelect: () => unfollow.mutate(person.userId) });
+  if (person.relation === 'pending') items.push({ label: T.withdraw, onSelect: () => unfollow.mutate(person.userId) });
+  if (person.followsMe === 'accepted') items.push({ label: T.removeFollower, onSelect: () => remove.mutate(person.userId) });
+  items.push({ label: T.report, onSelect: () => onReport(person) });
+  items.push({ label: T.block, danger: true, onSelect: () => block.mutate(person.userId) });
   return (
     <Row person={person}>
       {/* in "Ti seguono" il bottone serve solo per ricambiare; in ricerca e in "Persone che segui" dice lo stato */}
       {(!followBack || person.relation !== 'accepted') && <FollowButton person={person} />}
-      <MoreMenu label={`Azioni per ${name}`} items={items} />
+      <MoreMenu label={T.actionsFor(name)} items={items} />
     </Row>
   );
 }
@@ -177,21 +183,19 @@ function SearchCard({ onReport }: { onReport: (p: PersonCard) => void }) {
   const ready = term.length >= 2;
   return (
     <section className="card" aria-labelledby="pp-search">
-      <h2 id="pp-search">
-        Cerca persone
-      </h2>
+      <h2 id="pp-search">{T.findPeople}</h2>
       {enabled ? (
         <>
-          <SearchField label="Cerca per nome" hideLabel placeholder="Nome…" value={q} maxLength={60} onChange={(e) => setQ(e.target.value)} />
+          <SearchField label={T.searchByName} hideLabel placeholder={T.namePlaceholder} value={q} maxLength={60} onChange={(e) => setQ(e.target.value)} />
           <div aria-live="polite">
-            {!ready && <p className="hint mt-10">Scrivi almeno due lettere del nome. Per seguire qualcuno gli mandi una richiesta: record e allenamenti condivisi li vedi quando la accetta.</p>}
+            {!ready && <p className="hint mt-10">{T.searchHint}</p>}
             {ready && found.isLoading && <Skeleton inline />}
             {ready && found.error && !found.data && (
               <p className="empty" role="alert">
-                Non riesco a cercare. Controlla la connessione e riprova.
+                {T.searchFailed}
               </p>
             )}
-            {ready && found.data?.length === 0 && <p className="empty">Nessuno con questo nome.</p>}
+            {ready && found.data?.length === 0 && <p className="empty">{T.nobodyNamed}</p>}
             {ready && found.data && found.data.length > 0 && (
               <ul className="pp-list">
                 {found.data.map((x) => (
@@ -199,12 +203,14 @@ function SearchCard({ onReport }: { onReport: (p: PersonCard) => void }) {
                 ))}
               </ul>
             )}
-            {ready && found.data?.length === 20 && <p className="hint mt-10">Sono i primi 20: scrivi il nome per intero per restringere.</p>}
+            {ready && found.data?.length === 20 && <p className="hint mt-10">{T.first20}</p>}
           </div>
         </>
       ) : (
         <p className="sub">
-          La ricerca per nome si accende quando l'<Link to="/privacy">informativa sulla privacy</Link> sarà completa. Intanto puoi seguire qualcuno col suo link, e farti seguire col tuo.
+          {T.searchOffBefore}
+          <Link to="/privacy">{T.searchOffLink}</Link>
+          {T.searchOffAfter}
         </p>
       )}
     </section>
@@ -219,22 +225,24 @@ function Requests({ people, onReport }: { people: PersonCard[]; onReport: (p: Pe
   const busy = accept.isPending || reject.isPending;
   return (
     <section className="card" aria-labelledby="pp-req">
-      <h2 id="pp-req">Richieste · {people.length}</h2>
-      <p className="sub">Chi accetti vede i record e gli allenamenti che condividi, e le tue novità. Nome, luogo e punti li vedono già tutti.</p>
+      <h2 id="pp-req">
+        {T.requests} · {people.length}
+      </h2>
+      <p className="sub">{T.requestsSub}</p>
       <ul className="pp-list">
         {people.map((x) => (
           <Row key={x.userId} person={x} wide>
-            <button type="button" className="btn small" disabled={busy} onClick={() => accept.mutate(x.userId)} aria-label={`Accetta ${personName(x.name)}`}>
-              Accetta
+            <button type="button" className="btn small" disabled={busy} onClick={() => accept.mutate(x.userId)} aria-label={T.acceptName(personName(x.name))}>
+              {T.accept}
             </button>
-            <button type="button" className="btn small ghost" disabled={busy} onClick={() => reject.mutate(x.userId)} aria-label={`Rifiuta ${personName(x.name)}`}>
-              Rifiuta
+            <button type="button" className="btn small ghost" disabled={busy} onClick={() => reject.mutate(x.userId)} aria-label={T.declineName(personName(x.name))}>
+              {T.decline}
             </button>
             <MoreMenu
-              label={`Azioni per ${personName(x.name)}`}
+              label={T.actionsFor(personName(x.name))}
               items={[
-                { label: 'Segnala…', onSelect: () => onReport(x) },
-                { label: 'Blocca', danger: true, onSelect: () => block.mutate(x.userId) },
+                { label: T.report, onSelect: () => onReport(x) },
+                { label: T.block, danger: true, onSelect: () => block.mutate(x.userId) },
               ]}
             />
           </Row>
@@ -256,10 +264,10 @@ function LinkCard() {
   const send = async () => {
     if (!link) return;
     try {
-      if (navigator.share) await navigator.share({ title: 'Kalos', text: 'Seguimi su Kalos', url: link });
+      if (navigator.share) await navigator.share({ title: 'Kalos', text: T.shareText, url: link });
       else {
         await navigator.clipboard.writeText(link);
-        toast('Link copiato');
+        toast(T.linkCopied);
       }
     } catch {
       /* condivisione annullata, o appunti non disponibili: il link resta scritto qui sotto */
@@ -268,30 +276,30 @@ function LinkCard() {
 
   return (
     <section className="card" aria-labelledby="pp-link">
-      <h2 id="pp-link">Il tuo link</h2>
-      <p className="sub">
-        Mandalo a chi vuoi che ti segua: chi lo apre ti manda una richiesta, e decidi tu.
-      </p>
+      <h2 id="pp-link">{T.yourLink}</h2>
+      <p className="sub">{T.yourLinkSub}</p>
       {noName ? (
         <p className="hint mt-10">
-          Per farti seguire scegli prima il tuo nome in <Link to="/account">Account</Link>.
+          {T.chooseNameBefore}
+          <Link to="/account">{T.chooseNameLink}</Link>
+          {T.chooseNameAfter}
         </p>
       ) : link ? (
         <>
           <p className="pp-link">{link}</p>
           <div className="row mt-10">
             <button type="button" className="btn small" onClick={send}>
-              Condividi il link
+              {T.shareLink}
             </button>
-            <button type="button" className="btn small ghost" disabled={rotate.isPending} onClick={() => rotate.mutate(undefined, { onSuccess: () => toast('Link nuovo: quello di prima non vale più') })}>
-              Cambia link
+            <button type="button" className="btn small ghost" disabled={rotate.isPending} onClick={() => rotate.mutate(undefined, { onSuccess: () => toast(T.linkChanged) })}>
+              {T.changeLink}
             </button>
           </div>
         </>
       ) : (
         <div className="row mt-14">
           <button type="button" className="btn small" disabled={code.isLoading || rotate.isPending} onClick={() => rotate.mutate()}>
-            Crea il mio link
+            {T.createLink}
           </button>
         </div>
       )}
@@ -307,14 +315,14 @@ function InviteCard({ code, onReport }: { code: string; onReport: (p: PersonCard
   const person = invite.data ? { ...invite.data, relation: mine?.relation ?? invite.data.relation } : null;
   return (
     <section className="card star" aria-labelledby="pp-inv">
-      <h2 id="pp-inv">Ti hanno mandato un link</h2>
+      <h2 id="pp-inv">{T.sentLink}</h2>
       {invite.isLoading && <Skeleton inline />}
       {invite.error && (
         <p className="empty" role="alert">
-          {invite.error instanceof Error && /Troppi/.test(invite.error.message) ? invite.error.message : 'Non riesco ad aprire il link. Controlla la connessione e riprova.'}
+          {invite.error instanceof Error && /Troppi/.test(invite.error.message) ? invite.error.message : T.linkFailed}
         </p>
       )}
-      {invite.isSuccess && !person && <p className="empty">Questo link non vale più: chiedine uno nuovo.</p>}
+      {invite.isSuccess && !person && <p className="empty">{T.linkExpired}</p>}
       {person && (
         <ul className="pp-list">
           <Person person={person} onReport={onReport} />
@@ -331,8 +339,10 @@ function MyShared() {
   if (!mine.data?.length) return null;
   return (
     <section className="card" aria-labelledby="pp-shared">
-      <h2 id="pp-shared">Allenamenti che hai condiviso · {mine.data.length}</h2>
-      <p className="sub">Li vede chi ti segue. Togliendone uno sparisce anche dalle sue novità.</p>
+      <h2 id="pp-shared">
+        {T.sharedWorkouts} · {mine.data.length}
+      </h2>
+      <p className="sub">{T.sharedWorkoutsSub}</p>
       <ul className="pp-list">
         {mine.data.map((w) => (
           <li className="pp-row" key={w.id}>
@@ -341,7 +351,7 @@ function MyShared() {
               <small>{shortDate(w.date)}</small>
             </span>
             <span className="pp-act">
-              <ConfirmButton onConfirm={() => del.mutate(w.id)}>Togli</ConfirmButton>
+              <ConfirmButton onConfirm={() => del.mutate(w.id)}>{T.remove}</ConfirmButton>
             </span>
           </li>
         ))}
@@ -354,8 +364,10 @@ function Blocked({ people }: { people: { userId: string; name: string | null }[]
   const unblock = useUnblockUser();
   return (
     <section className="card" aria-labelledby="pp-blocked">
-      <h2 id="pp-blocked">Bloccati · {people.length}</h2>
-      <p className="sub">Non possono seguirti né trovarti nella ricerca, e in classifica non vi vedete.</p>
+      <h2 id="pp-blocked">
+        {T.blocked} · {people.length}
+      </h2>
+      <p className="sub">{T.blockedSub}</p>
       <ul className="pp-list">
         {people.map((x) => (
           <li className="pp-row" key={x.userId}>
@@ -366,8 +378,8 @@ function Blocked({ people }: { people: { userId: string; name: string | null }[]
               <b>{personName(x.name)}</b>
             </span>
             <span className="pp-act">
-              <button type="button" className="btn small ghost" disabled={unblock.isPending} onClick={() => unblock.mutate(x.userId)} aria-label={`Togli il blocco a ${personName(x.name)}`}>
-                Sblocca
+              <button type="button" className="btn small ghost" disabled={unblock.isPending} onClick={() => unblock.mutate(x.userId)} aria-label={T.unblockName(personName(x.name))}>
+                {T.unblock}
               </button>
             </span>
           </li>
@@ -389,7 +401,7 @@ function ReportSheet({ person, onClose }: { person: PersonCard; onClose: () => v
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     const v = reason.trim();
-    if (!v) return setError('Scrivi che cosa non va.');
+    if (!v) return setError(T.writeWhatsWrong);
     report.mutate(
       { userId: person.userId, reason: v },
       {
@@ -402,15 +414,15 @@ function ReportSheet({ person, onClose }: { person: PersonCard; onClose: () => v
   };
 
   return (
-    <Sheet title={`Segnala ${name}`} sub="La segnalazione arriva a chi gestisce l'app, non alla persona." onClose={onClose}>
+    <Sheet title={T.reportName(name)} sub={T.reportSub} onClose={onClose}>
       <form className="form mt-14" onSubmit={submit} noValidate>
         <Field
-          label="Che cosa non va"
+          label={T.whatsWrong}
           value={reason}
           maxLength={500}
           autoComplete="off"
           error={error ?? undefined}
-          hint={`Per esempio: nome offensivo, richieste insistenti. ${plural(500 - reason.length, 'carattere rimasto', 'caratteri rimasti')}.`}
+          hint={T.reportHint(500 - reason.length)}
           onChange={(e) => {
             setReason(e.target.value);
             setError(null);
@@ -418,14 +430,14 @@ function ReportSheet({ person, onClose }: { person: PersonCard; onClose: () => v
         />
         <label className="check-row">
           <input type="checkbox" checked={alsoBlock} onChange={(e) => setAlsoBlock(e.target.checked)} />
-          Blocca anche questa persona
+          {T.alsoBlock}
         </label>
         <div className="row">
           <button className="btn small" disabled={report.isPending} aria-busy={report.isPending || undefined}>
-            Invia la segnalazione
+            {T.sendReport}
           </button>
           <button type="button" className="btn small ghost" onClick={onClose}>
-            Annulla
+            {UI_TEXT.cancel}
           </button>
         </div>
       </form>

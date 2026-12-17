@@ -42,6 +42,9 @@ export const DATA_TEXT = texts({
     // offline.ts
     sent: (n: number) => (n === 1 ? '1 salvataggio inviato' : `${n} salvataggi inviati`),
     notSent: (n: number) => (n === 1 ? '1 salvataggio non inviato' : `${n} salvataggi non inviati`),
+
+    // supabaseRepo.ts
+    inviteInvalid: 'Codice non valido o scaduto. Chiedine uno nuovo al tuo trainer.',
   },
   en: {
     type: { forza: TERM.strength, volume: TERM.volume, tecnico: TERM.technique },
@@ -52,7 +55,7 @@ export const DATA_TEXT = texts({
     saveFailed: 'Couldn’t save. Try again.',
     queued: 'Saved on your phone: it will be sent when you’re back online',
     profileSaved: 'Profile saved',
-    linkedToTrainer: 'Linked to your trainer',
+    linkedToTrainer: 'Linked to your coach',
     deleteAccountFailed: 'Couldn’t delete the account. Try again.',
     exerciseAdded: 'Exercise added',
     exerciseDeleted: 'Exercise deleted',
@@ -77,5 +80,7 @@ export const DATA_TEXT = texts({
 
     sent: (n) => (n === 1 ? '1 save sent' : `${n} saves sent`),
     notSent: (n) => (n === 1 ? '1 save not sent' : `${n} saves not sent`),
+
+    inviteInvalid: 'Invalid or expired code. Ask your coach for a new one.',
   },
 });

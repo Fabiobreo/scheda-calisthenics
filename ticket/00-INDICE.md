@@ -184,7 +184,7 @@ Il numero 43 è l'aspetto in Account (Notte/Marmo, metalli), fatto senza file di
 
 | # | Ticket | Figura principale | Stima | Stato |
 |---|--------|-------------------|-------|-------|
-| 49 | [Localizzazione: l'app anche in inglese](49-localizzazione-inglese.md) | Full-stack + PO | L | piano approvato il 16/12; fase 1 (fondamenta) pubblicata il 16/12 (50a44a2): nessuna differenza per chi usa l'app, inglese solo in sviluppo, JS iniziale +2,8 KB; fase 2 (glossario) pubblicata il 17/12 (e1f7a7d): [pagina](riferimenti/49-glossario.md) in attesa delle risposte di Michael e Fabio, che sbloccano la fase 3; inglese americano per tutto (scelta di Fabio del 17/12) sul ramo `i18n-americano`, non pubblicato |
+| 49 | [Localizzazione: l'app anche in inglese](49-localizzazione-inglese.md) | Full-stack + PO | L | piano approvato il 16/12; fase 1 (fondamenta) pubblicata il 16/12 (50a44a2): nessuna differenza per chi usa l'app, inglese solo in sviluppo, JS iniziale +2,8 KB; fase 2 (glossario) pubblicata il 17/12 (e1f7a7d), inglese americano per tutto pubblicato il 17/12 (d0fc6fb); [glossario](riferimenti/49-glossario.md) approvato da Fabio il 17/12; fase 3 (tutte le schermate) fatta il 17/12 sul ramo `i18n-fase-3`, non pubblicata: inglese ancora solo in sviluppo, controllo automatico dei testi italiani, JS iniziale +7,8 KB |
 
 ### Ordine e rilasci
 

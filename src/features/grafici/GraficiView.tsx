@@ -22,6 +22,7 @@ import {
 import { METRICS, METRICS_BY_MEASURE, recordPoint, series, type Point } from '../../lib/stats';
 import { useLogger } from '../logger/Logger';
 import { SessionSheet } from './SessionSheet';
+import { GR_TEXT as T } from './text';
 
 /** Sessioni mostrate sotto il grafico. */
 const SESSIONS = 5;
@@ -81,30 +82,28 @@ export function GraficiView() {
   if (!shown.length)
     return (
       <>
-        <PageTitle title="Grafici" />
+        <PageTitle title={T.title} />
         <div className={cls}>
           <div className="gr-head page-h">
-            <h2>Andamento</h2>
+            <h2>{T.progress}</h2>
           </div>
           <div className="gr-panel gr-empty">
             <EmptyState
-              title={readOnly ? 'Ancora niente da mostrare' : 'Qui vedrai i tuoi progressi'}
+              title={readOnly ? T.nothingYet : T.yourProgressHere}
               actions={
                 !readOnly && (
                   <>
                     <Link className="btn" to="/scheda">
-                      Prepara la settimana
+                      {T.planWeek}
                     </Link>
                     <Link className="btn ghost" to="/esercizi">
-                      Scegli gli esercizi
+                      {T.pickExercises}
                     </Link>
                   </>
                 )
               }
             >
-              {readOnly
-                ? 'Quando registra il primo allenamento compaiono qui la curva, il record e le ultime sessioni.'
-                : 'Dopo il primo allenamento registrato compaiono la curva, il record e le ultime sessioni.'}
+              {readOnly ? T.athleteEmpty : T.ownEmpty}
             </EmptyState>
           </div>
         </div>
@@ -117,7 +116,9 @@ export function GraficiView() {
   const at = Math.min(slot, metrics.length - 1);
   const metric = metrics[at];
   const m = METRICS[metric];
-  const value = (v: number) => `${fmt(v)} ${m.unit}`;
+  // "1 rep", "+1 rep" in inglese; in italiano "rip." non cambia
+  const unit = (v: number) => (Math.abs(v) === 1 ? m.one : m.unit);
+  const value = (v: number) => `${fmt(v)} ${unit(v)}`;
 
   const range = periodRange(period, todayStr());
   // un punto per sessione (giorno), di sempre e nel periodo; poi raggruppati per il grafico
@@ -133,23 +134,23 @@ export function GraficiView() {
   // differenza dalla sessione precedente (di sempre, non solo del periodo), come nel mockup: "+20 kg", "Prima sessione"
   const delta = (date: string) => {
     const i = daily.findIndex((p) => p.date === date);
-    if (i <= 0) return 'Prima sessione';
+    if (i <= 0) return T.firstSession;
     const d = daily[i].v - daily[i - 1].v;
-    return d === 0 ? '=' : `${d > 0 ? '+' : '−'}${fmt(Math.abs(d))} ${m.unit}`;
+    return d === 0 ? '=' : `${d > 0 ? '+' : '−'}${fmt(Math.abs(d))} ${unit(d)}`;
   };
   const open = openDate ? daily.find((p) => p.date === openDate) : undefined;
   const openEntries = open ? entries.filter((e) => e.exerciseId === ex.id && e.date === open.date).reverse() : [];
 
   return (
     <>
-      <PageTitle title="Grafici" />
+      <PageTitle title={T.title} />
       <div className={cls}>
         <div className="gr-head page-h">
-          <CardHead title="Andamento" big help="Tocca o trascina sul grafico per leggere il valore di un punto; tocca di nuovo il punto per chiudere. Tocca una sessione per vederne le serie." />
+          <CardHead title={T.progress} big help={T.help} />
         </div>
-        <Seg label="Periodo" value={period} options={PERIODS} onChange={setPeriod} />
+        <Seg label={T.period} value={period} options={PERIODS} onChange={setPeriod} />
         <Seg
-          label="Metrica"
+          label={T.metric}
           value={String(at)}
           options={metrics.map((k, i) => ({ v: String(i), l: METRICS[k].label }))}
           onChange={(v) => {
@@ -158,7 +159,7 @@ export function GraficiView() {
           }}
         />
         <Select
-          label="Esercizio"
+          label={T.exercise}
           hideLabel
           value={ex.id}
           options={shown.map((e) => ({ v: e.id, l: e.name }))}
@@ -186,30 +187,30 @@ export function GraficiView() {
             <div className="gr-empty">
               <EmptyState
                 small
-                title="Niente in questo periodo"
+                title={T.nothingInPeriod}
                 actions={
                   <button className="btn ghost" onClick={() => setPeriod('all')}>
-                    Vedi tutto
+                    {T.seeAll}
                   </button>
                 }
               >
-                Nessuna sessione {IN_PERIOD[period]}.
+                {T.noneIn(IN_PERIOD[period])}
               </EmptyState>
             </div>
           ) : (
             <div className="gr-empty">
               <EmptyState
                 small
-                title="Ancora nessuna sessione"
+                title={T.noSessionsYet}
                 actions={
                   !readOnly && (
                     <Link className="btn ghost" to="/scheda">
-                      Vai alla Scheda
+                      {T.goToProgram}
                     </Link>
                   )
                 }
               >
-                {readOnly ? 'Nessuna registrazione per questo esercizio.' : 'Registra questo esercizio dalla Scheda e qui comparirà la linea.'}
+                {readOnly ? T.athleteNoEntries : T.logFromProgram}
               </EmptyState>
             </div>
           )}
@@ -217,14 +218,14 @@ export function GraficiView() {
           {daily.length > 0 && (
             <p className="gr-rec">
               <Cup />
-              <span className="gr-rec-l">Record</span>
+              <span className="gr-rec-l">{T.record}</span>
               {record ? (
                 <>
                   <span className="gr-date">{shortDate(record.date)}</span>
                   <b className="gr-val">{value(record.v)}</b>
                 </>
               ) : (
-                <span className="gr-none">ancora nessuno</span>
+                <span className="gr-none">{T.noRecord}</span>
               )}
             </p>
           )}
@@ -233,14 +234,14 @@ export function GraficiView() {
         {sessions.length > 0 && (
           <section className="gr-last" aria-labelledby="gr-last-t">
             <h3 id="gr-last-t" className="gr-h">
-              Ultime {SESSIONS} sessioni
+              {T.lastSessions(SESSIONS)}
             </h3>
             <ul className="gr-panel gr-rows">
               {sessions.map((p) => (
                 <li key={p.date}>
-                  <button type="button" className="gr-row" onClick={() => setOpenDate(p.date)} aria-label={`${shortDate(p.date)}${record?.date === p.date ? ', record' : ''}: ${value(p.v)}. Apri la sessione`}>
+                  <button type="button" className="gr-row" onClick={() => setOpenDate(p.date)} aria-label={T.sessionAria(shortDate(p.date), record?.date === p.date, value(p.v))}>
                     <span className="gr-date">{shortDate(p.date)}</span>
-                    {record?.date === p.date && <span className="gr-tag">Record</span>}
+                    {record?.date === p.date && <span className="gr-tag">{T.record}</span>}
                     <span className="gr-delta">{delta(p.date)}</span>
                     <b className="gr-val">{value(p.v)}</b>
                   </button>

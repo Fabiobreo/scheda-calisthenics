@@ -11,7 +11,9 @@ import type { EndurancePlace, PersonScores } from '../../data/types';
 import { ENDURANCE, enduranceAverage, EXERCISE_MAX, EXERCISES, type EnduranceId, type ExerciseId, type LevelSummary } from '../../lib/levels';
 import { ENDURANCE_SHORT, EXERCISE_SHORT, fmtInt } from '../classifiche/rankingView';
 import { barOrder, enduranceScale, exerciseShort, pentagonScale, type PentagonScale } from '../livello/levelView';
+import { COMPARE_TEXT as T } from './compare.text';
 import { PROFILE_SECTIONS, scoresSummary, type ProfileSectionId, type ScoresSummary } from './socialView';
+import { HOME_TEXT } from './text';
 
 /** Chi è avanti: io, lei, nessuno dei due. */
 export type Lead = 'me' | 'them' | 'even';
@@ -28,15 +30,20 @@ export function signed(diff: number): string {
 }
 
 /** "60 in più", "60 punti in meno", "pari": la differenza a parole, dal mio punto di vista. */
-function diffWords(diff: number, unit = ''): string {
-  if (diff === 0) return 'pari';
-  return `${fmtInt(Math.abs(diff))}${unit ? ` ${unit}` : ''} in ${diff > 0 ? 'più' : 'meno'}`;
+function diffWords(diff: number, unit: 'points' | 'percentPoints' | null = null): string {
+  if (diff === 0) return T.even;
+  const n = Math.abs(diff);
+  const amount = unit ? T[unit](fmtInt(n), n) : fmtInt(n);
+  return diff > 0 ? T.ahead(amount) : T.behind(amount);
 }
+
+/** "540 punti". */
+const pts = (n: number) => T.points(fmtInt(n), n);
 
 /** Il nome breve nelle colonne e nelle frasi: "Giulia" per "Giulia Rossi". */
 export function firstName(name: string): string {
   const first = name.trim().split(/\s+/)[0];
-  return first && name !== 'Senza nome' ? first : name;
+  return first && name !== HOME_TEXT.noName ? first : name;
 }
 
 /**
@@ -93,7 +100,7 @@ export function compareHead(mine: ScoresSummary, theirs: ScoresSummary, name: st
     theirs: { level: theirs.name, points: fmtInt(theirs.general) },
     lead: leadOf(d),
     diff: signed(d),
-    speech: `Punteggio generale: tu ${mine.name}, ${fmtInt(mine.general)} punti; ${who} ${theirs.name}, ${fmtInt(theirs.general)}; ${diffWords(d, 'punti')}.`,
+    speech: T.headSpeech(mine.name, pts(mine.general), who, theirs.name, fmtInt(theirs.general), diffWords(d, 'points')),
   };
 }
 
@@ -161,14 +168,16 @@ export function compareScales(mine: ScoresSummary, theirs: ScoresSummary, id: Pr
 /** Alternativa testuale del grafico a due sagome: chi è pieno e chi a contorno, la scala, e i valori di tutti e due. */
 export function compareChartText(pair: { mine: PentagonScale; theirs: PentagonScale }, title: string, name: string): string {
   const who = firstName(name);
-  const head = `${title}: la tua sagoma è piena, quella di ${who} a contorno`;
+  const head = T.chartHead(title, who);
   if (pair.mine.kind === 'endurance') {
-    const v = (a: PentagonScale['axes'][number]) => (a.value === '–' ? 'nessun record' : `${a.percent}%`);
-    return `${head}, percentuale su tutti gli utenti. ${pair.mine.axes.map((a, i) => `${ENDURANCE_SHORT[a.id as EnduranceId] ?? a.label}: tu ${v(a)}, ${who} ${v(pair.theirs.axes[i])}`).join('; ')}.`;
+    const v = (a: PentagonScale['axes'][number]) => (a.value === '–' ? T.noRecord : `${a.percent}%`);
+    return T.chartEndurance(head, pair.mine.axes.map((a, i) => T.chartAxis(ENDURANCE_SHORT[a.id as EnduranceId] ?? a.label, v(a), who, v(pair.theirs.axes[i]))).join('; '));
   }
-  return `${head}, scala fino alla fine del livello ${pair.mine.name}. ${pair.mine.axes
-    .map((a, i) => `${exerciseShort(a.id as ExerciseId)}: tu ${fmtInt(a.points ?? 0)} punti, ${who} ${fmtInt(pair.theirs.axes[i].points ?? 0)}`)
-    .join('; ')}.`;
+  return T.chartPoints(
+    head,
+    pair.mine.name,
+    pair.mine.axes.map((a, i) => T.chartAxis(exerciseShort(a.id as ExerciseId), pts(a.points ?? 0), who, fmtInt(pair.theirs.axes[i].points ?? 0))).join('; '),
+  );
 }
 
 /** Punti sulla scala intera di un esercizio, in percentuale: la lunghezza della barra. */
@@ -185,8 +194,8 @@ function pointsRow(key: string, label: string, mine: number, theirs: number, who
     minePlace: null,
     theirsPlace: null,
     lead: leadOf(d),
-    diff: d === 0 ? 'pari' : signed(d),
-    speech: `${label}: tu ${fmtInt(mine)} punti, ${who} ${fmtInt(theirs)}, ${diffWords(d)}.`,
+    diff: d === 0 ? T.even : signed(d),
+    speech: T.speech(label, pts(mine), who, fmtInt(theirs), diffWords(d)),
     bar: { mine: onScale(mine), theirs: onScale(theirs) },
   };
 }
@@ -194,25 +203,23 @@ function pointsRow(key: string, label: string, mine: number, theirs: number, who
 /** Riga di Endurance: percentuale e posizione; se a uno dei due manca il record lo dice, niente differenza. */
 function enduranceRow(id: EnduranceId, mine: EndurancePlace | null, theirs: EndurancePlace | null, who: string): CompareRow {
   const label = ENDURANCE_SHORT[id];
-  const say = (p: EndurancePlace | null) => (p ? `${fmtInt(p.percent)}%, ${fmtInt(p.position)}° su ${fmtInt(p.participants)}` : 'nessun record');
+  const say = (p: EndurancePlace | null) => (p ? T.place(fmtInt(p.percent), T.ordinal(fmtInt(p.position), p.position), fmtInt(p.participants)) : T.noRecord);
   const base = {
     key: id,
     label,
     mine: mine ? `${fmtInt(mine.percent)}%` : '–',
     theirs: theirs ? `${fmtInt(theirs.percent)}%` : '–',
-    minePlace: mine ? `${fmtInt(mine.position)}°` : null,
-    theirsPlace: theirs ? `${fmtInt(theirs.position)}°` : null,
+    minePlace: mine ? T.ordinal(fmtInt(mine.position), mine.position) : null,
+    theirsPlace: theirs ? T.ordinal(fmtInt(theirs.position), theirs.position) : null,
     bar: { mine: mine?.percent ?? 0, theirs: theirs?.percent ?? 0 },
   };
   if (!mine || !theirs) {
-    const missing = !mine && !theirs ? 'nessuno dei due ha il record' : !mine ? 'ti manca il record' : `manca il record di ${who}`;
-    return { ...base, lead: null, diff: 'manca il record', speech: `${label}: tu ${say(mine)}; ${who} ${say(theirs)}; ${missing}, nessun confronto.` };
+    const missing = !mine && !theirs ? T.neitherRecord : !mine ? T.youMissing : T.theyMissing(who);
+    return { ...base, lead: null, diff: T.missingDiff, speech: T.enduranceSpeech(label, say(mine), who, say(theirs), T.noComparison(missing)) };
   }
   const d = mine.percent - theirs.percent;
-  return { ...base, lead: leadOf(d), diff: d === 0 ? 'pari' : signed(d), speech: `${label}: tu ${say(mine)}; ${who} ${say(theirs)}; ${diffWords(d, d === 0 ? '' : 'punti percentuali')}.` };
+  return { ...base, lead: leadOf(d), diff: d === 0 ? T.even : signed(d), speech: T.enduranceSpeech(label, say(mine), who, say(theirs), diffWords(d, 'percentPoints')) };
 }
-
-const esercizi = (n: number) => (n === 1 ? 'esercizio' : 'esercizi');
 
 /** "Sei avanti in 3 esercizi su 5, Giulia in 1, pari in 1." Nell'Endurance anche quanti non si possono confrontare. */
 export function compareSummary(rows: readonly Pick<CompareRow, 'lead'>[], name: string): string {
@@ -224,11 +231,11 @@ export function compareSummary(rows: readonly Pick<CompareRow, 'lead'>[], name: 
   const n = rows.length;
   const parts: string[] = [];
   // si comincia da chi è avanti in qualcosa: "Sei avanti in 0 esercizi" non dice niente
-  if (me > 0 || them === 0) parts.push(me > 0 ? `Sei avanti in ${me} ${esercizi(me)} su ${n}` : `Pari in ${even} ${esercizi(even)} su ${n}`);
-  if (them) parts.push(me > 0 ? `${who} in ${them}` : `${who} è avanti in ${them} ${esercizi(them)} su ${n}`);
-  if (even && (me > 0 || them > 0)) parts.push(`pari in ${even}`);
+  if (me > 0 || them === 0) parts.push(me > 0 ? T.youAhead(me, n) : T.evenIn(even, n));
+  if (them) parts.push(me > 0 ? T.theyToo(who, them) : T.theyAhead(who, them, n));
+  if (even && (me > 0 || them > 0)) parts.push(T.evenToo(even));
   const missing = count(null);
-  const tail = missing ? `; ${missing} senza confronto, per un record che manca` : '';
+  const tail = missing ? T.notCompared(missing) : '';
   return `${parts.join(', ')}${tail}.`;
 }
 
@@ -259,11 +266,8 @@ export function compareSection(mine: ScoresSummary, theirs: ScoresSummary, id: P
       chartText,
       rows,
       summary: compareSummary(rows, name),
-      speech:
-        d === null
-          ? `${title}: tu ${a !== null ? `${fmtInt(a)}% di media` : 'nessun record'}, ${who} ${b !== null ? `${fmtInt(b)}%` : 'nessun record'}.`
-          : `${title}: tu ${fmtInt(a!)}% di media, ${who} ${fmtInt(b!)}%, ${diffWords(d, d === 0 ? '' : 'punti percentuali')}.`,
-      note: 'Percentuale sul migliore di tutti gli iscritti, e posizione. La differenza è in punti percentuali.',
+      speech: T.speech(title, a !== null ? T.average(fmtInt(a)) : T.noRecord, who, b !== null ? `${fmtInt(b)}%` : T.noRecord, d === null ? null : diffWords(d, 'percentPoints')),
+      note: T.enduranceNote,
     };
   }
 
@@ -273,7 +277,7 @@ export function compareSection(mine: ScoresSummary, theirs: ScoresSummary, id: P
     const t = theirs.exercises.find((e) => e.exerciseId === ex)?.points ?? 0;
     return pointsRow(ex, EXERCISE_SHORT[ex], m, t, who);
   });
-  if (id === 'altro') return { id, title, mine: null, theirs: null, lead: null, diff: null, chart, chartText, rows, summary: compareSummary(rows, name), speech: null, note: 'Altro non conta nel punteggio generale.' };
+  if (id === 'altro') return { id, title, mine: null, theirs: null, lead: null, diff: null, chart, chartText, rows, summary: compareSummary(rows, name), speech: null, note: HOME_TEXT.otherNote };
   const d = mine[id].points - theirs[id].points;
   return {
     id,
@@ -286,7 +290,7 @@ export function compareSection(mine: ScoresSummary, theirs: ScoresSummary, id: P
     chartText,
     rows,
     summary: compareSummary(rows, name),
-    speech: `${title}: tu ${fmtInt(mine[id].points)} punti, ${who} ${fmtInt(theirs[id].points)}, ${diffWords(d)}.`,
+    speech: T.speech(title, pts(mine[id].points), who, fmtInt(theirs[id].points), diffWords(d)),
     note: null,
   };
 }

@@ -4,6 +4,8 @@ import { EntryItem } from '../../components/EntryItem';
 import { SchemeForm } from '../../components/SchemeForm';
 import { ShareWorkout } from '../../components/ShareWorkout';
 import { WeekDays } from '../../components/WeekDays';
+import { FORM_TEXT } from '../../components/forms.text';
+import { UI_TEXT } from '../../components/text';
 import { PageTitle, SearchSelect, Seg, SetBlocks } from '../../components/ui';
 import {
   useAddCatalogToPlan,
@@ -25,6 +27,7 @@ import { dayMarks, daySign, movedText, weekStatuses } from '../../lib/adherence'
 import { lastTraining, recordEntryIds, suggestScheme } from '../../lib/stats';
 import { current, position, totalItems } from '../../lib/workout';
 import { useLogger, useWorkout } from '../logger/Logger';
+import { SCHEDA_TEXT as T } from './text';
 
 /**
  * Pagina Scheda (ticket 37): solo il programma. Settimana con le frecce, i sette giorni con un segno dorato (pieno =
@@ -35,11 +38,7 @@ import { useLogger, useWorkout } from '../logger/Logger';
 export function SchedaView() {
   return (
     <>
-      <PageTitle
-        show
-        title="Programma"
-        help="Scegli gli esercizi di ogni giorno con serie, ripetizioni (o secondi), peso e recupero. Prepara una settimana e copiala in quelle dopo. Sotto ogni giorno un segno: pieno se hai fatto tutto, vuoto se resta qualcosa."
-      />
+      <PageTitle show title={T.title} help={T.help} />
       <Programma />
     </>
   );
@@ -58,15 +57,15 @@ function StartWorkout({ left }: { left: number }) {
       {live ? (
         <>
           <button type="button" className="btn" onClick={workout.resume}>
-            Continua allenamento {position(live)}/{totalItems(live)}
+            {T.resumeWorkout} {position(live)}/{totalItems(live)}
           </button>
           <button type="button" className="btn ghost" onClick={workout.end}>
-            Termina
+            {T.endWorkout}
           </button>
         </>
       ) : (
         <button type="button" className="btn" onClick={workout.start}>
-          <span aria-hidden="true">▶&nbsp;</span>Inizia allenamento
+          <span aria-hidden="true">▶&nbsp;</span>{T.startWorkout}
         </button>
       )}
     </div>
@@ -114,8 +113,8 @@ function Programma() {
   const activeCatalog = new Set(active.map((e) => e.catalogId));
   const fromCatalog = byCategory(catalog.filter((c) => !activeCatalog.has(c.id)));
   const addOptions = [
-    ...avail.map((e) => ({ v: e.id, l: e.name, group: 'I tuoi esercizi', keywords: catalog.find((c) => c.id === e.catalogId)?.aliases })),
-    ...fromCatalog.map((c) => ({ v: `cat:${c.id}`, l: c.name, group: `Catalogo · ${CATEGORY_LABEL[c.category]}`, keywords: c.aliases })),
+    ...avail.map((e) => ({ v: e.id, l: e.name, group: T.yourExercises, keywords: catalog.find((c) => c.id === e.catalogId)?.aliases })),
+    ...fromCatalog.map((c) => ({ v: `cat:${c.id}`, l: c.name, group: FORM_TEXT.catalog(CATEGORY_LABEL[c.category]), keywords: c.aliases })),
   ];
   const addId = addOptions.some((o) => o.v === adding) ? adding : (addOptions[0]?.v ?? '');
   const addCatalogItem = addId.startsWith('cat:') ? catalog.find((c) => `cat:${c.id}` === addId) : undefined;
@@ -124,7 +123,8 @@ function Programma() {
   const addMeasure = addCatalogItem?.measure ?? byId.get(addId)?.measure ?? 'reps';
   const future = date > today;
   const title = longDate(date);
-  const dayName = title.split(' ')[0];
+  // "giovedì 17 dicembre", "Thursday, December 17": il giorno è la prima parola, senza la virgola dell'inglese
+  const dayName = title.split(/[ ,]/)[0];
 
   const reset = () => {
     setEditing(null);
@@ -158,8 +158,8 @@ function Programma() {
       <div className="plan">
         {items.length === 0 && !extra.length && (
           <div className="empty-state sm">
-            <h3>Riposo</h3>
-            <p>Aggiungi un esercizio qui sotto, o goditi il recupero.</p>
+            <h3>{T.restDay}</h3>
+            <p>{T.restDayHint}</p>
           </div>
         )}
         {items.map((p) => {
@@ -180,18 +180,18 @@ function Programma() {
                     className={`btn small${saved ? ' ghost' : ''}`}
                     onClick={() => openLogger(saved ? { entry: saved } : { exerciseId: ex.id, date, scheme: sc, coachNote: p.note })}
                   >
-                    {saved ? 'Apri' : future ? 'Programma' : 'Registra'}
+                    {saved ? T.open : future ? T.plan : T.log}
                   </button>
                   {!fromTrainer && (
                     <button
                       className="x"
-                      aria-label={`Togli ${ex.name} da ${dayName}`}
+                      aria-label={T.removeFrom(ex.name, dayName)}
                       onClick={() =>
                         removeItem.mutate(p.id, {
                           // annulla: la riga torna com'era, anche nella stessa posizione del giorno
                           onSuccess: () =>
-                            toast(`${ex.name} tolto da ${dayName}`, {
-                              label: 'Annulla',
+                            toast(T.removedFrom(ex.name, dayName), {
+                              label: T.undo,
                               run: () =>
                                 apply.mutate({
                                   remove: [],
@@ -214,18 +214,18 @@ function Programma() {
                 </div>
                 <div className="pmeta">
                   {!fromTrainer && editing !== p.id && (
-                    <button className="btn small ghost sch-edit" onClick={() => setEditing(p.id)} aria-label={`Modifica esercizio, serie, ripetizioni, peso e recupero di ${ex.name} per ${dayName}`}>
-                      Modifica
+                    <button className="btn small ghost sch-edit" onClick={() => setEditing(p.id)} aria-label={T.editAria(ex.name, dayName)}>
+                      {T.edit}
                     </button>
                   )}
                 </div>
                 {saved ? (
                   <>
                     <div className="pmeta">
-                      {future ? 'Programmato' : 'Registrato'}: {fmtSets(saved.sets)}
+                      {future ? T.planned : T.logged}: {fmtSets(saved.sets)}
                       {saved.difficulty && ` · ${DIFFICULTY_LABEL[saved.difficulty]}`}
                     </div>
-                    {saved.note && <div className="pmeta">La tua nota: {saved.note}</div>}
+                    {saved.note && <div className="pmeta">{T.yourNote} {saved.note}</div>}
                   </>
                 ) : st?.kind === 'moved' ? (
                   <div className="pmeta">
@@ -234,20 +234,20 @@ function Programma() {
                 ) : (
                   last && (
                     <div className="pmeta">
-                      Ultimo: {fmtSets(last.sets)}
+                      {T.last} {fmtSets(last.sets)}
                       {last.difficulty && ` · ${DIFFICULTY_LABEL[last.difficulty]}`} · {shortDate(last.date)}
                     </div>
                   )
                 )}
                 {p.note && (
                   <p className="coach-note mt-8">
-                    <b>{p.assignedBy ? 'Dal trainer:' : 'Nota:'}</b> {p.note}
+                    <b>{p.assignedBy ? T.fromCoach : T.note}</b> {p.note}
                   </p>
                 )}
                 {(fromTrainer || (saved && prIds.has(saved.id))) && (
                   <div className="chips">
-                    {fromTrainer && <span className="chip mut">Dal trainer</span>}
-                    {saved && prIds.has(saved.id) && <span className="chip pr">★ Record</span>}
+                    {fromTrainer && <span className="chip mut">{T.fromCoachChip}</span>}
+                    {saved && prIds.has(saved.id) && <span className="chip pr">{T.record}</span>}
                   </div>
                 )}
               </div>
@@ -258,7 +258,7 @@ function Programma() {
                   options={addOptions}
                   catalog={catalog}
                   exercises={exercises}
-                  hint={`Vale solo per ${title}.`}
+                  hint={T.onlyFor(title)}
                   onSave={(to, scheme) => {
                     if (to === p.exerciseId) setScheme.mutate({ id: p.id, scheme });
                     else if (to.startsWith('cat:')) {
@@ -276,19 +276,19 @@ function Programma() {
       </div>
       {extra.length > 0 && (
         <div className="extra">
-          <h3 className="h-sub">{future ? 'Fuori programma' : 'Registrato fuori programma'}</h3>
+          <h3 className="h-sub">{future ? T.offPlanFuture : T.offPlanLogged}</h3>
           {extra.map((e) => (
-            <EntryItem key={e.id} entry={e} name={byId.get(e.exerciseId)?.name ?? 'Esercizio rimosso'} record={prIds.has(e.id)} onOpen={() => openLogger({ entry: e })} />
+            <EntryItem key={e.id} entry={e} name={byId.get(e.exerciseId)?.name ?? T.removedExercise} record={prIds.has(e.id)} onOpen={() => openLogger({ entry: e })} />
           ))}
         </div>
       )}
 
       {addOptions.length > 0 && (
         <div className="addrow">
-          <SearchSelect label="Aggiungi esercizio" hideLabel placeholder="Cerca esercizio…" value={addId} options={addOptions} onChange={setAdding} />
+          <SearchSelect label={T.addExercise} hideLabel placeholder={FORM_TEXT.searchExercise} value={addId} options={addOptions} onChange={setAdding} />
           {!addOpen && (
             <button className="btn" disabled={!addId} onClick={() => setAddOpen(true)}>
-              Aggiungi
+              {T.add}
             </button>
           )}
           {addOpen && addId && (
@@ -297,8 +297,8 @@ function Programma() {
               key={addId}
               initial={suggestScheme(plan, done, archivedTwin?.id ?? addId, addCatalogItem?.defaultType ?? defaultType(catalog, byId.get(addId)), addMeasure)}
               measure={addMeasure}
-              hint={`Per ${title}: poi puoi cambiarlo quando vuoi.`}
-              saveLabel="Aggiungi"
+              hint={T.addHint(title)}
+              saveLabel={T.add}
               onSave={(scheme) => {
                 if (addCatalogItem) addCatalog.mutate({ item: addCatalogItem, archived: archivedTwin, date, scheme });
                 else addItem.mutate({ date, exerciseId: addId, scheme });
@@ -313,7 +313,7 @@ function Programma() {
       {weekCount > 0 && !copyOpen && (
         <div className="row mt-16">
           <button className="btn small ghost" onClick={() => setCopyOpen(true)}>
-            Copia questa settimana…
+            {T.copyThisWeek}
           </button>
         </div>
       )}
@@ -325,7 +325,7 @@ function Programma() {
           from={monday}
           locked={locked}
           onCopy={(changes, n) => {
-            apply.mutate(changes, { onSuccess: () => toast(`Settimana copiata in ${n} ${n === 1 ? 'settimana' : 'settimane'}`) });
+            apply.mutate(changes, { onSuccess: () => toast(T.weekCopied(n)) });
             setCopyOpen(false);
           }}
           onCancel={() => setCopyOpen(false)}
@@ -364,22 +364,22 @@ function EditItem({
   onCancel: () => void;
 }) {
   const [to, setTo] = useState(item.exerciseId);
-  const all = [{ v: item.exerciseId, l: current.name, group: 'Adesso' }, ...options];
+  const all = [{ v: item.exerciseId, l: current.name, group: FORM_TEXT.now }, ...options];
   const measure = to.startsWith('cat:') ? (catalog.find((c) => `cat:${c.id}` === to)?.measure ?? 'reps') : (exercises.find((e) => e.id === to)?.measure ?? current.measure);
   const changed = to !== item.exerciseId;
   return (
     <div className="span-all sch-edit-form">
       <div className="fld mt-8">
-        <span>Esercizio</span>
-        <SearchSelect label="Esercizio" hideLabel placeholder="Cerca esercizio…" value={to} options={all} onChange={setTo} />
+        <span>{T.exercise}</span>
+        <SearchSelect label={T.exercise} hideLabel placeholder={FORM_TEXT.searchExercise} value={to} options={all} onChange={setTo} />
       </div>
       <SchemeForm
         noType
         key={measure}
         initial={item.scheme}
         measure={measure}
-        hint={changed ? `${current.name} diventa ${all.find((o) => o.v === to)?.l}${item.note ? ', con la stessa nota' : ''}. ${hint}` : hint}
-        saveLabel="Salva"
+        hint={changed ? T.becomes(current.name, all.find((o) => o.v === to)?.l, !!item.note, hint) : hint}
+        saveLabel={UI_TEXT.save}
         onSave={(scheme) => onSave(to, scheme)}
         onCancel={onCancel}
       />
@@ -419,21 +419,21 @@ function CopyWeek({
   };
 
   const copy = () => {
-    if (!picked.size) return toast('Scegli almeno una settimana');
+    if (!picked.size) return toast(T.chooseWeek);
     const changes = copyWeek(plan, from, [...picked], anyFull ? mode : 'merge', locked);
-    if (!changes.add.length && !changes.remove.length) return toast('Le settimane scelte hanno già tutti questi esercizi');
+    if (!changes.add.length && !changes.remove.length) return toast(T.nothingToCopy);
     onCopy(changes, picked.size);
   };
 
   return (
     <div className="form mt-16">
       <div className="card-h">
-        <h3 className="copy-title">Copia {weekLabel(from)}</h3>
+        <h3 className="copy-title">{T.copyTitle(weekLabel(from))}</h3>
         <button className="link small" onClick={() => setPicked(new Set(weeks.slice(0, 4)))}>
-          Prossime 4
+          {T.next4}
         </button>
       </div>
-      <p className="hint">Esercizi, serie, ripetizioni, peso e recupero vanno negli stessi giorni delle settimane scelte. Poi li ritocchi giorno per giorno.</p>
+      <p className="hint">{T.copyHint}</p>
       <div className="weeks">
         {weeks.map((m) => {
           const n = count(m);
@@ -441,39 +441,39 @@ function CopyWeek({
             <label className="check-row" key={m}>
               <input type="checkbox" checked={picked.has(m)} onChange={() => toggle(m)} />
               <span>{weekLabel(m)}</span>
-              <span className="hint">{n ? `${n} ${n === 1 ? 'esercizio' : 'esercizi'}` : 'vuota'}</span>
+              <span className="hint">{n ? UI_TEXT.exercises(n) : T.emptyWeek}</span>
             </label>
           );
         })}
       </div>
       <div className="row">
         <button className="link small" onClick={() => setShown(shown + 8)}>
-          Mostra altre settimane
+          {T.moreWeeks}
         </button>
       </div>
       {anyFull && (
         <div className="fld">
-          <span>Nelle settimane che hanno già esercizi</span>
+          <span>{T.weeksWithExercises}</span>
           <Seg
-            label="Nelle settimane che hanno già esercizi"
+            label={T.weeksWithExercises}
             value={mode}
             options={[
-              { v: 'merge', l: 'Aggiungi i mancanti' },
-              { v: 'replace', l: 'Sostituisci tutto' },
+              { v: 'merge', l: T.merge },
+              { v: 'replace', l: T.replace },
             ]}
             onChange={setMode}
           />
           <span className="fld-hint">
-            {mode === 'merge' ? 'Quello che c’è già resta com’è, con le sue serie.' : 'Gli esercizi già programmati in quelle settimane vengono tolti, tranne quelli del tuo trainer.'}
+            {mode === 'merge' ? T.mergeHint : T.replaceHint}
           </span>
         </div>
       )}
       <div className="row">
         <button className="btn small" onClick={copy} disabled={!picked.size}>
-          {picked.size ? `Copia in ${picked.size} ${picked.size === 1 ? 'settimana' : 'settimane'}` : 'Copia'}
+          {T.copyTo(picked.size)}
         </button>
         <button className="btn small ghost" onClick={onCancel}>
-          Annulla
+          {UI_TEXT.cancel}
         </button>
       </div>
     </div>

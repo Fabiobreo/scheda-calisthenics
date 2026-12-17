@@ -24,23 +24,26 @@ import {
 } from '../../data/hooks';
 import { type ExerciseRef, type Measure, type ProgramItem, type ProgramItemInput } from '../../data/types';
 import { DAY_LONG, DAY_SHORT, addDays, mondayOf, shortDate, todayStr, weekLabel } from '../../lib/dates';
-import { fmtScheme, isInt, plural } from '../../lib/format';
+import { fmtScheme, isInt } from '../../lib/format';
 import { defaultType } from '../../lib/catalog';
 import { addToProgramDay, duplicateProgramDay, typeScheme } from '../../lib/editor';
+import { TERM } from '../../lib/terms';
+import { UI_TEXT } from '../../components/text';
+import { SCHEDE_TEXT as T } from './SchedeView.text';
 
 /** Le schede modello del trainer, nella pagina Atleti. */
 export function SchedeCard() {
   const programs = usePrograms();
   const create = useCreateProgram();
   const navigate = useNavigate();
-  const make = () => create.mutate({ name: 'Nuova scheda', weeks: 4 }, { onSuccess: (p) => navigate(`/schede/${p.id}`) });
+  const make = () => create.mutate({ name: T.newProgramName, weeks: 4 }, { onSuccess: (p) => navigate(`/schede/${p.id}`) });
 
   return (
     <section className="card">
-      <CardHead title="Schede" help="Prepari una scheda una volta, settimana per settimana, e la assegni a uno o più atleti da un lunedì.">
+      <CardHead title={T.programs} help={T.programsHelp}>
         {!!programs.data?.length && (
           <button className="btn small" disabled={create.isPending} onClick={make}>
-            + Nuova
+            {T.newProgram}
           </button>
         )}
       </CardHead>
@@ -50,14 +53,14 @@ export function SchedeCard() {
         <EmptyState
           small
           art={<EmptyWeeks />}
-          title="Nessuna scheda"
+          title={T.noPrograms}
           actions={
             <button className="btn" disabled={create.isPending} onClick={make}>
-              Crea la prima scheda
+              {T.createFirst}
             </button>
           }
         >
-          Preparala una volta, settimana per settimana, e assegnala a più atleti.
+          {T.noProgramsBody}
         </EmptyState>
       ) : (
         programs.data.map((p) => (
@@ -65,12 +68,12 @@ export function SchedeCard() {
             <div>
               <b>{p.name}</b>
               <div className="pmeta">
-                {plural(p.weeks, 'settimana', 'settimane')} · modificata il {shortDate(p.updatedAt.slice(0, 10))}
+                {T.programMeta(p.weeks, shortDate(p.updatedAt.slice(0, 10)))}
               </div>
             </div>
             <div className="pact col">
               <Link className="btn small ghost" to={`/schede/${p.id}`}>
-                Apri
+                {T.open}
               </Link>
             </div>
           </div>
@@ -92,14 +95,14 @@ export function SchedaModelloView() {
       <section className="card">
         <EmptyState
           art={<EmptyWeeks />}
-          title="Scheda non trovata"
+          title={T.notFound}
           actions={
             <Link className="btn" to="/atleti">
-              Torna ad Atleti
+              {T.backToAthletes}
             </Link>
           }
         >
-          Forse è stata eliminata.
+          {T.notFoundBody}
         </EmptyState>
       </section>
     );
@@ -110,13 +113,13 @@ function Editor({ id, name, weeks }: { id: string; name: string; weeks: number }
   const wide = useWide();
   const items = useProgramItems(id).data ?? [];
   const catalog = useCatalog().data ?? [];
-  const update = useUpdateProgram('Scheda salvata');
+  const update = useUpdateProgram(T.saved);
   const del = useDeleteProgram();
   const addItems = useAddProgramItems();
   const editItem = useUpdateProgramItem();
   const removeItems = useRemoveProgramItems();
-  const replaceItems = useReplaceProgramItems('Settimana copiata nelle successive');
-  const swapItem = useReplaceProgramItems('Esercizio cambiato');
+  const replaceItems = useReplaceProgramItems(T.weekCopied);
+  const swapItem = useReplaceProgramItems(T.exerciseChanged);
   const toast = useToast();
   const navigate = useNavigate();
   const [title, setTitle] = useState(name);
@@ -149,11 +152,11 @@ function Editor({ id, name, weeks }: { id: string; name: string; weeks: number }
   const saveHead = () => {
     const n = Number(weeksText);
     const t = title.trim();
-    if (!t || t.length > 80) return toast('Il nome va da 1 a 80 caratteri');
-    if (!isInt(n, 1, 52)) return toast('Da 1 a 52 settimane');
+    if (!t || t.length > 80) return toast(T.nameLength);
+    if (!isInt(n, 1, 52)) return toast(T.weeksRange);
     // le settimane tolte portano via i loro esercizi
     const gone = items.filter((i) => i.week > n).map((i) => i.id);
-    if (gone.length && !window.confirm(`Togliendo settimane elimini anche ${plural(gone.length, 'esercizio', 'esercizi')}. Continuare?`)) return;
+    if (gone.length && !window.confirm(T.removeWeeksConfirm(gone.length))) return;
     if (gone.length) removeItems.mutate(gone);
     update.mutate({ id, patch: { name: t, weeks: n } });
   };
@@ -173,42 +176,42 @@ function Editor({ id, name, weeks }: { id: string; name: string; weeks: number }
   const headCard = (
     <section className="card">
       <div className="card-h">
-        <h2>Scheda</h2>
+        <h2>{T.program}</h2>
         <Link className="link small" to="/atleti">
-          ‹ Atleti
+          ‹ {TERM.athletes}
         </Link>
       </div>
       <div className="form mt-14">
-        <Field label="Nome" value={title} maxLength={80} onChange={(e) => setTitle(e.target.value)} />
+        <Field label={T.name} value={title} maxLength={80} onChange={(e) => setTitle(e.target.value)} />
         <div className="grid2">
-          <Field label="Settimane" inputMode="numeric" value={weeksText} onChange={(e) => setWeeksText(e.target.value)} />
+          <Field label={T.weeks} inputMode="numeric" value={weeksText} onChange={(e) => setWeeksText(e.target.value)} />
         </div>
         <div className="row">
           <button className="btn small" disabled={!headDirty} onClick={saveHead}>
-            Salva
+            {UI_TEXT.save}
           </button>
           <ConfirmButton
-            confirmLabel="Eliminare la scheda?"
+            confirmLabel={T.deleteConfirm}
             onConfirm={() => del.mutate(id, { onSuccess: () => navigate('/atleti') })}
           >
-            Elimina scheda
+            {T.deleteProgram}
           </ConfirmButton>
         </div>
-        <p className="hint">Eliminare o cambiare la scheda non tocca i calendari degli atleti a cui l'hai già assegnata.</p>
+        <p className="hint">{T.deleteHint}</p>
       </div>
     </section>
   );
   const assignCard = <AssignCard programId={id} programName={name} weeks={weeks} empty={!items.length} />;
   const weekPart = (
     <>
-      <h2>Giorni</h2>
+      <h2>{T.days}</h2>
       <div className="grid2 mt-14">
         <Select
-          label="Settimana"
+          label={TERM.week}
           value={String(shownWeek)}
           options={Array.from({ length: weeks }, (_, i) => {
             const n = items.filter((x) => x.week === i + 1).length;
-            return { v: String(i + 1), l: `Settimana ${i + 1}${n ? ` · ${plural(n, 'esercizio', 'esercizi')}` : ''}` };
+            return { v: String(i + 1), l: T.weekOption(i + 1, n) };
           })}
           onChange={(v) => {
             setWeek(Number(v));
@@ -236,7 +239,7 @@ function Editor({ id, name, weeks }: { id: string; name: string; weeks: number }
                 setEditing(null);
                 setPanel(null);
               }}
-              aria-label={`${DAY_LONG[i]}, ${plural(n, 'esercizio', 'esercizi')}`}
+              aria-label={`${DAY_LONG[i]}, ${T.exercises(n)}`}
               aria-pressed={i === day}
             >
               <span>{d}</span>
@@ -252,7 +255,7 @@ function Editor({ id, name, weeks }: { id: string; name: string; weeks: number }
                     ))}
                   </span>
                 ) : (
-                  <span className="board-empty">Riposo</span>
+                  <span className="board-empty">{TERM.restDay}</span>
                 )
               ) : /* un pallino per esercizio, nel colore del tipo (V05); il numero è nell'etichetta del pulsante */
               n ? (
@@ -272,14 +275,12 @@ function Editor({ id, name, weeks }: { id: string; name: string; weeks: number }
   );
   const dayPart = (
     <>
-      <h3 className="day-title">
-        Settimana {shownWeek} · {DAY_LONG[day]}
-      </h3>
+      <h3 className="day-title">{T.dayTitle(shownWeek, DAY_LONG[day])}</h3>
 
       <div className="plan">
         {!dayItems.length && (
-          <EmptyState small art={<CategoryRow />} title="Riposo">
-            Aggiungi esercizi qui sotto.
+          <EmptyState small art={<CategoryRow />} title={TERM.restDay}>
+            {T.addBelow}
           </EmptyState>
         )}
         {dayItems.map((i) => (
@@ -296,7 +297,7 @@ function Editor({ id, name, weeks }: { id: string; name: string; weeks: number }
                       setSwap('');
                     }}
                   >
-                    Modifica
+                    {T.edit}
                   </button>
                 )}
               </div>
@@ -308,12 +309,12 @@ function Editor({ id, name, weeks }: { id: string; name: string; weeks: number }
             <div className="pact">
               <button
                 className="x"
-                aria-label={`Togli ${refName(catalog, i)}`}
+                aria-label={T.removeAria(refName(catalog, i))}
                 onClick={() =>
                   removeItems.mutate([i.id], {
                     onSuccess: () => {
                       const { id: _gone, ...back } = i;
-                      toast(`${refName(catalog, i)} tolto`, { label: 'Annulla', run: () => addItems.mutate([back]) });
+                      toast(T.removed(refName(catalog, i)), { label: T.undo, run: () => addItems.mutate([back]) });
                     },
                   })
                 }
@@ -330,8 +331,8 @@ function Editor({ id, name, weeks }: { id: string; name: string; weeks: number }
                   measure={catalogMeasure(swap ? { catalogId: swap } : i) ?? (i.scheme.seconds > 0 ? 'time' : 'reps')}
                   measureEditable={!swap && !i.catalogId}
                   note={i.note}
-                  hint="Solo in questa scheda."
-                  saveLabel="Salva"
+                  hint={T.onlyHere}
+                  saveLabel={UI_TEXT.save}
                   onSave={(scheme, note) => {
                     // stessa posizione nel giorno, con lo schema e la nota scritti qui
                     if (swap)
@@ -356,11 +357,11 @@ function Editor({ id, name, weeks }: { id: string; name: string; weeks: number }
           <MultiAdd
             catalog={catalog}
             exclude={(r) => dayItems.some((i) => sameRef(i, r))}
-            hint={`Settimana ${shownWeek}, ${DAY_LONG[day].toLowerCase()}.`}
+            hint={T.dayHint(shownWeek, DAY_LONG[day])}
             busy={addItems.isPending}
             onAdd={(picked, shared) => {
               const add = addToProgramDay(items, { programId: id, week: shownWeek, weekday: day }, picked, shared);
-              addItems.mutate(add, { onSuccess: () => toast(plural(add.length, 'esercizio aggiunto', 'esercizi aggiunti')) });
+              addItems.mutate(add, { onSuccess: () => toast(T.exercisesAdded(add.length)) });
               setPanel(null);
             }}
             onCancel={() => setPanel(null)}
@@ -372,8 +373,8 @@ function Editor({ id, name, weeks }: { id: string; name: string; weeks: number }
             busy={addItems.isPending}
             onDuplicate={(to) => {
               const add = duplicateProgramDay(items, shownWeek, day, to);
-              if (!add.length) return toast('Quei giorni hanno già questi esercizi');
-              addItems.mutate(add, { onSuccess: () => toast(`${DAY_LONG[day]} copiato: ${plural(add.length, 'esercizio', 'esercizi')}`) });
+              if (!add.length) return toast(T.daysAlreadyHave);
+              addItems.mutate(add, { onSuccess: () => toast(T.dayCopied(DAY_LONG[day], add.length)) });
               setPanel(null);
             }}
             onCancel={() => setPanel(null)}
@@ -381,14 +382,14 @@ function Editor({ id, name, weeks }: { id: string; name: string; weeks: number }
         ) : !adding ? (
           <div className="row">
             <button className="btn" onClick={() => (picker.ref() ? setAdding(true) : toast(picker.missing))}>
-              Aggiungi
+              {T.add}
             </button>
             <button className="btn ghost" onClick={() => setPanel('multi')}>
-              + Più esercizi
+              {T.moreExercises}
             </button>
             {dayItems.length > 0 && (
               <button className="btn ghost" onClick={() => setPanel('dup')}>
-                Duplica giorno
+                {T.duplicateDay}
               </button>
             )}
           </div>
@@ -399,12 +400,12 @@ function Editor({ id, name, weeks }: { id: string; name: string; weeks: number }
             measure={catalogMeasure(addRef) ?? customMeasure(addRef)}
             measureEditable={!!addRef && !addRef.catalogId}
             note={null}
-            hint={`Settimana ${shownWeek}, ${DAY_LONG[day].toLowerCase()}.`}
-            saveLabel="Aggiungi"
+            hint={T.dayHint(shownWeek, DAY_LONG[day])}
+            saveLabel={T.add}
             onSave={(scheme, note) => {
               const ref = picker.ref();
               if (!ref) return toast(picker.missing);
-              if (dayItems.some((i) => sameRef(i, ref))) return toast('Questo esercizio è già nel giorno');
+              if (dayItems.some((i) => sameRef(i, ref))) return toast(T.alreadyInDay);
               const sortOrder = dayItems.reduce((m, i) => Math.max(m, i.sortOrder), 0) + 1;
               addItems.mutate([{ programId: id, week: shownWeek, weekday: day, ...ref, sortOrder, scheme, note }]);
               setAdding(false);
@@ -417,15 +418,15 @@ function Editor({ id, name, weeks }: { id: string; name: string; weeks: number }
   );
   const copyRow = shownWeek < weeks && weekItems.length > 0 && (
     <div className="row mt-16">
-      <ConfirmButton confirmLabel={`Sostituire le settimane ${shownWeek + 1}–${weeks}?`} onConfirm={copyToNext}>
-        Copia la settimana {shownWeek} nelle successive
+      <ConfirmButton confirmLabel={T.replaceWeeksConfirm(shownWeek + 1, weeks)} onConfirm={copyToNext}>
+        {T.copyWeek(shownWeek)}
       </ConfirmButton>
     </div>
   );
 
   return (
     <>
-      <PageTitle show title={name || 'Scheda modello'} />
+      <PageTitle show title={name || TERM.programTemplate} />
       {/* su schermo largo la settimana a griglia occupa tutta la larghezza (ticket 26); sotto, il giorno aperto
           a sinistra e nome e assegnazione a destra (audit A06) */}
       {wide ? (
@@ -475,35 +476,32 @@ function AssignCard({ programId, programName, weeks, empty }: { programId: strin
 
   return (
     <section className="card">
-      <h2>Assegna</h2>
+      <h2>{TERM.assign}</h2>
       {!athletes.length ? (
         <EmptyState
           small
           art={<EmptyPeople />}
-          title="Nessun atleta"
+          title={T.noAthletes}
           actions={
             <Link className="btn" to="/account">
-              Invita un atleta
+              {T.inviteAthlete}
             </Link>
           }
         >
-          Per assegnare la scheda serve almeno un atleta collegato.
+          {T.needAthlete}
         </EmptyState>
       ) : (
         <div className="form mt-14">
           <div className="grid2">
-            <Select label="Atleta" value={athleteId} options={athletes.map((a) => ({ v: a.athleteId, l: a.athleteName ?? 'Atleta senza nome' }))} onChange={setAthlete} />
+            <Select label={TERM.athlete} value={athleteId} options={athletes.map((a) => ({ v: a.athleteId, l: a.athleteName ?? T.unnamedAthlete }))} onChange={setAthlete} />
             <Select
-              label="Da lunedì"
+              label={T.fromMonday}
               value={start}
-              options={mondays.map((m) => ({ v: m, l: `${weekLabel(m)}${m === thisMonday ? ' (questa)' : ''}` }))}
+              options={mondays.map((m) => ({ v: m, l: `${weekLabel(m)}${m === thisMonday ? T.thisWeek : ''}` }))}
               onChange={setStart}
             />
           </div>
-          <p className="hint">
-            "{programName}" finisce nel calendario dell'atleta dal {shortDate(start)} al {shortDate(end)}. Se in quei giorni ha già lo stesso
-            esercizio, vale lo schema della scheda. Poi puoi ritoccare i singoli giorni dalla sua pagina.
-          </p>
+          <p className="hint">{T.assignHint(programName, shortDate(start), shortDate(end))}</p>
           <div className="row">
             <button
               className="btn"
@@ -511,19 +509,19 @@ function AssignCard({ programId, programName, weeks, empty }: { programId: strin
               onClick={() =>
                 assign.mutate(
                   { programId, athleteId, startMonday: start },
-                  { onSuccess: (n) => toast(`Assegnata: ${plural(Number(n), 'esercizio', 'esercizi')} nel calendario di ${who?.athleteName ?? "dell'atleta"}`) },
+                  { onSuccess: (n) => toast(T.assigned(Number(n), who?.athleteName)) },
                 )
               }
             >
-              Assegna a {who?.athleteName ?? 'atleta'}
+              {T.assignTo(who?.athleteName)}
             </button>
             {who && (
               <Link className="link small" to={`/atleti/${who.athleteId}`}>
-                Apri il suo calendario
+                {T.openCalendar}
               </Link>
             )}
           </div>
-          {empty && <p className="hint">La scheda è vuota: aggiungi qualche esercizio prima di assegnarla.</p>}
+          {empty && <p className="hint">{T.emptyProgram}</p>}
         </div>
       )}
     </section>

@@ -1,6 +1,7 @@
 import type { Db } from '../lib/supabase';
 import { POINT_METRICS, scoreColumn, type EnduranceBestRow, type EnduranceId, type ExerciseId, type LevelScores } from '../lib/levels';
 import type { Repo } from './repo';
+import { DATA_TEXT } from './text';
 import type {
   CatalogExercise,
   CoachLink,
@@ -605,7 +606,7 @@ export function createSupabaseRepo(sb: Db, userId: string): Repo {
     async acceptInvite(code) {
       // un codice sbagliato non dà errore (il tentativo fallito resta registrato): restituisce null
       const link = must(await sb.rpc('accept_invite', { invite_code: code }));
-      if (!link) throw new Error('Codice non valido o scaduto. Chiedine uno nuovo al tuo trainer.');
+      if (!link) throw new Error(DATA_TEXT.inviteInvalid);
     },
     async endLink(id) {
       must(await sb.rpc('end_coach_link', { link: id }));

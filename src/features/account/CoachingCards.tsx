@@ -2,12 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useRepo, useSession } from '../../app/session';
 import { useToast } from '../../app/toast';
+import { UI_TEXT } from '../../components/text';
 import { ConfirmButton, Field } from '../../components/ui';
 import { useAcceptInvite, useEndLink, useInviteCode, useLinks, useProfile, useRotateInvite, useUpdateProfile } from '../../data/hooks';
 import { shortDate } from '../../lib/dates';
-
-/** Cosa vede un trainer: detto uguale all'atleta prima di collegarsi e al trainer quando attiva la modalità. */
-const TRAINER_SEES = 'registrazioni, grafici, record e programma';
+import { TERM } from '../../lib/terms';
+import { ACCOUNT_TEXT as T } from './text';
 
 export const inviteLink = (code: string) => `${location.origin}/invito/${code}`;
 
@@ -19,7 +19,7 @@ export function MyTrainerCard({ inviteCode }: { inviteCode?: string }) {
   const links = useLinks();
   const repo = useRepo();
   const accept = useAcceptInvite();
-  const end = useEndLink('Scollegato dal trainer');
+  const end = useEndLink(T.unlinked);
   const toast = useToast();
   const [code, setCode] = useState(inviteCode ?? '');
   const [preview, setPreview] = useState<{ code: string; trainerName: string | null } | null>(null);
@@ -30,14 +30,14 @@ export function MyTrainerCard({ inviteCode }: { inviteCode?: string }) {
 
   const check = async () => {
     const c = code.trim().toUpperCase();
-    if (!c) return toast("Scrivi il codice d'invito");
+    if (!c) return toast(T.enterCode);
     setChecking(true);
     try {
       const p = await repo.previewInvite(c);
-      if (!p) return toast('Codice non valido. Chiedine uno nuovo al tuo trainer.');
+      if (!p) return toast(T.badCode);
       setPreview({ code: c, trainerName: p.trainerName });
     } catch {
-      toast('Non riesco a controllare il codice. Riprova.');
+      toast(T.checkFailed);
     } finally {
       setChecking(false);
     }
@@ -53,24 +53,26 @@ export function MyTrainerCard({ inviteCode }: { inviteCode?: string }) {
 
   return (
     <section className="card">
-      <h2>Il tuo trainer</h2>
+      <h2>{T.yourCoach}</h2>
       {mine ? (
         <>
           <p className="sub">
-            Ti segue <b>{mine.trainerName ?? 'un trainer senza nome'}</b> dal {shortDate(mine.createdAt.slice(0, 10))}: vede {TRAINER_SEES}, senza
-            poterli modificare.
+            {T.linkedBefore}
+            <b>{mine.trainerName ?? T.unnamedCoach}</b>
+            {T.linkedAfter(shortDate(mine.createdAt.slice(0, 10)))}
           </p>
           <div className="row mt-14">
-            <ConfirmButton confirmLabel="Scollegare?" onConfirm={() => end.mutate(mine.id)}>
-              Scollega
+            <ConfirmButton confirmLabel={T.unlinkConfirm} onConfirm={() => end.mutate(mine.id)}>
+              {T.unlink}
             </ConfirmButton>
           </div>
         </>
       ) : preview ? (
         <>
           <p className="sub">
-            Collegarti a <b>{preview.trainerName ?? 'questo trainer'}</b>? Potrà vedere {TRAINER_SEES}. Puoi scollegarti quando vuoi, e i dati
-            restano tuoi.
+            {T.previewBefore}
+            <b>{preview.trainerName ?? T.thisCoach}</b>
+            {T.previewAfter}
           </p>
           <div className="row mt-14">
             <button
@@ -78,30 +80,30 @@ export function MyTrainerCard({ inviteCode }: { inviteCode?: string }) {
               disabled={accept.isPending}
               onClick={() => accept.mutate(preview.code, { onSuccess: () => setPreview(null) })}
             >
-              Collegati
+              {T.link}
             </button>
             <button className="btn small ghost" onClick={() => setPreview(null)}>
-              Annulla
+              {UI_TEXT.cancel}
             </button>
           </div>
         </>
       ) : (
         <>
-          <p className="sub">Hai un trainer? Inserisci il codice d'invito che ti ha dato, o apri il suo link.</p>
+          <p className="sub">{T.haveCoach}</p>
           <div className="form mt-14">
             <Field
-              label="Codice d'invito"
+              label={TERM.inviteCode}
               value={code}
               maxLength={8}
               autoComplete="off"
               autoCapitalize="characters"
               spellCheck={false}
-              hint={noName ? 'Prima scegli il tuo nome qui sopra: è quello che vedrà il trainer.' : undefined}
+              hint={noName ? T.chooseNameCoach : undefined}
               onChange={(e) => setCode(e.target.value)}
             />
             <div className="row">
               <button className="btn small" disabled={noName || checking || !code.trim()} onClick={check}>
-                {checking ? 'Controllo…' : 'Continua'}
+                {checking ? T.checking : T.continue}
               </button>
             </div>
           </div>
@@ -116,7 +118,7 @@ export function TrainerModeCard() {
   const session = useSession();
   const myId = session.status === 'ready' ? session.userId : '';
   const profile = useProfile();
-  const setMode = useUpdateProfile('Modalità trainer aggiornata');
+  const setMode = useUpdateProfile(T.modeUpdated);
   const links = useLinks();
   const invite = useInviteCode();
   const rotate = useRotateInvite();
@@ -130,23 +132,21 @@ export function TrainerModeCard() {
     if (!code) return;
     try {
       await navigator.clipboard.writeText(inviteLink(code));
-      toast('Link copiato');
+      toast(T.linkCopied);
     } catch {
-      toast('Non riesco a copiare: seleziona il link a mano');
+      toast(T.copyFailed);
     }
   };
 
   if (!profile.data.isTrainer)
     return (
       <section className="card">
-        <h2>Modalità trainer</h2>
-        <p className="sub">
-          Segui altri atleti: li inviti con un link e vedi {TRAINER_SEES}. I loro dati restano loro, e possono scollegarsi quando vogliono.
-        </p>
-        {!profile.data.displayName && <p className="hint mt-10">Prima scegli il tuo nome qui sopra: è quello che vedranno gli atleti.</p>}
+        <h2>{T.coachMode}</h2>
+        <p className="sub">{T.coachModeSub}</p>
+        {!profile.data.displayName && <p className="hint mt-10">{T.chooseNameAthletes}</p>}
         <div className="row mt-14">
           <button className="btn small ghost" disabled={!profile.data.displayName} onClick={() => setMode.mutate({ isTrainer: true })}>
-            Attiva modalità trainer
+            {T.turnOn}
           </button>
         </div>
       </section>
@@ -154,39 +154,42 @@ export function TrainerModeCard() {
 
   return (
     <section className="card">
-      <h2>Modalità trainer</h2>
+      <h2>{T.coachMode}</h2>
       <p className="sub">
         {athletes.length ? (
           <>
-            Segui {athletes.length} {athletes.length === 1 ? 'atleta' : 'atleti'}: li trovi in <Link to="/atleti">Atleti</Link>.
+            {T.athletesIn(athletes.length)}
+            <Link to="/atleti">{TERM.athletes}</Link>.
           </>
         ) : (
-          'Nessun atleta per ora. Manda il link qui sotto a chi vuoi seguire.'
+          T.noAthletes
         )}
       </p>
       <div className="form mt-14">
         {code ? (
           <>
             <div className="fld">
-              <span>Link d'invito</span>
-              <input readOnly value={inviteLink(code)} onFocus={(e) => e.target.select()} aria-label="Link d'invito" />
+              <span>{T.inviteLink}</span>
+              <input readOnly value={inviteLink(code)} onFocus={(e) => e.target.select()} aria-label={T.inviteLink} />
               <span className="fld-hint">
-                Oppure il codice <b className="code">{code}</b>, da inserire in Account → Il tuo trainer.
+                {T.orCode}
+                <b className="code">{code}</b>
+                {T.codeWhere}
               </span>
             </div>
             <div className="row">
               <button className="btn small" onClick={copy}>
-                Copia link
+                {T.copyLink}
               </button>
-              <ConfirmButton confirmLabel="Il vecchio smette di valere" onConfirm={() => rotate.mutate(undefined)}>
-                Nuovo codice
+              <ConfirmButton confirmLabel={T.oldStops} onConfirm={() => rotate.mutate(undefined)}>
+                {T.newCode}
               </ConfirmButton>
             </div>
           </>
         ) : (
           <div className="row">
             <button className="btn small" disabled={rotate.isPending || invite.isLoading} onClick={() => rotate.mutate(undefined)}>
-              Crea link d'invito
+              {T.createLink}
             </button>
           </div>
         )}
@@ -195,11 +198,11 @@ export function TrainerModeCard() {
             className="link small"
             disabled={athletes.length > 0}
             onClick={() => setMode.mutate({ isTrainer: false })}
-            title={athletes.length ? 'Prima scollega i tuoi atleti' : undefined}
+            title={athletes.length ? T.unlinkFirst : undefined}
           >
-            Disattiva modalità trainer
+            {T.turnOff}
           </button>
-          {athletes.length > 0 && <span className="hint">Prima scollega i tuoi atleti.</span>}
+          {athletes.length > 0 && <span className="hint">{T.unlinkFirst}.</span>}
         </div>
       </div>
     </section>

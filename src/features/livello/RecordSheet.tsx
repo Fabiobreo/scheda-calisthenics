@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { UI_TEXT } from '../../components/text';
 import { ConfirmButton, Field, Select } from '../../components/ui';
 import { useCreateLevelRecord, useDeleteLevelRecord, useProfile, useUpdateLevelRecord, type LevelRow } from '../../data/hooks';
 import { shortDate, todayStr } from '../../lib/dates';
 import { numInput, parseNum } from '../../lib/format';
 import { ENDURANCE, enduranceBest, entryOptions, levelSummary, validateRecord, type ChainId, type LevelRecord, type LevelSummary } from '../../lib/levels';
+import { TERM } from '../../lib/terms';
 import {
   allChains,
   celebrations,
@@ -21,6 +23,7 @@ import {
   valueHint,
   valueLabel,
 } from './levelView';
+import { LIVELLO_TEXT as T } from './text';
 
 type Row = LevelRow;
 
@@ -139,8 +142,8 @@ export function RecordSheet({
   const save = (e: React.FormEvent) => {
     e.preventDefault();
     if (!opt) return;
-    if (!date) return setDateErr('Scegli la data');
-    if (date > todayStr()) return setDateErr('La data non può essere nel futuro');
+    if (!date) return setDateErr(T.chooseDate);
+    if (date > todayStr()) return setDateErr(T.noFuture);
     // il peso corporeo va nel record solo se la formula della voce lo usa
     const bodyweightKg = opt.usesBodyweight ? (bw.trim() ? Math.round(parseNum(bw) * 10) / 10 : null) : null;
     const rec: LevelRecord = { chainId, entry: opt.entryId, value: parseNum(value), bodyweightKg };
@@ -165,18 +168,18 @@ export function RecordSheet({
       <div className="sheet rec-sheet" role="dialog" aria-modal="true" aria-labelledby="rec-title">
         <div className="card-h">
           <h2 id="rec-title" ref={title} tabIndex={-1}>
-            {endurance ? `${endurance.name} · Endurance` : chainName(chainId)}
+            {endurance ? `${endurance.name} · ${TERM.endurance}` : chainName(chainId)}
           </h2>
-          <button type="button" className="x" onClick={onClose} aria-label="Chiudi">
+          <button type="button" className="x" onClick={onClose} aria-label={UI_TEXT.close}>
             ×
           </button>
         </div>
         {only ? (
           <>
             <p className="rec-now">
-              <span>Massimo di ripetizioni consecutive</span>
+              <span>{T.maxConsecutive}</span>
             </p>
-            <p className="hint">{enduranceTop ? `Record: ${enduranceRealText(enduranceTop)} · ${shortDate(enduranceTop.record.date)}` : 'Ancora nessun record'}</p>
+            <p className="hint">{enduranceTop ? `${TERM.record}: ${enduranceRealText(enduranceTop)} · ${shortDate(enduranceTop.record.date)}` : T.noRecordYet}</p>
           </>
         ) : (
           <>
@@ -184,16 +187,16 @@ export function RecordSheet({
               {score.points > 0 && <b>{chainPercent(score)}%</b>}
               <span>{chainPointsText(score)}</span>
             </p>
-            <p className="hint">{score.best ? `Record: ${recordText(score.best)} · ${shortDate(score.best.date)}` : 'Ancora nessun record'}</p>
+            <p className="hint">{score.best ? `${TERM.record}: ${recordText(score.best)} · ${shortDate(score.best.date)}` : T.noRecordYet}</p>
           </>
         )}
 
         {!readOnly && opt && (
           <form className="form" onSubmit={save} noValidate>
-            <h3 className="rec-h">{editing ? 'Modifica record' : 'Nuovo record'}</h3>
+            <h3 className="rec-h">{editing ? T.editRecord : T.newRecord}</h3>
             {!only && (
               <Select
-                label="Esercizio"
+                label={TERM.exercise}
                 value={opt.entryId}
                 options={options.map((o) => ({ v: o.entryId, l: o.name }))}
                 onChange={(v) => {
@@ -216,15 +219,11 @@ export function RecordSheet({
             />
             {opt.usesBodyweight && (
               <Field
-                label="Peso corporeo (kg)"
+                label={T.bodyweightKg}
                 inputMode="decimal"
                 autoComplete="off"
                 value={bw}
-                hint={
-                  editing && editing.bodyweightKg === null
-                    ? 'Questo record non aveva il peso: aggiungilo e i punti terranno conto del tuo peso.'
-                    : 'Il tuo peso il giorno del record: serve a calcolarne i punti.'
-                }
+                hint={editing && editing.bodyweightKg === null ? T.bodyweightHintOld : T.bodyweightHint}
                 error={bwErr ?? undefined}
                 onChange={(e) => {
                   setBw(e.target.value);
@@ -233,7 +232,7 @@ export function RecordSheet({
               />
             )}
             <Field
-              label="Data"
+              label={T.date}
               type="date"
               max={todayStr()}
               value={date}
@@ -246,45 +245,50 @@ export function RecordSheet({
             {sharing && (
               <label className="check-row">
                 <input type="checkbox" checked={noShare} onChange={(e) => setNoShare(e.target.checked)} />
-                Non condividere con gli amici
+                {T.noShare}
               </label>
             )}
             <div className="row">
               <button className="btn" disabled={busy} aria-busy={busy || undefined}>
-                {editing ? 'Salva modifica' : 'Salva record'}
+                {editing ? T.saveEdit : T.saveRecord}
               </button>
               {editing && (
                 <button type="button" className="btn ghost" onClick={cancelEdit}>
-                  Annulla
+                  {UI_TEXT.cancel}
                 </button>
               )}
             </div>
           </form>
         )}
 
-        <h3 className="rec-h">Storico</h3>
+        <h3 className="rec-h">{T.history}</h3>
         {history.length === 0 ? (
-          <p className="hint">{readOnly ? 'Nessun record inserito.' : 'Qui compariranno i tuoi record.'}</p>
+          <p className="hint">{readOnly ? T.noneEntered : T.willAppear}</p>
         ) : (
           <ul className="rec-list">
             {history.map((r) => (
               <li key={r.id} className={editing?.id === r.id ? 'on' : undefined}>
                 <span>
                   <b>{recordText(r)}</b>
-                  {bestId === r.id && <span className="pr"> · migliore</span>}
-                  {missingBodyweight(r) && <span className="warn"> · manca il peso: non conta</span>}
-                  {legacyNoWeight(r) && <span className="rec-old"> · senza peso: vale come a 60 kg{readOnly ? '' : ', correggilo col tuo peso'}</span>}
+                  {bestId === r.id && <span className="pr">{T.best}</span>}
+                  {missingBodyweight(r) && <span className="warn">{T.missingWeight}</span>}
+                  {legacyNoWeight(r) && (
+                    <span className="rec-old">
+                      {T.legacyWeight}
+                      {readOnly ? '' : T.legacyFix}
+                    </span>
+                  )}
                   <small>
                     {shortDate(r.date)}
-                    {r.bodyweightKg !== null && ` · peso ${numInput(r.bodyweightKg)} kg`}
+                    {r.bodyweightKg !== null && T.weightOf(numInput(r.bodyweightKg))}
                   </small>
                 </span>
                 {!readOnly && (
                   <span className="pact">
                     {/* una voce che le regole non conoscono più si può solo eliminare */}
                     {known(r) && (
-                      <button type="button" className="btn small ghost" onClick={() => startEdit(r)} aria-label={`Modifica ${recordText(r)} del ${shortDate(r.date)}`}>
-                        Modifica
+                      <button type="button" className="btn small ghost" onClick={() => startEdit(r)} aria-label={T.editAria(recordText(r), shortDate(r.date))}>
+                        {T.edit}
                       </button>
                     )}
                     <ConfirmButton onConfirm={() => del.mutate(r.id, { onSuccess: () => editing?.id === r.id && cancelEdit() })} />

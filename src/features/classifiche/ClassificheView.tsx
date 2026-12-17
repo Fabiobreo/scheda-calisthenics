@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
+import { UI_TEXT } from '../../components/text';
 import { Seg, Skeleton } from '../../components/ui';
 import { useLevel, useRanking, useRankingOverview } from '../../data/hooks';
 import { RANKING_SCOPES, type Profile, type RankingMetric, type RankingRow, type RankingScope } from '../../data/types';
@@ -23,6 +24,7 @@ import {
   type MetricSection,
   type RankingNote,
 } from './rankingView';
+import { RANKING_TEXT as T } from './text';
 
 /**
  * Classifiche (ticket 38, metriche v3 dal ticket 42): la scelta della metrica in due passi (la sezione, poi "tutta la
@@ -46,21 +48,21 @@ export function RankingBoard({ metric, onMetric, onOpen, profile }: {
   return (
     <section className="rk" aria-labelledby="rk-h">
       <div className="card-h">
-        <h2 id="rk-h">Classifica</h2>
+        <h2 id="rk-h">{T.leaderboard}</h2>
       </div>
       <MetricPicker metric={metric} onMetric={onMetric} />
       {overview.error && !overview.data ? (
         <p className="empty" role="alert">
-          Non riesco a leggere le classifiche. Controlla la connessione e riprova.
+          {T.loadBoardsFailed}
         </p>
       ) : (
-        <ul className="rk-tiles" aria-busy={overview.isLoading || undefined} aria-label={`Classifica ${title}`}>
+        <ul className="rk-tiles" aria-busy={overview.isLoading || undefined} aria-label={T.boardAria(title)}>
           {RANKING_SCOPES.map((s) => {
             const place = overview.data?.[s];
             const t = tileText(place);
             return (
               <li key={s}>
-                <button type="button" className="rk-tile" aria-label={`${tileLabel(s, profile, place)}. Apri la classifica ${title}`} onClick={() => onOpen(s)}>
+                <button type="button" className="rk-tile" aria-label={T.openBoard(tileLabel(s, profile, place), title)} onClick={() => onOpen(s)}>
                   <span className="rk-kind">{scopeKind(s)}</span>
                   <b className={place?.position ? undefined : 'off'}>{t.big}</b>
                   <small>{t.small}</small>
@@ -73,13 +75,17 @@ export function RankingBoard({ metric, onMetric, onOpen, profile }: {
       )}
       {noPoints && (
         <p className="hint mt-12">
-          Entri in classifica col primo test: <Link to="/livello">vai a Livello</Link>.
+          {T.firstTestBefore}
+          <Link to="/livello">{T.firstTestLink}</Link>
+          {T.firstTestAfter}
         </p>
       )}
       {/* dal ticket 46 tutti si vedono in classifica: chi non ha un nome conta nelle posizioni ma la sua riga no */}
       {profile && !profile.displayName && (
         <p className="hint mt-12">
-          Senza un nome gli altri non vedono la tua riga: conti solo nelle posizioni. Lo scegli da <Link to="/account">Account</Link>.
+          {T.noNameBefore}
+          <Link to="/account">{T.noNameLink}</Link>
+          {T.noNameAfter}
         </p>
       )}
     </section>
@@ -100,11 +106,11 @@ function MetricPicker({ metric, onMetric }: { metric: RankingMetric; onMetric: (
   const sectionLabel = METRIC_SECTIONS.find((s) => s.id === section)?.label ?? '';
   return (
     <div className="rk-pick">
-      <Seg label="Sezione della classifica" value={section} options={METRIC_SECTIONS.map((s) => ({ v: s.id, l: s.label }))} onChange={(s) => onMetric(metricForSection(s, memory.current[s]))} />
+      <Seg label={T.sectionPicker} value={section} options={METRIC_SECTIONS.map((s) => ({ v: s.id, l: s.label }))} onChange={(s) => onMetric(metricForSection(s, memory.current[s]))} />
       {options.length > 0 && (
         <div className="rk-sub">
           {/* `key`: cambiando sezione il binario riparte dall'inizio, con le sfumature giuste */}
-          <Seg key={section} label={`Classifica ${sectionLabel}: sezione intera o esercizio`} value={metric} options={options.map((o) => ({ v: o.metric, l: o.label }))} onChange={onMetric} />
+          <Seg key={section} label={T.subPicker(sectionLabel)} value={metric} options={options.map((o) => ({ v: o.metric, l: o.label }))} onChange={onMetric} />
         </div>
       )}
       {note && <p className="rk-note">{note}</p>}
@@ -148,7 +154,7 @@ function RankingRows({ rows, metric, onPerson }: { rows: readonly RankingRow[]; 
             <b>{v.name}</b>
             <small>
               {v.level}
-              {item.row.me && ' · tu'}
+              {item.row.me && T.you}
             </small>
           </>
         );
@@ -165,7 +171,7 @@ function RankingRows({ rows, metric, onPerson }: { rows: readonly RankingRow[]; 
                 </span>
               </span>
             ) : (
-              <button type="button" className="rk-who who-btn" onClick={() => onPerson(item.row)} aria-label={`${v.label}: apri il profilo`}>
+              <button type="button" className="rk-who who-btn" onClick={() => onPerson(item.row)} aria-label={T.openProfile(v.label)}>
                 {who}
               </button>
             )}
@@ -210,19 +216,19 @@ export function RankingSheet({ scope, metric, profile, onClose, onPerson }: { sc
           <h2 id="rk-sheet-title" ref={title} tabIndex={-1}>
             {scopeTitle(scope, profile)}
           </h2>
-          <button type="button" className="x" onClick={onClose} aria-label="Chiudi">
+          <button type="button" className="x" onClick={onClose} aria-label={UI_TEXT.close}>
             ×
           </button>
         </div>
         <p className="rk-sheet-sub">
           {scopePlace(scope, profile) ? `${scopeKind(scope)} · ` : ''}
           <b>{metricTitle(metric)}</b>
-          {r?.available && ` · ${fmtInt(r.participants)} ${r.participants === 1 ? 'partecipante' : 'partecipanti'}`}
+          {r?.available && ` · ${T.participants(r.participants, fmtInt(r.participants))}`}
         </p>
         {ranking.isLoading && <Skeleton inline />}
         {ranking.error && !r && (
           <p className="empty" role="alert">
-            Non riesco a leggere la classifica. Controlla la connessione e riprova.
+            {T.loadBoardFailed}
           </p>
         )}
         {r && !r.available && <p className="empty">{unavailableText(scope, profile)}</p>}

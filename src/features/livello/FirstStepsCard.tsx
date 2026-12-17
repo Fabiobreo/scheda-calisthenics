@@ -6,6 +6,7 @@ import { CardHead } from '../../components/ui';
 import { useData, useLevel, useLinks, useProfile } from '../../data/hooks';
 import { todayStr } from '../../lib/dates';
 import { dismissKey, firstSteps, type StepId, type Steps } from './firstSteps';
+import { FIRST_STEPS_TEXT as T } from './firstSteps.text';
 
 const readDismissed = (key: string) => {
   try {
@@ -46,7 +47,7 @@ export function FirstStepsGuide({ onRecord }: { onRecord: () => void }) {
     if (visible) wasOpen.current = true;
     else if (wasOpen.current && steps.complete) {
       wasOpen.current = false;
-      toast('Primi passi fatti! Da qui conta ogni allenamento');
+      toast(T.allDone);
     }
   }, [visible, steps.complete, toast]);
 
@@ -83,16 +84,16 @@ export function FirstSteps({ steps, onRecord, onDismiss }: { steps: Steps; onRec
   const action = (id: StepId) => {
     switch (id) {
       case 'record':
-        return <button type="button" className="btn small ghost" onClick={onRecord} aria-label="Vai a Livello per il primo record">Livello</button>;
+        return <button type="button" className="btn small ghost" onClick={onRecord} aria-label={T.goToLevel}>{T.level}</button>;
       case 'allenamento':
-        return <Link className="btn small ghost" to="/scheda" aria-label="Vai alla Scheda">Scheda</Link>;
+        return <Link className="btn small ghost" to="/scheda" aria-label={T.goToProgram}>{T.program}</Link>;
     }
   };
 
   return (
     <section className="card first-steps" aria-labelledby="fs-h">
-      <CardHead title="Per iniziare" help="Due passi per far contare livello e allenamenti. Si spuntano da soli quando li fai.">
-        <span className="fs-prog" role="img" aria-label={`${steps.done} di ${steps.total} passi fatti`}>
+      <CardHead title={T.title} help={T.help}>
+        <span className="fs-prog" role="img" aria-label={T.progress(steps.done, steps.total)}>
           <span className="fs-blocks" aria-hidden="true">
             {steps.steps.map((s) => (
               <i key={s.id} className={s.done ? 'on' : undefined} />
@@ -110,7 +111,7 @@ export function FirstSteps({ steps, onRecord, onDismiss }: { steps: Steps; onRec
             <span className="fs-txt">
               <b>
                 {s.title}
-                {s.done && <span className="sr-only"> (fatto)</span>}
+                {s.done && <span className="sr-only">{T.done}</span>}
               </b>
               {s.hint && <small>{s.hint}</small>}
             </span>
@@ -119,7 +120,7 @@ export function FirstSteps({ steps, onRecord, onDismiss }: { steps: Steps; onRec
         ))}
       </ol>
       <button type="button" className="link small fs-later" onClick={onDismiss}>
-        Più tardi
+        {T.later}
       </button>
     </section>
   );

@@ -1,8 +1,10 @@
 import { useEffect, useRef } from 'react';
+import { UI_TEXT } from '../../components/text';
 import { TypeChip } from '../../components/ui';
 import { DIFFICULTY_LABEL, type Entry } from '../../data/types';
 import { longDate } from '../../lib/dates';
 import { fmtSet } from '../../lib/format';
+import { GR_TEXT as T } from './text';
 
 /**
  * Dettaglio di una sessione (ticket 36): le registrazioni di un esercizio in un giorno, con le serie una per riga,
@@ -55,33 +57,37 @@ export function SessionSheet({
           <h2 id="gr-sheet-title" ref={title} tabIndex={-1}>
             {longDate(date)}
           </h2>
-          <button type="button" className="x" onClick={onClose} aria-label="Chiudi">
+          <button type="button" className="x" onClick={onClose} aria-label={UI_TEXT.close}>
             ×
           </button>
         </div>
         <p className="gr-sheet-sub">
           {name} · <b>{value}</b>
-          {record && <span className="gr-tag">Record</span>}
+          {record && <span className="gr-tag">{T.record}</span>}
         </p>
         {entries.map((e) => (
           <section key={e.id} className="gr-entry">
-            <ol className="gr-sets" aria-label="Serie">
+            <ol className="gr-sets" aria-label={T.sets}>
               {e.sets.map((s, i) => (
                 <li key={i}>
-                  <span>Serie {i + 1}</span>
+                  <span>{T.set(i + 1)}</span>
                   <b>{fmtSet(s)}</b>
                 </li>
               ))}
             </ol>
             <div className="chips">
               <TypeChip type={e.type} />
-              {e.kind === 'attempt' && <span className="chip mut">Tentativo</span>}
+              {e.kind === 'attempt' && <span className="chip mut">{T.attempt}</span>}
               {e.difficulty && <span className="chip mut">{DIFFICULTY_LABEL[e.difficulty]}</span>}
             </div>
-            {e.note && <p className="gr-note">Nota: {e.note}</p>}
+            {e.note && (
+              <p className="gr-note">
+                {T.note}: {e.note}
+              </p>
+            )}
             {onEdit && (
               <button type="button" className="btn ghost gr-edit" onClick={() => onEdit(e)}>
-                Modifica
+                {T.edit}
               </button>
             )}
           </section>

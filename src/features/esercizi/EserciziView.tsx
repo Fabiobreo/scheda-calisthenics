@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { useToast } from '../../app/toast';
 import { CategoryRow } from '../../components/ExIcon';
+import { UI_TEXT } from '../../components/text';
 import { EmptyState, MoreMenu, PageTitle } from '../../components/ui';
 import { useArchiveExercise, useCatalog, useData, useDeleteExercise, useTrainerLock } from '../../data/hooks';
 import type { Exercise } from '../../data/types';
 import { todayStr } from '../../lib/dates';
-import { plural } from '../../lib/format';
 import { AddSheet, EditSheet, Sheet } from './ExerciseSheet';
+import { EX_TEXT as T } from './text';
 
 type Open = { kind: 'add' } | { kind: 'edit' | 'delete'; id: string };
 
@@ -33,37 +34,37 @@ export function EserciziView() {
 
   const doArchive = (e: Exercise) =>
     byTrainer(e)
-      ? toast(`"${e.name}" è nel programma del tuo trainer: chiedigli di toglierlo prima di archiviarlo`)
-      : archive.mutate({ id: e.id, archived: true }, { onSuccess: () => toast(`"${e.name}" archiviato: lo ritrovi in fondo, tra gli archiviati`) });
+      ? toast(T.coachArchive(e.name))
+      : archive.mutate({ id: e.id, archived: true }, { onSuccess: () => toast(T.archivedToast(e.name)) });
   const askDelete = (e: Exercise) =>
-    byTrainer(e) ? toast(`"${e.name}" è nel programma del tuo trainer: chiedigli di toglierlo prima di eliminarlo`) : setOpen({ kind: 'delete', id: e.id });
+    byTrainer(e) ? toast(T.coachDelete(e.name)) : setOpen({ kind: 'delete', id: e.id });
 
-  const tags = (e: Exercise) => [!e.catalogId && 'Personalizzato', e.measure === 'time' && 'A tempo'].filter(Boolean).join(' · ');
+  const tags = (e: Exercise) => [!e.catalogId && T.custom, e.measure === 'time' && T.timed].filter(Boolean).join(' · ');
 
   return (
     <>
       <PageTitle
         show
-        title="Esercizi"
-        sub={active.length ? plural(active.length, 'esercizio', 'esercizi') : undefined}
-        help="Scegli i movimenti dal catalogo, uguale per tutti: così tu e il tuo trainer parlate dello stesso esercizio. Serie e ripetizioni le decidi nel programma, giorno per giorno."
+        title={T.title}
+        sub={active.length ? UI_TEXT.exercises(active.length) : undefined}
+        help={T.help}
       >
         <button className="btn small" onClick={() => setOpen({ kind: 'add' })}>
-          + Aggiungi
+          {T.add}
         </button>
       </PageTitle>
       <div className="ex-page">
         {!active.length && (
           <EmptyState
             art={<CategoryRow />}
-            title="Nessun esercizio"
+            title={T.noExercises}
             actions={
               <button className="btn" onClick={() => setOpen({ kind: 'add' })}>
-                Aggiungi dal catalogo
+                {T.addFromCatalog}
               </button>
             }
           >
-            Tirate, spinte, gambe, core e skill: scegli i movimenti che fai, poi li metti nel programma della settimana.
+            {T.emptyText}
           </EmptyState>
         )}
 
@@ -75,11 +76,11 @@ export function EserciziView() {
                 {tags(e) && <small className="ex-tag">{tags(e)}</small>}
               </span>
               <MoreMenu
-                label={`Azioni per ${e.name}`}
+                label={T.actionsFor(e.name)}
                 items={[
-                  { label: 'Modifica', onSelect: () => setOpen({ kind: 'edit', id: e.id }) },
-                  { label: 'Archivia', onSelect: () => doArchive(e) },
-                  { label: 'Elimina', danger: true, onSelect: () => askDelete(e) },
+                  { label: T.edit, onSelect: () => setOpen({ kind: 'edit', id: e.id }) },
+                  { label: T.archive, onSelect: () => doArchive(e) },
+                  { label: UI_TEXT.delete, danger: true, onSelect: () => askDelete(e) },
                 ]}
               />
             </li>
@@ -88,31 +89,30 @@ export function EserciziView() {
 
         {exercises.length > 0 && (
           <p className="hint ex-note card">
-            <b>Elimina</b> cancella l'esercizio con tutte le sue registrazioni, per sempre. <b>Archivia</b> lo toglie da scheda e liste ma conserva storico e grafici: lo
-            ripristini quando vuoi.
+            <b>{UI_TEXT.delete}</b> {T.deleteNote} <b>{T.archive}</b> {T.archiveNote}
           </p>
         )}
 
         {archived.length > 0 && (
           <>
             <button className="btn small ghost ex-arch" aria-expanded={showArchived} aria-controls="ex-archived" onClick={() => setShowArchived(!showArchived)}>
-              Archiviati ({archived.length})
+              {T.archivedCount(archived.length)}
             </button>
             {showArchived && (
-              <ul className="ex-list" id="ex-archived" aria-label="Esercizi archiviati">
+              <ul className="ex-list" id="ex-archived" aria-label={T.archivedList}>
                 {archived.map((e) => {
                   const n = count(e.id);
                   return (
                     <li className="ex-row" key={e.id}>
                       <span className="ex-txt">
                         <b>{e.name}</b>
-                        <small className="ex-tag">{n ? `${plural(n, 'registrazione', 'registrazioni')} nello storico` : 'Nessuna registrazione'}</small>
+                        <small className="ex-tag">{n ? T.inHistory(n) : T.noEntries}</small>
                       </span>
                       <MoreMenu
-                        label={`Azioni per ${e.name}`}
+                        label={T.actionsFor(e.name)}
                         items={[
-                          { label: 'Ripristina', onSelect: () => archive.mutate({ id: e.id, archived: false }, { onSuccess: () => toast(`"${e.name}" ripristinato`) }) },
-                          { label: 'Elimina', danger: true, onSelect: () => askDelete(e) },
+                          { label: T.restore, onSelect: () => archive.mutate({ id: e.id, archived: false }, { onSuccess: () => toast(T.restoredToast(e.name)) }) },
+                          { label: UI_TEXT.delete, danger: true, onSelect: () => askDelete(e) },
                         ]}
                       />
                     </li>
@@ -145,24 +145,25 @@ export function EserciziView() {
 /** Conferma di "Elimina": dice quante registrazioni si perdono; il fuoco non parte dal bottone che cancella. */
 function DeleteSheet({ exercise, entries, inPlan, onClose, onConfirm }: { exercise: Exercise; entries: number; inPlan: boolean; onClose: () => void; onConfirm: () => void }) {
   return (
-    <Sheet title={`Eliminare "${exercise.name}"?`} onClose={onClose} alert>
+    <Sheet title={T.deleteTitle(exercise.name)} onClose={onClose} alert>
       <p className="ex-del">
         {entries ? (
           <>
-            Cancelli anche <b>{plural(entries, 'registrazione', 'registrazioni')}</b>: lo storico e i grafici di questo esercizio spariscono.
+            {T.alsoDeletes} <b>{T.entries(entries)}</b>
+            {T.historyGone}
           </>
         ) : (
-          'Non ha registrazioni.'
+          T.hasNoEntries
         )}
-        {inPlan && ' Esce anche dalla scheda.'} Non si può annullare.
+        {inPlan && ` ${T.leavesProgram}`} {T.cantUndo}
       </p>
-      {entries > 0 && !exercise.archivedAt && <p className="hint">Per tenere lo storico usa Archivia.</p>}
+      {entries > 0 && !exercise.archivedAt && <p className="hint">{T.keepHistory}</p>}
       <div className="row ex-del-act">
         <button type="button" className="btn danger" onClick={onConfirm}>
-          {entries ? `Elimina con ${plural(entries, 'registrazione', 'registrazioni')}` : 'Elimina'}
+          {entries ? T.deleteWith(entries) : UI_TEXT.delete}
         </button>
         <button type="button" className="btn ghost" onClick={onClose}>
-          Annulla
+          {UI_TEXT.cancel}
         </button>
       </div>
     </Sheet>

@@ -6,7 +6,7 @@
 import type { EndurancePlace, FeedEvent, FollowState, PersonCard, PersonScores, RankingMetric } from '../../data/types';
 import { shortDate } from '../../lib/dates';
 import { lang, locale } from '../../lib/lang';
-import { BAND_NAMES, BAND_ORDER, CHAINS, ENDURANCE, enduranceLevelOf, EXERCISES, chainRule, levelOf, totalLevelOf, type BandId, type EnduranceId } from '../../lib/levels';
+import { BAND_NAMES, BAND_ORDER, CHAINS, ENDURANCE, enduranceLevelOf, EXERCISES, chainRule, levelOf, NO_BAND_NAME, totalLevelOf, type BandId, type EnduranceId } from '../../lib/levels';
 import { countryName, province } from '../../lib/places';
 import { METRICS, metricTitle } from '../classifiche/rankingView';
 import {
@@ -22,6 +22,7 @@ import {
   type PentagonScale,
   type SectionTab,
 } from '../livello/levelView';
+import { HOME_TEXT as T } from './text';
 
 /** Nome del livello dalla fascia che dà il database (0 = Base … 5 = Leggenda, livello generale v3). */
 export function bandName(band: number): string {
@@ -36,7 +37,7 @@ export function personPlace(p: Pick<PersonCard, 'country' | 'province'>): string
 /** Riga sotto il nome: "Avanzato · Milano", o solo "Avanzato" per chi non ha indicato il luogo. */
 export const personSub = (p: Pick<PersonCard, 'band' | 'country' | 'province'>): string => [bandName(p.band), personPlace(p)].filter(Boolean).join(' · ');
 
-export const personName = (name: string | null): string => name?.trim() || 'Senza nome';
+export const personName = (name: string | null): string => name?.trim() || T.noName;
 
 /** Iniziale per il tondo accanto al nome. */
 export const initial = (name: string | null): string => (name?.trim().charAt(0) || '?').toLocaleUpperCase(lang);
@@ -46,9 +47,9 @@ export const initial = (name: string | null): string => (name?.trim().charAt(0) 
  * 46), e il bottone diventa "Richiesta inviata".
  */
 export function followButton(relation: FollowState): { label: string; disabled: boolean } {
-  if (relation === 'accepted') return { label: 'Segui già', disabled: true };
-  if (relation === 'pending') return { label: 'Richiesta inviata', disabled: true };
-  return { label: 'Segui', disabled: false };
+  if (relation === 'accepted') return { label: T.following, disabled: true };
+  if (relation === 'pending') return { label: T.requestSent, disabled: true };
+  return { label: T.follow, disabled: false };
 }
 
 const text = (v: unknown): string | null => (typeof v === 'string' && v ? v : null);
@@ -112,8 +113,8 @@ export function bestRecords(records: readonly RecordNews[]): RecordNews[] {
  */
 export function recordsLockedText(name: string, relation: FollowState, visible: boolean): string | null {
   if (visible) return null;
-  if (relation === 'pending') return `I record di ${name} si vedono quando accetta.`;
-  return `Per vedere i record di ${name}, tocca «Segui».`;
+  if (relation === 'pending') return T.recordsPending(name);
+  return T.recordsLocked(name);
 }
 
 /** Il record di una novità. */
@@ -130,10 +131,11 @@ const ENTRY_NAME_USES = (() => {
 const lowerFirst = (t: string) => (t.length > 1 && t[1] === t[1].toLowerCase() ? t[0].toLowerCase() + t.slice(1) : t);
 
 /**
- * Un record letto da solo, fuori dalla sua catena (riga di una novità): la voce col valore, e davanti il nome della
+ * Un record letto da solo, fuori dalla sua catena (riga di una novità): la voce col valore, e accanto il nome della
  * catena quando la voce da sola non basta a capire quale sia ("Front lever pulls tuck · 8 rip." e non "Tuck · 8
- * rip.", che potrebbe essere planche o front lever). Le voci con un nome solo loro restano come sono ("Trazioni
- * zavorrate 30 kg", "OAP libero · 3 rip.", "Skin the cat · 6 rip."). Mai il peso corporeo: la novità non lo porta.
+ * rip.", che potrebbe essere planche o front lever; in inglese la voce va davanti, "Tuck front lever pulls"). Le voci
+ * con un nome solo loro restano come sono ("Trazioni zavorrate 30 kg", "OAP libero · 3 rip.", "Skin the cat · 6
+ * rip."). Mai il peso corporeo: la novità non lo porta.
  */
 export function recordLabel(r: Pick<RecordNews, 'subId' | 'stage' | 'value'>): string {
   const chain = chainRule(r.subId);
@@ -142,7 +144,9 @@ export function recordLabel(r: Pick<RecordNews, 'subId' | 'stage' | 'value'>): s
   if (chain && !entry) return `${chain.name} · ${new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(r.value)}`;
   const text = recordText(r);
   if (!chain || !entry || (ENTRY_NAME_USES.get(entry.name) ?? 0) <= 1) return text;
-  return `${chain.name} ${lowerFirst(text)}`;
+  // `recordText` comincia col nome della voce: il resto è il valore
+  if (!text.startsWith(entry.name)) return `${chain.name} ${lowerFirst(text)}`;
+  return T.recordWithChain(chain.name, entry.name, text.slice(entry.name.length), lowerFirst);
 }
 
 /**
@@ -159,7 +163,7 @@ export function scoresSummary(scores: PersonScores) {
   });
   const endurance = ENDURANCE.map((e) => {
     const place = scores.endurance?.[e.id] ?? null;
-    return { id: e.id, label: e.name, place, ...(place ? enduranceLevelOf(place.percent) : { band: null, name: 'Nessuno', percent: 0 }) };
+    return { id: e.id, label: e.name, place, ...(place ? enduranceLevelOf(place.percent) : { band: null, name: NO_BAND_NAME, percent: 0 }) };
   });
   return {
     general,
@@ -187,10 +191,10 @@ export type ProfileSectionId = 'skill' | 'zavorre' | 'endurance' | 'altro';
 
 /** Le sezioni del profilo, come nella pagina Livello. */
 export const PROFILE_SECTIONS: readonly { id: ProfileSectionId; label: string }[] = [
-  { id: 'skill', label: 'Skill' },
-  { id: 'zavorre', label: 'Zavorre' },
-  { id: 'endurance', label: 'Endurance' },
-  { id: 'altro', label: 'Altro' },
+  { id: 'skill', label: T.sectionSkill },
+  { id: 'zavorre', label: T.sectionWeighted },
+  { id: 'endurance', label: T.sectionEndurance },
+  { id: 'altro', label: T.sectionOther },
 ];
 
 /** Una barra del profilo, come quelle della pagina Livello (stesse funzioni: `exerciseBar`, `enduranceBar`). */
@@ -261,7 +265,7 @@ export function profileSection(summary: ScoresSummary, id: ProfileSectionId): Pr
       title,
       chart: enduranceScale(places),
       bars,
-      note: any ? 'Percentuale sul migliore di tutti gli iscritti, e posizione. La sezione è la media dei 4.' : 'Nessun record di Endurance finora.',
+      note: any ? T.enduranceNote : T.noEndurance,
     };
   }
   const exercises = summary.exercises.filter((e) => e.section === id);
@@ -275,7 +279,7 @@ export function profileSection(summary: ScoresSummary, id: ProfileSectionId): Pr
     title,
     chart: pentagonScale({ exercises: exercises.map((e) => ({ ...e, chains: [] })) }),
     bars,
-    note: id === 'altro' ? 'Altro non conta nel punteggio generale.' : null,
+    note: id === 'altro' ? T.otherNote : null,
   };
 }
 
@@ -329,28 +333,28 @@ export function overtakeMetric(e: Pick<FeedEvent, 'kind' | 'payload'>): RankingM
 }
 
 /** Nome dato all'allenamento condiviso. */
-export const workoutName = (e: Pick<FeedEvent, 'payload'>): string => text(e.payload.name)?.trim() || 'Allenamento';
+export const workoutName = (e: Pick<FeedEvent, 'payload'>): string => text(e.payload.name)?.trim() || T.workout;
 
 export interface NewsLine {
   /** quello che è successo, senza il nome di chi l'ha fatto: "nuovo record: Planche straddle · 8 s" */
   text: string;
   /** il bottone: "Record", "Vedi", "Classifica"; null se la novità non si può aprire */
-  action: 'Record' | 'Vedi' | 'Classifica' | null;
+  action: string | null;
 }
 
 /** Testo e bottone di una novità. Una novità di un tipo che questa versione dell'app non conosce resta leggibile. */
 export function newsLine(e: Pick<FeedEvent, 'kind' | 'payload' | 'workoutId'>): NewsLine {
   if (e.kind === 'record') {
     const r = recordNews(e);
-    return r ? { text: `nuovo record: ${recordLabel(r)}`, action: 'Record' } : { text: 'ha fatto un nuovo record', action: null };
+    return r ? { text: T.newRecord(recordLabel(r)), action: T.actionRecord } : { text: T.someRecord, action: null };
   }
-  if (e.kind === 'workout') return { text: `ha condiviso l'allenamento «${workoutName(e)}»`, action: e.workoutId ? 'Vedi' : null };
+  if (e.kind === 'workout') return { text: T.sharedWorkout(workoutName(e)), action: e.workoutId ? T.actionView : null };
   if (e.kind === 'overtake') {
     // il nome della classifica come nelle pastiglie: "Generale", "Skill · Tirata statica", "Zavorre · OAP"
     const m = overtakeMetric(e);
-    return m ? { text: `ti ha superato in classifica: ${metricTitle(m)}`, action: 'Classifica' } : { text: 'ti ha superato in classifica', action: null };
+    return m ? { text: T.overtook(metricTitle(m)), action: T.actionLeaderboard } : { text: T.overtookSome, action: null };
   }
-  return { text: 'ha una novità', action: null };
+  return { text: T.somethingNew, action: null };
 }
 
 /** Quando: "adesso", "5 min fa", "3 h fa", "ieri", "4 g fa", poi la data. */
@@ -358,22 +362,22 @@ export function timeAgo(iso: string, now: Date = new Date()): string {
   const then = new Date(iso);
   const min = Math.floor((now.getTime() - then.getTime()) / 60_000);
   if (!Number.isFinite(min)) return '';
-  if (min < 1) return 'adesso';
-  if (min < 60) return `${min} min fa`;
+  if (min < 1) return T.now;
+  if (min < 60) return T.minutesAgo(min);
   const h = Math.floor(min / 60);
-  if (h < 24) return `${h} h fa`;
+  if (h < 24) return T.hoursAgo(h);
   const d = Math.floor(h / 24);
-  if (d === 1) return 'ieri';
-  if (d < 7) return `${d} g fa`;
+  if (d === 1) return T.yesterday;
+  if (d < 7) return T.daysAgo(d);
   return shortDate(`${then.getFullYear()}-${String(then.getMonth() + 1).padStart(2, '0')}-${String(then.getDate()).padStart(2, '0')}`);
 }
 
 /** "Carla vuole seguirti", "Carla e Dario vogliono seguirti", "Carla e altre 2 persone vogliono seguirti". */
 export function requestsText(names: (string | null)[]): string {
   const [a, b] = names.map(personName);
-  if (names.length === 1) return `${a} vuole seguirti`;
-  if (names.length === 2) return `${a} e ${b} vogliono seguirti`;
-  return `${a} e altre ${names.length - 1} persone vogliono seguirti`;
+  if (names.length === 1) return T.wantsOne(a);
+  if (names.length === 2) return T.wantsTwo(a, b);
+  return T.wantsMany(a, names.length - 1);
 }
 
 /** Indirizzo del link "seguimi" da condividere. */

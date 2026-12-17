@@ -1,8 +1,10 @@
 import { useEffect } from 'react';
 import { ShareWorkout } from '../../components/ShareWorkout';
+import { UI_TEXT } from '../../components/text';
 import { CountUp, Ring, Sparks } from '../../components/ui';
 import type { Exercise, PlanItem } from '../../data/types';
 import { durationMin, isFinished, type WorkoutSession } from '../../lib/workout';
+import { LOGGER_TEXT as T } from './text';
 
 /**
  * Riepilogo a fine sessione (ticket 25): anello del giorno, esercizi, serie, record battuti e minuti;
@@ -22,6 +24,7 @@ export function WorkoutSummary({ session, planById, exercises, onClose }: {
   const dayDone = session.before.length + session.done.length;
   const dayTotal = dayDone + session.skipped.length + session.queue.length;
   const records = session.records.length;
+  const minutes = durationMin(session);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -37,15 +40,15 @@ export function WorkoutSummary({ session, planById, exercises, onClose }: {
     <div className="sheet-back" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="sheet wo-sum" role="dialog" aria-modal="true" aria-labelledby="wo-sum-title">
         <div className="card-h">
-          <h2 id="wo-sum-title">{isFinished(session) ? 'Allenamento finito' : 'Allenamento chiuso'}</h2>
-          <button className="x" onClick={onClose} aria-label="Chiudi">
+          <h2 id="wo-sum-title">{isFinished(session) ? T.finished : T.ended}</h2>
+          <button className="x" onClick={onClose} aria-label={UI_TEXT.close}>
             ×
           </button>
         </div>
 
         <div className="wo-hero">
           {records > 0 && <Sparks />}
-          <Ring done={dayDone} total={dayTotal} label={`${dayDone} di ${dayTotal} esercizi del giorno fatti`} />
+          <Ring done={dayDone} total={dayTotal} label={T.dayRing(dayDone, dayTotal)} />
         </div>
 
         <div className="stats wo-stats">
@@ -53,30 +56,30 @@ export function WorkoutSummary({ session, planById, exercises, onClose }: {
             <b>
               <CountUp value={session.done.length} />
             </b>
-            <small>{session.done.length === 1 ? 'esercizio' : 'esercizi'}</small>
+            <small>{T.exercisesLabel(session.done.length)}</small>
           </div>
           <div className="stat">
             <b>
               <CountUp value={session.sets} />
             </b>
-            <small>serie</small>
+            <small>{T.setsLabel(session.sets)}</small>
           </div>
           <div className="stat">
             <b className={records ? 'fire' : undefined}>
               <CountUp value={records} />
             </b>
-            <small>record</small>
+            <small>{T.recordsLabel(records)}</small>
           </div>
           <div className="stat">
             <b>
-              <CountUp value={durationMin(session)} />
+              <CountUp value={minutes} />
             </b>
-            <small>minuti</small>
+            <small>{T.minutesLabel(minutes)}</small>
           </div>
         </div>
 
         {records > 0 && (
-          <ul className="wo-rec" aria-label="Record battuti">
+          <ul className="wo-rec" aria-label={T.recordsBroken}>
             {session.records.map((r, i) => (
               <li key={i}>
                 <span aria-hidden="true">★</span> <b>{r.name}</b> {r.text}
@@ -84,14 +87,14 @@ export function WorkoutSummary({ session, planById, exercises, onClose }: {
             ))}
           </ul>
         )}
-        {skipped.length > 0 && <p className="hint">Saltati: {skipped.join(', ')}</p>}
-        {left.length > 0 && <p className="hint">Da fare: {left.join(', ')}</p>}
+        {skipped.length > 0 && <p className="hint">{T.skipped} {skipped.join(', ')}</p>}
+        {left.length > 0 && <p className="hint">{T.left} {left.join(', ')}</p>}
 
         {/* quello che è stato fatto oggi, per chi segue l'utente (ticket 39) */}
         <ShareWorkout date={session.date} onlyDone className="wo-share" />
 
         <button className="btn block" onClick={onClose}>
-          Fatto
+          {T.done}
         </button>
       </div>
     </div>

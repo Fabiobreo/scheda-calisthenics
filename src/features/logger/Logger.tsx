@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { useRestTimer } from '../../app/restTimer';
 import { unlockAudio } from '../../app/sound';
 import { useToast } from '../../app/toast';
+import { UI_TEXT } from '../../components/text';
 import { ConfirmButton, Field, Select, Seg } from '../../components/ui';
 import { useCatalog, useCreateEntry, useData, useDeleteEntry, useUpdateEntry } from '../../data/hooks';
 import {
@@ -40,6 +41,7 @@ import {
 } from '../../lib/workout';
 import { HoldTimer } from './HoldTimer';
 import { WorkoutSummary } from './WorkoutSummary';
+import { LOGGER_TEXT as T } from './text';
 
 const DRAFT_KEY = 'scheda:logger-draft';
 const WORKOUT_KEY = 'scheda:workout';
@@ -146,7 +148,7 @@ function writeDraft(d: Draft | null) {
 
 /** Una serie in breve per il messaggio del record: "20 kg × 5", "12 rip.", "45 s". */
 const recordText = (s: WorkSet) => {
-  const n = s.seconds > 0 ? `${s.seconds} s` : `${s.reps} rip.`;
+  const n = s.seconds > 0 ? `${s.seconds} s` : T.repsN(s.reps);
   return s.weight > 0 ? `${fmt(s.weight)} kg × ${s.seconds > 0 ? `${s.seconds} s` : s.reps}` : n;
 };
 
@@ -311,7 +313,7 @@ export function LoggerProvider({ children }: { children: ReactNode }) {
       return setDraft(null);
     }
     const name = exercises.find((e) => e.id === planById.get(id)?.exerciseId)?.name;
-    timer.start(REST_BETWEEN_EXERCISES, name ? `Recupero · poi ${name}` : 'Recupero');
+    timer.start(REST_BETWEEN_EXERCISES, name ? T.restThen(name) : T.rest);
     openItem(id);
   };
 
@@ -368,8 +370,8 @@ function LoggerSheet({ draft, setDraft, session }: { draft: Draft; setDraft: (d:
   const catalog = useCatalog().data ?? [];
   const timer = useRestTimer();
   const toast = useToast();
-  const create = useCreateEntry(draft.kind === 'attempt' ? 'Tentativo salvato' : 'Allenamento salvato');
-  const update = useUpdateEntry('Modifica salvata');
+  const create = useCreateEntry(draft.kind === 'attempt' ? T.attemptSaved : T.workoutSaved);
+  const update = useUpdateEntry(T.changesSaved);
   const del = useDeleteEntry();
   const ex = exercises.find((e) => e.id === draft.exerciseId);
   const editing = draft.entryId !== null;
@@ -404,7 +406,6 @@ function LoggerSheet({ draft, setDraft, session }: { draft: Draft; setDraft: (d:
   const future = draft.date > todayStr();
   const rest = draft.rest;
   const timed = ex.measure === 'time';
-  const unit = timed ? 'Secondi' : 'Ripetizioni';
 
   const patch = (p: Partial<Draft>) => setDraft({ ...draft, ...p });
   const patchRow = (i: number, p: Partial<Row>) => patch({ rows: draft.rows.map((r, j) => (j === i ? { ...r, ...p } : r)) });
@@ -421,7 +422,7 @@ function LoggerSheet({ draft, setDraft, session }: { draft: Draft; setDraft: (d:
   };
 
   const startRest = (i: number) => {
-    if (!attempt && rest > 0 && i < draft.rows.length - 1) timer.start(rest, `Recupero · ${ex.name}`);
+    if (!attempt && rest > 0 && i < draft.rows.length - 1) timer.start(rest, T.restOf(ex.name));
   };
 
   const toggleDone = (i: number) => {
@@ -442,7 +443,7 @@ function LoggerSheet({ draft, setDraft, session }: { draft: Draft; setDraft: (d:
     const i = holding;
     setHolding(null);
     if (i === null) return;
-    if (seconds < 1) return toast('Tenuta sotto il secondo: non la segno');
+    if (seconds < 1) return toast(T.holdTooShort);
     patchRow(i, { value: String(seconds), done: true });
     setPop(i);
     startRest(i);
@@ -452,7 +453,7 @@ function LoggerSheet({ draft, setDraft, session }: { draft: Draft; setDraft: (d:
 
   function close() {
     const started = !editing && draft.rows.some((r) => r.done);
-    if (started && !window.confirm('Chiudere senza salvare? Le serie segnate andranno perse.')) return;
+    if (started && !window.confirm(T.closeUnsaved)) return;
     setDraft(null);
   }
 
@@ -462,12 +463,12 @@ function LoggerSheet({ draft, setDraft, session }: { draft: Draft; setDraft: (d:
       const n = r.value.trim() === '' ? NaN : Number(r.value);
       return timed ? { weight, reps: 0, seconds: n } : { weight, reps: n, seconds: 0 };
     });
-    if (!sets.length) return toast('Aggiungi almeno una serie');
+    if (!sets.length) return toast(T.addOneSet);
     const bad = (n: number) => !Number.isInteger(n) || n < 1;
     if (sets.some((s) => !(s.weight >= 0 && s.weight < 10000) || (timed ? bad(s.seconds) || s.seconds > 3600 : bad(s.reps))))
-      return toast(timed ? 'Controlla peso e secondi di ogni serie (da 1 a 3600)' : 'Controlla peso e ripetizioni di ogni serie');
+      return toast(timed ? T.checkSeconds : T.checkReps);
     const note = draft.note.trim();
-    if (note.length > 500) return toast('Nota troppo lunga (massimo 500 caratteri)');
+    if (note.length > 500) return toast(T.noteTooLong);
     const body = { exerciseId: draft.exerciseId, kind: draft.kind, type: draft.type ?? undefined, date: draft.date || todayStr(), sets, difficulty: draft.difficulty, note: note || null };
     let record: SessionRecord | undefined;
     if (draft.entryId) update.mutate({ id: draft.entryId, patch: body });
@@ -480,7 +481,7 @@ function LoggerSheet({ draft, setDraft, session }: { draft: Draft; setDraft: (d:
       if (isRecord) record = { name, text: recordText(best!) };
       // mutateAsync: la promessa arriva anche se il foglio nel frattempo si è chiuso; gli errori li mostra già l'hook
       create.mutateAsync(body).then(
-        () => isRecord && toast(`★ Nuovo record · ${name} ${recordText(best!)}`, undefined, 'record'),
+        () => isRecord && toast(T.newRecord(name, recordText(best!)), undefined, 'record'),
         () => {},
       );
     }
@@ -490,7 +491,7 @@ function LoggerSheet({ draft, setDraft, session }: { draft: Draft; setDraft: (d:
   };
 
   const skip = () => {
-    if (draft.rows.some((r) => r.done) && !window.confirm('Saltare questo esercizio? Le serie segnate andranno perse.')) return;
+    if (draft.rows.some((r) => r.done) && !window.confirm(T.skipConfirm)) return;
     session?.onSkip();
   };
 
@@ -498,15 +499,15 @@ function LoggerSheet({ draft, setDraft, session }: { draft: Draft; setDraft: (d:
     <div className="sheet-back" onClick={(e) => e.target === e.currentTarget && close()}>
       <div className="sheet" role="dialog" aria-modal="true" aria-labelledby="logger-title">
         <div className="card-h">
-          <h2 id="logger-title">{session ? 'Allenamento' : editing ? 'Modifica' : attempt ? 'Tentativo di record' : 'Registra'}</h2>
-          <button className="x" onClick={close} aria-label="Chiudi">
+          <h2 id="logger-title">{session ? T.workout : editing ? T.edit : attempt ? T.recordAttempt : T.log}</h2>
+          <button className="x" onClick={close} aria-label={UI_TEXT.close}>
             ×
           </button>
         </div>
 
         {session && (
           <div className="wo-steps">
-            <span className="wo-dots" role="img" aria-label={`Esercizio ${session.pos} di ${session.total}`}>
+            <span className="wo-dots" role="img" aria-label={T.stepOf(session.pos, session.total)}>
               {Array.from({ length: Math.min(session.total, 12) }, (_, i) => (
                 <i key={i} className={i < session.pos - 1 ? 'on' : i === session.pos - 1 ? 'cur' : undefined} />
               ))}
@@ -521,36 +522,36 @@ function LoggerSheet({ draft, setDraft, session }: { draft: Draft; setDraft: (d:
           {editing || session ? (
             <p className="pname">{ex.name}</p>
           ) : (
-            <Select label="Esercizio" value={draft.exerciseId} options={choices.map((e) => ({ v: e.id, l: e.name }))} onChange={switchExercise} />
+            <Select label={T.exercise} value={draft.exerciseId} options={choices.map((e) => ({ v: e.id, l: e.name }))} onChange={switchExercise} />
           )}
           {!attempt && (last || rest > 0) && (
             <p className="hint">
-              {last && `Ultima volta ${fmtSets(last.sets)} · ${shortDate(last.date)}`}
+              {last && T.lastTime(fmtSets(last.sets), shortDate(last.date))}
               {last && rest > 0 && ' · '}
-              {rest > 0 && `recupero ${rest} s`}
+              {rest > 0 && T.restS(rest)}
             </p>
           )}
           {/* niente Forza / Volume / Tecnico da scegliere (Michael, 25 novembre 2026): resta quello della scheda o dell'esercizio */}
           {draft.coachNote && (
             <p className="coach-note">
-              <b>Dal trainer:</b> {draft.coachNote}
+              <b>{T.fromCoach}</b> {draft.coachNote}
             </p>
           )}
 
           <div className="sets">
             <div className={timed ? 'set-h timed' : 'set-h'} aria-hidden="true">
               <span>#</span>
-              {!timed && <span>Peso (kg)</span>}
-              <span>{timed ? 'Secondi' : 'Rip.'}</span>
+              {!timed && <span>{T.weightKg}</span>}
+              <span>{timed ? T.seconds : T.reps}</span>
               <span />
             </div>
             {draft.rows.map((r, i) => (
               <div className={`set${timed ? ' timed' : ''}${r.done ? ' done' : ''}${r.done && pop === i ? ' pop' : ''}`} key={i}>
                 <span className="set-n">{i + 1}</span>
                 {/* a tempo il peso non si chiede (Michael, 25 novembre 2026): resta quello che la serie aveva già */}
-                {!timed && <input aria-label={`Peso serie ${i + 1}`} inputMode="decimal" value={r.weight} placeholder="0" onChange={(e) => patchRow(i, { weight: e.target.value })} />}
+                {!timed && <input aria-label={T.weightOfSet(i + 1)} inputMode="decimal" value={r.weight} placeholder="0" onChange={(e) => patchRow(i, { weight: e.target.value })} />}
                 <input
-                  aria-label={`${unit} serie ${i + 1}`}
+                  aria-label={T.valueOfSet(timed, i + 1)}
                   inputMode="numeric"
                   value={r.value}
                   placeholder={timed ? 's' : undefined}
@@ -558,17 +559,17 @@ function LoggerSheet({ draft, setDraft, session }: { draft: Draft; setDraft: (d:
                 />
                 <div className="set-act">
                   {timed && (
-                    <button className="tmr" onClick={() => openHold(i)} aria-label={`Cronometra serie ${i + 1}`} title="Cronometro">
+                    <button className="tmr" onClick={() => openHold(i)} aria-label={T.timeSet(i + 1)} title={T.timer}>
                       ▶
                     </button>
                   )}
                   {!attempt && (
-                    <button className={`check${r.done ? ' on' : ''}${r.done && pop === i ? ' pop' : ''}`} onClick={() => toggleDone(i)} aria-pressed={r.done} aria-label={`Serie ${i + 1} fatta`}>
+                    <button className={`check${r.done ? ' on' : ''}${r.done && pop === i ? ' pop' : ''}`} onClick={() => toggleDone(i)} aria-pressed={r.done} aria-label={T.setDone(i + 1)}>
                       ✓
                     </button>
                   )}
                   {draft.rows.length > 1 && (
-                    <button className="x" onClick={() => patch({ rows: draft.rows.filter((_, j) => j !== i) })} aria-label={`Togli serie ${i + 1}`}>
+                    <button className="x" onClick={() => patch({ rows: draft.rows.filter((_, j) => j !== i) })} aria-label={T.removeSet(i + 1)}>
                       ×
                     </button>
                   )}
@@ -586,56 +587,56 @@ function LoggerSheet({ draft, setDraft, session }: { draft: Draft; setDraft: (d:
                   patch({ rows: [...draft.rows, { weight: last?.weight ?? '0', value: last?.value ?? (timed ? '' : '1'), done: false }] });
                 }}
               >
-                + Serie
+                {T.addSet}
               </button>
               {rest > 0 && (
-                <button className="btn small ghost" onClick={() => timer.start(rest, `Recupero · ${ex.name}`)}>
-                  Avvia recupero
+                <button className="btn small ghost" onClick={() => timer.start(rest, T.restOf(ex.name))}>
+                  {T.startRest}
                 </button>
               )}
             </div>
           )}
 
           <div className="grid2">
-            <Field label="Data" type="date" value={draft.date} onChange={(e) => patch({ date: e.target.value })} />
+            <Field label={T.date} type="date" value={draft.date} onChange={(e) => patch({ date: e.target.value })} />
           </div>
-          {future && <p className="hint">Data futura: resta in programma e conta nei record e nei grafici da quel giorno.</p>}
+          {future && <p className="hint">{T.futureDate}</p>}
           <div className="fld">
-            <span>Difficoltà</span>
+            <span>{T.difficulty}</span>
             <Seg
-              label="Difficoltà"
+              label={T.difficulty}
               value={draft.difficulty}
               options={DIFFICULTIES.map((d) => ({ v: d, l: DIFFICULTY_LABEL[d] }))}
               onChange={(d) => patch({ difficulty: draft.difficulty === d ? null : d })}
             />
           </div>
           <Field
-            label="Nota (facoltativa)"
+            label={T.noteOptional}
             value={draft.note}
             maxLength={500}
-            placeholder="Com'è andata, sensazioni, dolori…"
-            hint="La vede anche il tuo trainer."
+            placeholder={T.notePlaceholder}
+            hint={T.noteHint}
             onChange={(e) => patch({ note: e.target.value })}
           />
 
-          {session && <p className="hint">{session.next ? `Poi: ${session.next}` : 'Ultimo esercizio'}</p>}
+          {session && <p className="hint">{session.next ? T.upNext(session.next) : T.lastExercise}</p>}
           <div className="row">
             <button className="btn" onClick={save}>
-              {session ? (session.next ? 'Salva e avanti' : 'Salva e finisci') : editing ? 'Salva modifiche' : attempt ? 'Salva tentativo' : 'Salva allenamento'}
+              {session ? (session.next ? T.saveNext : T.saveFinish) : editing ? T.saveChanges : attempt ? T.saveAttempt : T.saveWorkout}
             </button>
             {session ? (
               <button className="btn ghost" onClick={skip}>
-                Salta
+                {T.skip}
               </button>
             ) : (
               <button className="btn ghost" onClick={close}>
-                Annulla
+                {UI_TEXT.cancel}
               </button>
             )}
             {draft.entryId && (
               <span className="push">
                 <ConfirmButton
-                  confirmLabel="Eliminare?"
+                  confirmLabel={T.deleteConfirm}
                   onConfirm={() => {
                     del.mutate(draft.entryId!);
                     setDraft(null);
@@ -650,7 +651,7 @@ function LoggerSheet({ draft, setDraft, session }: { draft: Draft; setDraft: (d:
         <HoldTimer
           // obiettivo: i secondi già scritti nella serie (dallo schema del giorno o dall'ultima volta)
           target={Number.isInteger(Number(draft.rows[holding].value)) ? Math.max(0, Number(draft.rows[holding].value)) : 0}
-          label={`${ex.name} · serie ${holding + 1}`}
+          label={T.holdLabel(ex.name, holding + 1)}
           onStop={stopHold}
           onCancel={cancelHold}
         />

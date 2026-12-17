@@ -26,19 +26,23 @@ import {
 } from '../../data/hooks';
 import { DIFFICULTY_LABEL, type ExerciseRef, type Measure } from '../../data/types';
 import { DAY_LONG, DAY_SHORT, addDays, longDate, mondayOf, shortDate, todayStr, weekdayIndex } from '../../lib/dates';
-import { fmtScheme, fmtSets, plural } from '../../lib/format';
+import { fmtScheme, fmtSets } from '../../lib/format';
 import { recordEntryIds, suggestType } from '../../lib/stats';
 import { duplicatePlanDay, schemeFor, typeScheme } from '../../lib/editor';
 import { defaultType } from '../../lib/catalog';
 import { byDay, dayCount, offPlan } from '../../lib/plan';
 import { adherence, adherenceText, athleteAlerts, dayMarks, lastTrainingDate, movedText, summarizeStatuses, weekStatuses, type Alert } from '../../lib/adherence';
 import { chainRule } from '../../lib/levels';
+import { TERM } from '../../lib/terms';
+import { UI_TEXT } from '../../components/text';
 import { fmtInt } from '../classifiche/rankingView';
 import { GraficiView } from '../grafici/GraficiView';
 import { LivelloView } from '../livello/LivelloView';
 import { SchedeCard } from './SchedeView';
+import { SCHEDE_TEXT } from './SchedeView.text';
+import { ATLETI_TEXT as T } from './text';
 
-const nameOf = (n: string | null) => n ?? 'Atleta senza nome';
+const nameOf = (n: string | null) => n ?? SCHEDE_TEXT.unnamedAthlete;
 
 /** Gli atleti che il trainer segue. */
 /** Atleti seguiti dal trainer collegato (solo i collegamenti attivi in cui è trainer). */
@@ -60,7 +64,7 @@ export function AtletiView() {
   const alone = !links.isLoading && !athletes.length;
   return (
     <>
-      <PageTitle show title="Atleti" />
+      <PageTitle show title={TERM.athletes} />
       {wide && alone ? (
         <div className="solo">
           <AthletesCard />
@@ -115,7 +119,7 @@ function AlertsCard() {
     <>
       {athletes.length > 0 && (
         <section className="card">
-          <CardHead title="Da guardare" help="Chi è fermo, chi è indietro col programma, a chi manca la settimana prossima e chi ha fatto un record." />
+          <CardHead title={TERM.needsAttention} help={T.needsAttentionHelp} />
           <ul className="alerts">
             {athletes.map((l) => (
               <AthleteScope key={l.id} athleteId={l.athleteId}>
@@ -123,7 +127,7 @@ function AlertsCard() {
               </AthleteScope>
             ))}
           </ul>
-          <p className="alerts-none">Tutto in ordine: nessun avviso.</p>
+          <p className="alerts-none">{T.allGood}</p>
         </section>
       )}
     </>
@@ -132,23 +136,23 @@ function AlertsCard() {
 
 function AthletesCard({ selected }: { selected?: string }) {
   const { links, athletes } = useMyAthletes();
-  const end = useEndLink('Atleta scollegato');
+  const end = useEndLink(T.unlinked);
   return (
     <section className="card">
-      <CardHead title="I tuoi atleti" help="Gli atleti che segui: programmi i loro giorni, vedi storico, note, grafici e livello. I loro dati restano loro." />
+      <CardHead title={T.yourAthletes} help={T.yourAthletesHelp} />
       {links.isLoading ? (
         <Skeleton inline />
       ) : !athletes.length ? (
         <EmptyState
           art={<EmptyPeople />}
-          title="Qui vedrai i tuoi atleti"
+          title={T.noAthletes}
           actions={
             <Link className="btn" to="/account">
-              Invita un atleta
+              {SCHEDE_TEXT.inviteAthlete}
             </Link>
           }
         >
-          Manda il tuo link d'invito: quando l'atleta accetta, compare qui con il suo programma e i suoi progressi.
+          {T.noAthletesBody}
         </EmptyState>
       ) : (
         athletes.map((l) => (
@@ -160,11 +164,11 @@ function AthletesCard({ selected }: { selected?: string }) {
             {l.athleteId !== selected && (
               <div className="pact col">
                 <Link className={`btn small${selected ? ' ghost' : ''}`} to={`/atleti/${l.athleteId}`}>
-                  Apri
+                  {SCHEDE_TEXT.open}
                 </Link>
                 {!selected && (
-                  <ConfirmButton confirmLabel="Scollegare?" onConfirm={() => end.mutate(l.id)}>
-                    Scollega
+                  <ConfirmButton confirmLabel={T.unlinkConfirm} onConfirm={() => end.mutate(l.id)}>
+                    {T.unlink}
                   </ConfirmButton>
                 )}
               </div>
@@ -193,25 +197,25 @@ function AthleteHead({ name, since }: { name: string | null; since: string }) {
         <b>{nameOf(name)}</b>
         <div className="ath-level">
           {isLoading ? (
-            'Livello –'
+            T.levelLoading
           ) : error ? (
-            'Livello non disponibile'
+            T.levelUnavailable
           ) : !records.length ? (
-            'Nessun record'
+            T.noRecords
           ) : (
             <>
-              <b>{summary.name}</b> · {fmtInt(summary.total)} pt
+              <b>{summary.name}</b> · {fmtInt(summary.total)} {T.pt(summary.total)}
             </>
           )}
         </div>
         {/* rispetto del programma nelle ultime 4 settimane come anello (V05), accanto all'ultimo allenamento */}
         {!data.isLoading && !data.error && (
           <div className="ath-stats">
-            <MiniRing pct={adh.pct} label={`Programma, ultime 4 settimane: ${adherenceText(adh)}`} />
+            <MiniRing pct={adh.pct} label={T.programRing(adherenceText(adh))} />
             <span className="pmeta">
-              {last ? `Allenato ${shortDate(last)}` : 'Mai allenato'}
+              {last ? T.lastTrained(shortDate(last)) : T.neverTrained}
               <br />
-              Collegato {shortDate(since)}
+              {T.linkedSince(shortDate(since))}
             </span>
           </div>
         )}
@@ -234,7 +238,7 @@ function AthleteAlerts({ athleteId, name }: { athleteId: string; name: string })
     return (
       <li className="alert">
         <Link to={`/atleti/${athleteId}`}>{name}</Link>
-        <span className="alert-t">Non riesco a leggere i suoi dati.</span>
+        <span className="alert-t">{T.alertsFailed}</span>
       </li>
     );
   const byId = new Map(data.exercises.map((e) => [e.id, e.name]));
@@ -276,14 +280,14 @@ export function AtletaView() {
       <section className="card">
         <EmptyState
           art={<EmptyPeople />}
-          title="Atleta non trovato"
+          title={T.notFound}
           actions={
             <Link className="btn" to="/atleti">
-              Torna ad Atleti
+              {SCHEDE_TEXT.backToAthletes}
             </Link>
           }
         >
-          Non segui questo atleta, o si è scollegato.
+          {T.notFoundBody}
         </EmptyState>
       </section>
     );
@@ -293,22 +297,22 @@ export function AtletaView() {
       <PageTitle
         show
         title={nameOf(link.athleteName)}
-        help="Programmi i suoi giorni e vedi cosa ha fatto, anche fuori programma; registrazioni, grafici e livello sono in sola lettura."
+        help={T.athleteHelp}
       >
         {/* su schermo largo l'elenco degli atleti è già a sinistra */}
         <Link className="link small only-narrow" to="/atleti">
-          ‹ Atleti
+          ‹ {TERM.athletes}
         </Link>
       </PageTitle>
       <section className="card">
         <div>
           <Seg
-            label="Sezione"
+            label={T.section}
             value={tab}
             options={[
-              { v: 'programma', l: 'Programma' },
-              { v: 'livello', l: 'Livello' },
-              { v: 'grafici', l: 'Grafici' },
+              { v: 'programma', l: T.program },
+              { v: 'livello', l: TERM.level },
+              { v: 'grafici', l: TERM.charts },
             ]}
             onChange={setTab}
           />
@@ -331,7 +335,7 @@ function AthleteData({ tab }: { tab: Tab }) {
       </NestedView>
     );
   if (isLoading) return <Skeleton />;
-  if (error) return <div className="banner">Non riesco a leggere i dati dell'atleta. Riprova.</div>;
+  if (error) return <div className="banner">{T.loadFailed}</div>;
   if (tab === 'grafici')
     return (
       <NestedView>
@@ -412,11 +416,11 @@ function AthletePlan() {
   };
   const duplicate = (to: number[]) => {
     const rows = duplicatePlanDay(visible, date, to.map((d) => addDays(monday, d)));
-    if (!rows.length) return toast('Quei giorni hanno già questi esercizi');
+    if (!rows.length) return toast(SCHEDE_TEXT.daysAlreadyHave);
     // la nota si copia solo se è del trainer: quella dell'atleta resta sua
     addMany.mutate(
       rows.map(({ date: dt, item }) => ({ date: dt, ref: refOf(item.exerciseId), scheme: item.scheme, note: item.assignedBy === myId ? item.note : null })),
-      { onSuccess: (n) => toast(`${DAY_LONG[day]} copiato: ${plural(n, 'esercizio', 'esercizi')}`) },
+      { onSuccess: (n) => toast(SCHEDE_TEXT.dayCopied(DAY_LONG[day], n)) },
     );
     setPanel(null);
   };
@@ -424,14 +428,14 @@ function AthletePlan() {
   // su schermo largo la settimana intera, giorno per giorno, con lo stato di ogni esercizio (audit A06)
   const board = (dt: string) => {
     const dayItems = visible.filter((p) => p.date === dt).sort(byDay);
-    if (!dayItems.length) return <span className="board-empty">Riposo</span>;
+    if (!dayItems.length) return <span className="board-empty">{TERM.restDay}</span>;
     return (
       // dentro un pulsante: solo span (niente liste)
       <span className="board-list">
         {dayItems.map((p) => {
           const st = statuses.get(p.id)?.kind ?? 'pending';
           const mark = st === 'done' ? '✓' : st === 'moved' ? '↔' : st === 'missed' ? '✕' : '·';
-          const label = st === 'done' ? 'fatto' : st === 'moved' ? 'spostato' : st === 'missed' ? 'non fatto' : 'da fare';
+          const label = st === 'done' ? T.stateDone : st === 'moved' ? T.stateMoved : st === 'missed' ? T.stateMissed : T.statePending;
           return (
             <span key={p.id} className={`b-item ${st}`}>
               <i aria-hidden="true">{mark}</i>
@@ -448,19 +452,21 @@ function AthletePlan() {
 
   return (
     <section className="card">
-      <h2>Programma</h2>
+      <h2>{T.program}</h2>
       <WeekDays monday={monday} day={day} count={(dt) => dayCount(entries, visible, dt)} onChange={go} detail={wide ? board : undefined} marks={(dt) => dayMarks(visible, entries, statuses, dt)} />
       {!wide && <DotsLegend />}
       {weekAdh.pct !== null && (
         <p className="adh">
-          {monday === thisMonday ? 'Questa settimana' : 'Settimana'}: <b>{adherenceText(weekAdh)}</b> del programma
+          {T.weekAdhBefore(monday === thisMonday)}
+          <b>{adherenceText(weekAdh)}</b>
+          {T.weekAdhAfter}
         </p>
       )}
       <h3 className="day-title">{title.charAt(0).toUpperCase() + title.slice(1)}</h3>
       <div className="plan">
         {items.length === 0 && !extra.length && (
-          <EmptyState small art={<CategoryRow />} title="Riposo">
-            Puoi aggiungere un esercizio qui sotto.
+          <EmptyState small art={<CategoryRow />} title={TERM.restDay}>
+            {T.restBody}
           </EmptyState>
         )}
         {items.map((p) => {
@@ -475,7 +481,7 @@ function AthletePlan() {
                 <div className="pname"><ExIcon catalogId={ex.catalogId} />{ex.name}</div>
                 <SetBlocks total={sc.sets} done={saved && date <= todayStr() ? saved.sets.length : 0} type={sc.type} />
                 <div className="pmeta">
-                  Previsto: {fmtScheme(sc)}{' '}
+                  {T.target}: {fmtScheme(sc)}{' '}
                   {mine && editing !== p.id && (
                     <button
                       className="link small"
@@ -483,45 +489,45 @@ function AthletePlan() {
                         setEditing(p.id);
                         setSwap('');
                       }}
-                      aria-label={`Modifica ${ex.name}`}
+                      aria-label={T.editAria(ex.name)}
                     >
-                      Modifica
+                      {SCHEDE_TEXT.edit}
                     </button>
                   )}
                 </div>
                 <div className="pmeta">
                   {saved
-                    ? `${saved.date > today ? 'Programmato' : 'Fatto'}: ${fmtSets(saved.sets)}`
+                    ? `${saved.date > today ? TERM.planned : TERM.done}: ${fmtSets(saved.sets)}`
                     : st?.kind === 'moved'
                       ? `${movedText(st.entry.date)} · ${fmtSets(st.entry.sets)}`
                       : date < today
-                        ? 'Non registrato'
-                        : 'Da fare'}
+                        ? T.notLogged
+                        : T.toDo}
                   {saved?.difficulty && ` · ${DIFFICULTY_LABEL[saved.difficulty]}`}
                 </div>
-                {saved?.note && <div className="pmeta">Nota dell'atleta: {saved.note}</div>}
+                {saved?.note && <div className="pmeta">{T.athleteNote}: {saved.note}</div>}
                 {p.note && (
                   <p className="coach-note mt-8">
-                    <b>{mine ? 'La tua nota:' : p.assignedBy ? 'Nota di un altro trainer:' : "Nota dell'atleta:"}</b> {p.note}
+                    <b>{mine ? T.yourNote : p.assignedBy ? T.otherCoachNote : `${T.athleteNote}:`}</b> {p.note}
                   </p>
                 )}
                 <div className="chips">
                   <TypeChip type={sc.type} />
-                  {!mine && <span className="chip mut">{p.assignedBy ? 'Da un altro trainer' : "Dell'atleta"}</span>}
-                  {saved && prIds.has(saved.id) && <span className="chip pr">★ Record</span>}
+                  {!mine && <span className="chip mut">{p.assignedBy ? T.fromOtherCoach : T.fromAthlete}</span>}
+                  {saved && prIds.has(saved.id) && <span className="chip pr">★ {TERM.record}</span>}
                 </div>
               </div>
               {mine && (
                 <div className="pact">
                   <button
                     className="x"
-                    aria-label={`Togli ${ex.name}`}
+                    aria-label={SCHEDE_TEXT.removeAria(ex.name)}
                     onClick={() =>
                       removeItem.mutate(p.id, {
                         // annulla: il trainer riscrive la riga con la sua funzione (in fondo al giorno)
                         onSuccess: () =>
-                          toast(`${ex.name} tolto`, {
-                            label: 'Annulla',
+                          toast(SCHEDE_TEXT.removed(ex.name), {
+                            label: SCHEDE_TEXT.undo,
                             run: () =>
                               addItem.mutate({
                                 date: p.date,
@@ -545,8 +551,8 @@ function AthletePlan() {
                     initial={sc}
                     measure={swap ? (catalog.find((c) => c.id === swap)?.measure ?? ex.measure) : ex.measure}
                     note={p.note}
-                    hint={`Solo per ${title}.`}
-                    saveLabel="Salva"
+                    hint={T.onlyFor(title)}
+                    saveLabel={UI_TEXT.save}
                     onSave={(scheme, note) => {
                       // cambio di esercizio: via la riga, e la nuova con la funzione del trainer (va in fondo al giorno)
                       if (swap) removeItem.mutate(p.id, { onSuccess: () => addItem.mutate({ date: p.date, ref: { catalogId: swap, customName: null }, scheme, note }) });
@@ -566,9 +572,9 @@ function AthletePlan() {
       </div>
       {extra.length > 0 && (
         <div className="extra">
-          <h3 className="h-sub">Fatto fuori programma</h3>
+          <h3 className="h-sub">{T.offPlan}</h3>
           {extra.map((e) => (
-            <EntryItem key={e.id} entry={e} name={byId.get(e.exerciseId)?.name ?? 'Esercizio rimosso'} record={prIds.has(e.id)} noteLabel="Nota dell'atleta" />
+            <EntryItem key={e.id} entry={e} name={byId.get(e.exerciseId)?.name ?? T.removedExercise} record={prIds.has(e.id)} noteLabel={T.athleteNote} />
           ))}
         </div>
       )}
@@ -578,7 +584,7 @@ function AthletePlan() {
           <MultiAdd
             catalog={catalog}
             exclude={(r) => inDay.some((e) => e.catalogId === r.catalogId)}
-            hint={`Per ${title}.`}
+            hint={T.forDay(title)}
             busy={addMany.isPending}
             onAdd={(picked, shared) => {
               addMany.mutate(
@@ -587,7 +593,7 @@ function AthletePlan() {
                   const m = exerciseFor(ref)?.measure ?? measure;
                   return { date, ref, scheme: schemeFor(shared, m), note: null };
                 }),
-                { onSuccess: (n) => toast(plural(n, 'esercizio aggiunto', 'esercizi aggiunti')) },
+                { onSuccess: (n) => toast(SCHEDE_TEXT.exercisesAdded(n)) },
               );
               setPanel(null);
             }}
@@ -604,14 +610,14 @@ function AthletePlan() {
         ) : !adding ? (
           <div className="row">
             <button className="btn" onClick={() => (picker.ref() ? setAdding(true) : toast(picker.missing))}>
-              Aggiungi al giorno
+              {T.addToDay}
             </button>
             <button className="btn ghost" onClick={() => setPanel('multi')}>
-              + Più esercizi
+              {SCHEDE_TEXT.moreExercises}
             </button>
             {items.length > 0 && (
               <button className="btn ghost" onClick={() => setPanel('dup')}>
-                Duplica giorno
+                {SCHEDE_TEXT.duplicateDay}
               </button>
             )}
           </div>
@@ -622,8 +628,8 @@ function AthletePlan() {
             measure={addMeasure}
             measureEditable={addMeasureFree}
             note={null}
-            hint={`Per ${title}.`}
-            saveLabel="Aggiungi"
+            hint={T.forDay(title)}
+            saveLabel={SCHEDE_TEXT.add}
             onSave={(scheme, note) => {
               const ref = picker.ref();
               if (!ref) return toast(picker.missing);

@@ -5,12 +5,14 @@ import { useScope } from '../../app/session';
 import { Bust } from '../../components/Bust';
 import { Pentagon } from '../../components/Pentagon';
 import { SectionTabs } from '../../components/SectionTabs';
+import { UI_TEXT } from '../../components/text';
 import { EmptyState, PageTitle, Sparks, useNested } from '../../components/ui';
 import { useEndurancePlaces, useLevel, type LevelRow } from '../../data/hooks';
 import { netDown } from '../../data/offline';
 import { shortDate } from '../../lib/dates';
 import { whenIdle } from '../../lib/idle';
 import { ENDURANCE, EXERCISES, enduranceBest, type ChainId, type ChainScore, type EnduranceId, type ExerciseScore, type SectionId } from '../../lib/levels';
+import { TERM } from '../../lib/terms';
 import { LevelsSheet } from './LevelsSheet';
 import {
   barOrder,
@@ -31,6 +33,7 @@ import {
   type LadderScope,
   type Places,
 } from './levelView';
+import { LIVELLO_TEXT as T } from './text';
 
 // Il foglio del record si apre a un tocco: si scarica dopo il primo disegno della pagina (audit A4)
 const loadRecordSheet = () => import('./RecordSheet');
@@ -91,17 +94,17 @@ export function LivelloView() {
   if (level.error)
     return (
       <>
-        <PageTitle title="Livello" />
+        <PageTitle title={TERM.level} />
         <div className="card lv-fail">
           <EmptyState
-            title={down ? 'Sei offline' : 'Non riesco a leggere i record'}
+            title={down ? T.offline : T.cantRead}
             actions={
               <button type="button" className="btn" onClick={() => void qc.refetchQueries({ type: 'active' })}>
-                Riprova
+                {T.retry}
               </button>
             }
           >
-            {down ? 'Su questo telefono non ci sono ancora i tuoi record: compaiono appena torna la rete.' : 'Controlla la connessione e riprova.'}
+            {down ? T.offlineBody : T.checkConnection}
           </EmptyState>
         </div>
       </>
@@ -153,21 +156,21 @@ export function LivelloView() {
 
   return (
     <>
-      <PageTitle title="Livello" />
+      <PageTitle title={TERM.level} />
       <div className={nested ? 'lv nested' : 'lv'} ref={fitScreen}>
         {/* grado e percentuale sono nella testata; nella vista del trainer la testata è la sua: qui c'è il grado dell'atleta */}
         <section className="lv-hero" aria-label={focus.aria}>
           <Bust band={focus.band} />
           {/* solo le sigle: le percentuali sono sulle barre sotto (Michael, 14 dicembre 2026) */}
           <Pentagon scale={scale} bare />
-          <button type="button" className="lv-info" onClick={() => setLevels(focus.scope)} aria-haspopup="dialog" aria-label={`${focus.aria}: vedi tutti i livelli`}>
+          <button type="button" className="lv-info" onClick={() => setLevels(focus.scope)} aria-haspopup="dialog" aria-label={T.seeAllLevels(focus.aria)}>
             <InfoIcon />
           </button>
         </section>
 
         {nested && (
           <p className="lv-grade">
-            {focus.label === 'Totale' ? 'Livello generale' : focus.label}: <b>{focus.name}</b>
+            {focus.scope === 'generale' ? T.overallLevel : focus.label}: <b>{focus.name}</b>
             {focus.band && ` · ${focus.percent}%`}
           </p>
         )}
@@ -175,18 +178,18 @@ export function LivelloView() {
         <SectionTabs tabs={sectionTabs(summary, places.data)} value={section} onPick={pick} idPrefix="lv-tab" panelId="lv-panel" />
 
         <div className="lv-panel" id="lv-panel" role="tabpanel" aria-labelledby={`lv-tab-${section}`}>
-          {empty && <p className="hint lv-empty">{readOnly ? 'Non ha ancora inserito record: li inserisce dalla sua pagina Livello.' : 'I punti nascono solo dai test: tocca un esercizio e scrivi il tuo massimo.'}</p>}
+          {empty && <p className="hint lv-empty">{readOnly ? T.emptyReadOnly : T.empty}</p>}
 
           {notice && (
             <div className="lv-notice" role="note">
               <p>{notice.text}</p>
               <button type="button" className="btn small ghost" onClick={fixWeight}>
-                Correggi
+                {T.fix}
               </button>
             </div>
           )}
 
-          <section className="lv-cats" aria-label={`Esercizi di ${sectionName(section)}`} onKeyDown={onKeys}>
+          <section className="lv-cats" aria-label={T.sectionExercises(sectionName(section))} onKeyDown={onKeys}>
             {pointsSec
               ? barOrder(pointsSec.exercises).map((ex) => (
                   <Exercise key={ex.exerciseId} ex={ex} open={open === ex.exerciseId} onToggle={() => toggle(ex.exerciseId)} onPick={(chainId) => setSheet({ chainId })} records={records} readOnly={readOnly} />
@@ -241,8 +244,8 @@ const InfoIcon = () => (
 function LivelloSkeleton() {
   return (
     <>
-      <PageTitle title="Livello" />
-      <div className="skel lv-skel" role="status" aria-label="Caricamento">
+      <PageTitle title={TERM.level} />
+      <div className="skel lv-skel" role="status" aria-label={UI_TEXT.loading}>
         <i className="lv-skel-head" />
         <i className="lv-skel-tabs" />
         <i className="skel-row" />
@@ -340,9 +343,9 @@ function ChainRow({ chain, onPick, readOnly, noWeight, oldWeight }: { chain: Cha
           {pc > 0 && <i style={{ width: `${pc}%` }} />}
         </span>
         <span className="lv-ch-best">
-          {best ? `Record: ${recordText({ subId: best.subId, stage: best.stage, value: best.value })} · ${shortDate(best.date)}` : readOnly ? 'Nessun record' : 'Nessun record: tocca per inserirlo'}
-          {noWeight && <span className="warn"> · a un record manca il peso: non conta</span>}
-          {!noWeight && oldWeight && <span className="rec-old"> · un record senza peso</span>}
+          {best ? `${TERM.record}: ${recordText({ subId: best.subId, stage: best.stage, value: best.value })} · ${shortDate(best.date)}` : readOnly ? T.noRecord : T.noRecordTap}
+          {noWeight && <span className="warn">{T.chainNoWeight}</span>}
+          {!noWeight && oldWeight && <span className="rec-old">{T.chainOldWeight}</span>}
         </span>
       </button>
     </li>
@@ -371,7 +374,7 @@ function EnduranceRow({
 }) {
   const bar = enduranceBar(id, places?.[id] ?? null, best, state);
   // il record sta sulla riga del livello: la riga è alta come quelle delle altre sezioni (feedback di Michael, 14/12)
-  const tail = bar.real ?? (readOnly ? null : 'tocca per inserirlo');
+  const tail = bar.real ?? (readOnly ? null : T.tapToAdd);
   return (
     <div className="card lv-cat">
       <h3 className="lv-cat-t">

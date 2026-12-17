@@ -12,6 +12,7 @@ import {
   ENDURANCE_BAND_ENDS,
   EXERCISES,
   LIMITS,
+  NO_BAND_NAME,
   SECTIONS,
   chainRule,
   enduranceAverage,
@@ -29,13 +30,14 @@ import {
   type ExerciseScore,
   type LevelRecord,
   type LevelSummary,
-  type Measure,
   type SectionId,
   type SectionScore,
   type ValidationError,
 } from '../../lib/levels';
 import type { EndurancePlace } from '../../data/types';
 import { locale } from '../../lib/lang';
+import { TERM } from '../../lib/terms';
+import { LEVEL_VIEW_TEXT as T } from './levelView.text';
 
 export const sectionName = (id: SectionId) => SECTIONS.find((s) => s.id === id)?.name ?? id;
 
@@ -93,44 +95,14 @@ export interface PentagonScale {
 }
 
 /** Sigle accanto ai vertici: brevi, perché il grafico è piccolo. */
-const CODE: Record<ExerciseId, string> = {
-  verticale: 'VERT',
-  'tirata-statica': 'TS',
-  'tirata-dinamica': 'TD',
-  'spinta-statica': 'SS',
-  'spinta-dinamica': 'SD',
-  trazioni: 'TRAZ',
-  'muscle-up': 'MU',
-  oap: 'OAP',
-  dip: 'DIP',
-  hspu: 'HSPU',
-  military: 'MIL',
-  'panca-piana': 'PANCA',
-  stacco: 'STACCO',
-  squat: 'SQUAT',
-};
-const ENDURANCE_CODE: Record<EnduranceId, string> = { trazioni: 'TRAZ', 'muscle-up': 'MU', dip: 'DIP', 'push-up': 'PUSH' };
+const CODE: Record<ExerciseId, string> = T.code;
+const ENDURANCE_CODE: Record<EnduranceId, string> = T.enduranceCode;
 
 /**
  * Nomi brevi accanto ai vertici del grafico grande: la sezione è già scritta sopra, quindi "Tirata statica" e non
  * "Skill tirata statica", "Trazioni" e non "Trazioni zavorrate". Ai lati vanno su due righe (`wrapLabel`).
  */
-const SHORT: Record<ExerciseId, string> = {
-  verticale: 'Verticale',
-  'tirata-statica': 'Tirata statica',
-  'tirata-dinamica': 'Tirata dinamica',
-  'spinta-statica': 'Spinta statica',
-  'spinta-dinamica': 'Spinta dinamica',
-  trazioni: 'Trazioni',
-  'muscle-up': 'Muscle up',
-  oap: 'OAP',
-  dip: 'Dip',
-  hspu: 'HSPU',
-  military: 'Military',
-  'panca-piana': 'Panca piana',
-  stacco: 'Stacco',
-  squat: 'Squat',
-};
+const SHORT: Record<ExerciseId, string> = T.short;
 
 /**
  * Gli esercizi di una sezione nell'ordine delle barre: come nel motore, ma con la spinta statica prima della dinamica,
@@ -160,7 +132,7 @@ export function pentagonScale(section: Pick<SectionScore, 'exercises'>): Pentago
       id: e.exerciseId,
       code: CODE[e.exerciseId],
       short: exerciseShort(e.exerciseId),
-      value: `${e.points} pt`,
+      value: `${e.points} ${T.pt(e.points)}`,
       label: exerciseName(e.exerciseId),
       level: e.name,
       percent: e.percent,
@@ -189,7 +161,7 @@ export function enduranceScale(places: Partial<Record<EnduranceId, Pick<Enduranc
       short: e.name,
       value: has ? `${p}%` : '–',
       label: e.name,
-      level: has ? enduranceLevelOf(p).name : 'Nessuno',
+      level: has ? enduranceLevelOf(p).name : NO_BAND_NAME,
       percent: p,
       points: null,
       at: p / 100,
@@ -204,17 +176,12 @@ export function enduranceScale(places: Partial<Record<EnduranceId, Pick<Enduranc
  * testo dice soprattutto la forma.
  */
 export function pentagonText(scale: PentagonScale): string {
-  if (scale.kind === 'endurance')
-    return `Endurance, percentuale su tutti gli utenti: ${scale.axes.map((a) => `${a.label} ${a.value === '–' ? 'nessun record' : `${a.level} ${a.percent}%`}`).join('; ')}.`;
-  return `Livello per esercizio, scala fino alla fine del livello ${scale.name}: ${scale.axes
-    .map((a) => `${a.label} ${a.level} ${a.percent}%, ${a.points ?? 0} punti`)
-    .join('; ')}.`;
+  if (scale.kind === 'endurance') return T.altEndurance(scale.axes.map((a) => `${a.label} ${a.value === '–' ? T.altNoRecord : `${a.level} ${a.percent}%`}`).join('; '));
+  return T.altPoints(scale.name, scale.axes.map((a) => T.altAxis(a.label, a.level, a.percent, a.points ?? 0)).join('; '));
 }
 
 // ---------------------------------------------------------------------------------------------------------
 // Testi di catene e record
-
-const UNIT: Record<Measure, string> = { reps: 'rip.', seconds: 's', kg: 'kg' };
 
 const num = (n: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(n);
 
@@ -228,11 +195,11 @@ export function recordText(r: { subId: string; stage: string; value: number }): 
   const entry = entryRule(r.subId, r.stage);
   if (!entry) return `${r.stage} · ${num(r.value)}`;
   if (entry.measure === 'kg') return `${entry.name} ${num(r.value)} kg`;
-  return `${entry.name} · ${num(r.value)} ${UNIT[entry.measure]}`;
+  return `${entry.name} · ${num(r.value)} ${T.unit(entry.measure, r.value)}`;
 }
 
 /** Punti di una catena sul suo massimo: "120 / 300 punti". */
-export const chainPointsText = (chain: Pick<ChainScore, 'points' | 'max'>): string => `${chain.points} / ${chain.max} punti`;
+export const chainPointsText = (chain: Pick<ChainScore, 'points' | 'max'>): string => T.chainPoints(chain.points, chain.max);
 
 /** % della catena sul suo massimo, intera e per difetto (per la barra). */
 export function chainPercent(chain: Pick<ChainScore, 'points' | 'max'>): number {
@@ -241,18 +208,15 @@ export function chainPercent(chain: Pick<ChainScore, 'points' | 'max'>): number 
 
 /** Etichetta del campo del valore. */
 export function valueLabel(opt: Pick<EntryOption, 'measure' | 'load'>): string {
-  if (opt.measure === 'reps') return 'Ripetizioni';
-  if (opt.measure === 'seconds') return 'Secondi';
-  return opt.load === 'bilanciere' ? 'Massimale (kg)' : 'Zavorra (kg)';
+  if (opt.measure === 'reps') return T.reps;
+  if (opt.measure === 'seconds') return T.seconds;
+  return opt.load === 'bilanciere' ? T.oneRepMaxKg : T.addedWeightKg;
 }
 
 /** Suggerimento sotto il campo del valore. */
 export function valueHint(opt: Pick<EntryOption, 'measure' | 'load' | 'min' | 'max'>): string {
-  if (opt.measure === 'kg')
-    return opt.load === 'bilanciere'
-      ? 'Massimale su 1 ripetizione, bilanciere incluso.'
-      : 'Solo la zavorra aggiunta, per 1 ripetizione. Deve essere maggiore di 0.';
-  return `Da ${opt.min} a ${opt.max} ${opt.measure === 'reps' ? 'ripetizioni' : 'secondi'}.`;
+  if (opt.measure === 'kg') return opt.load === 'bilanciere' ? T.oneRepMaxHint : T.addedWeightHint;
+  return T.rangeHint(opt.min, opt.max, opt.measure === 'reps');
 }
 
 /** Campo a cui appartiene un errore di `validateRecord`. */
@@ -263,20 +227,20 @@ export const errorField = (err: ValidationError): 'value' | 'bodyweight' | 'entr
 export function validationMessage(err: ValidationError, opt?: Pick<EntryOption, 'measure' | 'load' | 'min' | 'max'>): string {
   switch (err) {
     case 'not-a-number':
-      return 'Inserisci un numero';
+      return T.notANumber;
     case 'not-integer':
-      return 'Solo numeri interi';
+      return T.notInteger;
     case 'below-min':
-      if (opt?.measure === 'kg') return opt.load === 'bilanciere' ? 'Il massimale deve essere maggiore di 0' : 'La zavorra deve essere maggiore di 0';
-      return opt ? `Il minimo è ${num(opt.min)} ${UNIT[opt.measure]}` : 'Valore troppo basso';
+      if (opt?.measure === 'kg') return opt.load === 'bilanciere' ? T.oneRepMaxZero : T.addedWeightZero;
+      return opt ? T.min(`${num(opt.min)} ${T.unit(opt.measure, opt.min)}`) : T.tooLow;
     case 'above-max':
-      return opt ? `Il massimo è ${num(opt.max)} ${UNIT[opt.measure]}` : 'Valore troppo alto';
+      return opt ? T.max(`${num(opt.max)} ${T.unit(opt.measure, opt.max)}`) : T.tooHigh;
     case 'bodyweight-missing':
-      return 'Inserisci il tuo peso corporeo';
+      return T.bodyweightMissing;
     case 'bodyweight-out-of-range':
-      return `Il peso corporeo va tra ${LIMITS.minBodyweightKg} e ${LIMITS.maxBodyweightKg} kg`;
+      return T.bodyweightRange(LIMITS.minBodyweightKg, LIMITS.maxBodyweightKg);
     default:
-      return 'Esercizio non valido';
+      return T.invalidExercise;
   }
 }
 
@@ -307,11 +271,11 @@ export function lastBodyweight(records: readonly { bodyweightKg: number | null; 
  */
 export function celebrations(before: LevelSummary, after: LevelSummary): string[] {
   const out: string[] = [];
-  if (rank(after.band) > rank(before.band)) out.push(`Livello generale: ${after.name}`);
+  if (rank(after.band) > rank(before.band)) out.push(T.overallLevel(after.name));
   const prev = new Map([before.skill, before.zavorre, before.altro].flatMap((s) => s.exercises).map((e) => [e.exerciseId, e]));
   for (const e of [after.skill, after.zavorre, after.altro].flatMap((s) => s.exercises)) {
     const p = prev.get(e.exerciseId);
-    if (p && rank(e.band) > rank(p.band)) out.push(`Sei ${e.name} in ${exerciseName(e.exerciseId)}`);
+    if (p && rank(e.band) > rank(p.band)) out.push(T.levelUp(e.name, exerciseName(e.exerciseId)));
   }
   return out;
 }
@@ -344,7 +308,7 @@ export interface Ladder {
   rows: LadderRow[];
   /** Punti (o percentuale, nell'Endurance) di chi guarda in questa scala. */
   points: number;
-  /** Unità delle fasce. */
+  /** Unità delle fasce (identificativo: il testo mostrato lo scrive chi disegna). */
   unit: 'punti' | '%';
   /** Prossimo livello e quanto manca per entrarci; null a Leggenda. */
   next: { name: string; missing: number; from: number } | null;
@@ -380,9 +344,9 @@ export function enduranceInBand(percent: number): number {
 
 /** Riga "cosa manca" sotto un livello: "Mancano 119 punti per Elite", "Elite dal 61%", "Livello più alto". */
 export function nextText(l: Pick<Ladder, 'next' | 'unit'>): string {
-  if (!l.next) return 'Hai raggiunto il livello più alto';
-  if (l.unit === '%') return `${l.next.name} dal ${l.next.from}%`;
-  return l.next.missing === 1 ? `Manca 1 punto per ${l.next.name}` : `Mancano ${l.next.missing.toLocaleString(locale)} punti per ${l.next.name}`;
+  if (!l.next) return T.topLevel;
+  if (l.unit === '%') return T.fromPercent(l.next.name, l.next.from);
+  return T.missing(l.next.missing, l.next.name);
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -410,13 +374,13 @@ export function sectionTabs(summary: Record<'skill' | 'zavorre', { name: string;
   return SECTIONS.map((s): SectionTab => {
     if (s.id === 'skill' || s.id === 'zavorre') {
       const sec = summary[s.id];
-      return { id: s.id, name: s.name, sub: sec.name, aria: `${s.name}: ${sec.name}, ${sec.points ?? 0} punti su 600` };
+      return { id: s.id, name: s.name, sub: sec.name, aria: T.tabAria(s.name, sec.name, sec.points ?? 0) };
     }
     if (s.id === 'endurance') {
       const m = enduranceMean(places);
-      return { id: s.id, name: s.name, sub: m ? m.name : 'Nessuno', aria: m ? `${s.name}: ${m.name}, media ${m.percent}%` : `${s.name}: nessun record` };
+      return { id: s.id, name: s.name, sub: m ? m.name : NO_BAND_NAME, aria: m ? T.averageAria(s.name, m.name, m.percent) : T.noRecordAria(s.name) };
     }
-    return { id: s.id, name: s.name, sub: '–', aria: `${s.name}: esercizi senza punteggio di sezione` };
+    return { id: s.id, name: s.name, sub: '–', aria: T.otherAria(s.name) };
   });
 }
 
@@ -443,13 +407,14 @@ export function sectionFocus(id: SectionId, summary: Pick<LevelSummary, 'skill' 
   if (id === 'skill' || id === 'zavorre') {
     const sec = summary[id];
     const label = sectionName(id);
-    return { label, band: sec.band, name: sec.name, percent: sec.percent, scope: id, aria: sec.band ? `${label}: ${sec.percent}% del livello ${sec.name}` : `${label}: nessun livello` };
+    return { label, band: sec.band, name: sec.name, percent: sec.percent, scope: id, aria: sec.band ? T.focusAria(label, sec.percent, sec.name) : T.noLevelAria(label) };
   }
   if (id === 'endurance') {
     const m = enduranceMean(places);
-    return { label: 'Endurance', band: m?.band ?? null, name: m?.name ?? 'Nessuno', percent: m?.percent ?? 0, scope: 'endurance', aria: m ? `Endurance: ${m.name}, media ${m.percent}%` : 'Endurance: nessun record' };
+    const label = TERM.endurance;
+    return { label, band: m?.band ?? null, name: m?.name ?? NO_BAND_NAME, percent: m?.percent ?? 0, scope: 'endurance', aria: m ? T.averageAria(label, m.name, m.percent) : T.noRecordAria(label) };
   }
-  return { label: 'Totale', band: summary.band, name: summary.name, percent: summary.percent, scope: 'generale', aria: `Totale: ${summary.percent}% del livello ${summary.name}` };
+  return { label: TERM.total, band: summary.band, name: summary.name, percent: summary.percent, scope: 'generale', aria: T.focusAria(TERM.total, summary.percent, summary.name) };
 }
 
 /** Barra di un esercizio a punti. */
@@ -466,15 +431,15 @@ export function exerciseBar(ex: Pick<ExerciseScore, 'exerciseId' | 'band' | 'nam
   const name = exerciseName(ex.exerciseId);
   return {
     name,
-    sub: `${ex.name} · ${ex.points} pt`,
+    sub: `${ex.name} · ${ex.points} ${T.pt(ex.points)}`,
     percent: ex.percent,
-    aria: ex.band ? `${name}: ${ex.name} al ${ex.percent}%, ${ex.points} punti su 600` : `${name}: nessun livello, 0 punti su 600`,
+    aria: ex.band ? T.barAria(name, ex.name, ex.percent, ex.points) : T.barNoLevelAria(name),
   };
 }
 
 /** Dato reale di un record di Endurance: "42 reps · 95 kg" (il peso è suo: lo vede). */
 export const enduranceRealText = (best: { reps: number; bodyweightKg: number | null }) =>
-  `${best.reps} reps${best.bodyweightKg !== null ? ` · ${num(best.bodyweightKg)} kg` : ''}`;
+  `${T.realReps(best.reps)}${best.bodyweightKg !== null ? ` · ${num(best.bodyweightKg)} kg` : ''}`;
 
 /** Barra di un esercizio di Endurance. */
 export interface EnduranceBar {
@@ -504,10 +469,10 @@ export function enduranceBar(
   const real = best ? enduranceRealText(best) : null;
   if (place) {
     const level = enduranceLevelOf(place.percent).name;
-    const position = `${place.position}°`;
-    return { name, sub: level, percent: place.percent, position, real, aria: `${name}: ${level}, ${place.percent}%, ${position} su ${place.participants}${real ? `. Record ${real}` : ''}` };
+    const position = T.place(place.position);
+    return { name, sub: level, percent: place.percent, position, real, aria: `${T.placeAria(name, level, place.percent, position, place.participants)}${real ? `. Record ${real}` : ''}` };
   }
-  const sub = !best ? 'Nessun record' : state === 'loading' ? 'Leggo la classifica…' : state === 'error' ? 'Classifica non disponibile' : 'In attesa della classifica';
+  const sub = !best ? T.noRecord : state === 'loading' ? T.readingBoard : state === 'error' ? T.boardUnavailable : T.waitingBoard;
   return { name, sub, percent: null, position: null, real, aria: `${name}: ${sub}${real ? `. Record ${real}` : ''}` };
 }
 
@@ -551,9 +516,5 @@ export function weightNotice(records: readonly LevelRecord[]): WeightNotice | nu
   const noWeight = bad.length - notCounting;
   const found = new Set(bad.map((r) => chainSection(r.chainId)));
   const sections = (['skill', 'zavorre', 'altro'] as const).filter((s) => found.has(s));
-  const parts = [
-    notCounting ? `${notCounting} ${notCounting === 1 ? 'record a carico non conta' : 'record a carico non contano'}` : null,
-    noWeight ? `${noWeight} ${noWeight === 1 ? 'record conta' : 'record contano'} come a 60 kg` : null,
-  ].filter(Boolean);
-  return { notCounting, noWeight, sections, text: `Manca il peso corporeo: ${parts.join(', ')}. Correggili col tuo peso.` };
+  return { notCounting, noWeight, sections, text: T.weightNotice(notCounting, noWeight) };
 }

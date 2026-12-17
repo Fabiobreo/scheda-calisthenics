@@ -1,9 +1,11 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useToast } from '../../app/toast';
+import { UI_TEXT } from '../../components/text';
 import { Field, SearchField, Seg } from '../../components/ui';
 import { useCreateExercise, useUpdateExercise } from '../../data/hooks';
 import { CATEGORY_LABEL, MEASURE_LABEL, MEASURES, type CatalogExercise, type Exercise, type Measure } from '../../data/types';
 import { byCategory, matchCatalog, searchCatalog } from '../../lib/catalog';
+import { EX_TEXT as T } from './text';
 
 /**
  * Foglio dal basso della pagina Esercizi (ticket 35), come quello del record: Esc o un tocco fuori chiudono, il fuoco
@@ -36,7 +38,7 @@ export function Sheet({ title, onClose, alert, className, children }: { title: s
           <h2 id={id} ref={head} tabIndex={-1}>
             {title}
           </h2>
-          <button type="button" className="x" onClick={onClose} aria-label="Chiudi">
+          <button type="button" className="x" onClick={onClose} aria-label={UI_TEXT.close}>
             ×
           </button>
         </div>
@@ -83,19 +85,19 @@ export function AddSheet({ catalog, exercises, onClose }: { catalog: CatalogExer
   };
 
   return (
-    <Sheet title="Aggiungi esercizio" onClose={onClose} className={tab === 'catalog' ? 'cat' : undefined}>
+    <Sheet title={T.addExercise} onClose={onClose} className={tab === 'catalog' ? 'cat' : undefined}>
       <Seg
-        label="Da dove"
+        label={T.source}
         value={tab}
         options={[
-          { v: 'catalog', l: 'Catalogo' },
-          { v: 'custom', l: 'Personalizzato' },
+          { v: 'catalog', l: T.catalog },
+          { v: 'custom', l: T.custom },
         ]}
         onChange={setTab}
       />
       {tab === 'catalog' ? (
         <>
-          <SearchField label="Cerca nel catalogo" hideLabel placeholder="Cerca nel catalogo…" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <SearchField label={T.searchCatalog} hideLabel placeholder={T.searchCatalogPlaceholder} value={query} onChange={(e) => setQuery(e.target.value)} />
           <div className="cat-list">
             {groups.map((g) => (
               <section key={g.label} aria-label={g.label}>
@@ -108,10 +110,10 @@ export function AddSheet({ catalog, exercises, onClose }: { catalog: CatalogExer
                         <button type="button" className={`cat-row${done ? ' done' : ''}`} aria-disabled={done || undefined} onClick={() => add(c)}>
                           <span className="cat-name">
                             {c.name}
-                            {c.measure === 'time' && <small>A tempo</small>}
+                            {c.measure === 'time' && <small>{T.timed}</small>}
                           </span>
                           <span className="cat-add" aria-hidden={!done}>
-                            {done ? 'Aggiunto' : '+'}
+                            {done ? T.added : '+'}
                           </span>
                         </button>
                       </li>
@@ -123,7 +125,7 @@ export function AddSheet({ catalog, exercises, onClose }: { catalog: CatalogExer
             {!shown.length &&
               (free.length ? (
                 <div className="cat-none">
-                  <p className="hint">Nessun esercizio con questo nome nel catalogo.</p>
+                  <p className="hint">{T.notInCatalog}</p>
                   <button
                     type="button"
                     className="btn small ghost"
@@ -132,11 +134,11 @@ export function AddSheet({ catalog, exercises, onClose }: { catalog: CatalogExer
                       setTab('custom');
                     }}
                   >
-                    Crealo come personalizzato
+                    {T.createCustom}
                   </button>
                 </div>
               ) : (
-                <p className="hint cat-none">Hai già tutti gli esercizi del catalogo. Per altri movimenti scegli "Personalizzato".</p>
+                <p className="hint cat-none">{T.allInCatalog}</p>
               ))}
           </div>
         </>
@@ -145,15 +147,15 @@ export function AddSheet({ catalog, exercises, onClose }: { catalog: CatalogExer
           initialName={custom}
           exercises={exercises}
           catalog={catalog}
-          saveLabel="Aggiungi esercizio"
-          hint="Solo per movimenti che non sono nel catalogo."
+          saveLabel={T.addExercise}
+          hint={T.customHint}
           onCancel={onClose}
           onSave={(v) => {
             // un nome del catalogo va preso dal catalogo: stesso esercizio per tutti, grafici confrontabili
             const known = matchCatalog(catalog, v.name);
             if (known) {
               create.mutate({ catalogId: known.id, name: known.name, inRecords: v.inRecords, measure: known.measure });
-              toast(`"${known.name}" è nel catalogo: l'ho aggiunto da lì`);
+              toast(T.addedFromCatalog(known.name));
             } else create.mutate({ catalogId: null, ...v });
             onClose();
           }}
@@ -165,15 +167,15 @@ export function AddSheet({ catalog, exercises, onClose }: { catalog: CatalogExer
 
 /** "Modifica" dal menu "⋯": nome e misura per i personalizzati, per tutti "Mostra nei record personali". */
 export function EditSheet({ exercise, exercises, catalog, hasEntries, onClose }: { exercise: Exercise; exercises: Exercise[]; catalog: CatalogExercise[]; hasEntries: boolean; onClose: () => void }) {
-  const update = useUpdateExercise('Modifiche salvate');
+  const update = useUpdateExercise(T.changesSaved);
   return (
-    <Sheet title="Modifica esercizio" onClose={onClose}>
+    <Sheet title={T.editExercise} onClose={onClose}>
       <ExerciseForm
         editing={exercise}
         measureLocked={hasEntries}
         exercises={exercises}
         catalog={catalog}
-        saveLabel="Salva modifiche"
+        saveLabel={T.saveChanges}
         onCancel={onClose}
         onSave={(v) => {
           // un esercizio del catalogo tiene nome e misura della voce
@@ -217,14 +219,14 @@ function ExerciseForm({
     e.preventDefault();
     if (fromCatalog) return onSave({ name: editing!.name, inRecords, measure: editing!.measure });
     const n = name.trim();
-    if (!n) return setErr("Scrivi il nome dell'esercizio");
-    if (n.length > 80) return setErr('Nome troppo lungo');
+    if (!n) return setErr(T.writeName);
+    if (n.length > 80) return setErr(T.nameTooLong);
     const twin = exercises.find((x) => x.id !== editing?.id && sameName(x.name, n));
-    if (twin) return setErr(twin.archivedAt ? `"${twin.name}" esiste già tra gli archiviati: ripristinalo` : `"${twin.name}" esiste già`);
+    if (twin) return setErr(twin.archivedAt ? T.existsArchived(twin.name) : T.exists(twin.name));
     if (!editing) {
       const known = matchCatalog(catalog, n);
       const got = known && exercises.find((x) => x.catalogId === known.id);
-      if (got) return setErr(got.archivedAt ? `"${got.name}" ce l'hai già tra gli archiviati: ripristinalo` : `"${got.name}" ce l'hai già`);
+      if (got) return setErr(got.archivedAt ? T.haveArchived(got.name) : T.have(got.name));
     }
     onSave({ name: n, inRecords, measure: measureLocked && editing ? editing.measure : measure });
   };
@@ -234,12 +236,12 @@ function ExerciseForm({
       {fromCatalog ? (
         <p className="pname">
           {editing!.name}
-          <small className="ex-tag">{['Dal catalogo', editing!.measure === 'time' && 'A tempo'].filter(Boolean).join(' · ')}</small>
+          <small className="ex-tag">{[T.fromCatalog, editing!.measure === 'time' && T.timed].filter(Boolean).join(' · ')}</small>
         </p>
       ) : (
         <>
           <Field
-            label="Nome"
+            label={T.name}
             value={name}
             autoComplete="off"
             // qui il fuoco sul nome ha senso: chi apre questa scheda vuole scrivere
@@ -253,16 +255,16 @@ function ExerciseForm({
             }}
           />
           <div className="fld">
-            <span>Si misura in</span>
+            <span>{T.measuredIn}</span>
             {measureLocked ? (
               <>
                 <p className="pname">{MEASURE_LABEL[measure]}</p>
-                <span className="fld-hint">Ha già delle registrazioni: la misura non si cambia più, così storico e grafici restano coerenti.</span>
+                <span className="fld-hint">{T.measureLocked}</span>
               </>
             ) : (
               <>
-                <Seg label="Si misura in" value={measure} options={MEASURES.map((m) => ({ v: m, l: MEASURE_LABEL[m] }))} onChange={setMeasure} />
-                <span className="fld-hint">Secondi per le tenute (plank, L-sit, verticale…). Dopo la prima registrazione non si cambia più.</span>
+                <Seg label={T.measuredIn} value={measure} options={MEASURES.map((m) => ({ v: m, l: MEASURE_LABEL[m] }))} onChange={setMeasure} />
+                <span className="fld-hint">{T.measureHint}</span>
               </>
             )}
           </div>
@@ -270,12 +272,12 @@ function ExerciseForm({
       )}
       <label className="check-row">
         <input type="checkbox" checked={inRecords} onChange={(e) => setInRecords(e.target.checked)} />
-        Mostra nei record personali
+        {T.inRecords}
       </label>
       <div className="row">
         <button className="btn">{saveLabel}</button>
         <button type="button" className="btn ghost" onClick={onCancel}>
-          Annulla
+          {UI_TEXT.cancel}
         </button>
       </div>
     </form>

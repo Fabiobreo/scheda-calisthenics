@@ -1,4 +1,5 @@
 import type { Entry, LevelRecordRow, PlanItem } from '../data/types';
+import { ADHERENCE_TEXT as T } from './adherence.text';
 import { addDays, DAY_SHORT, daysBetween, mondayOf, parseDate, shortDate, weekdayIndex } from './dates';
 import { byDay, offPlan, weekItems } from './plan';
 import { chrono, recordEntryIds } from './stats';
@@ -78,15 +79,14 @@ export function adherence(plan: PlanItem[], entries: Entry[], today: string, wee
 
 /** "3 di 5 (60%)", con "1 spostato" se ce ne sono. */
 export function adherenceText(a: Adherence): string {
-  if (a.pct === null) return 'niente da fare finora';
-  const moved = a.moved ? `, ${a.moved} ${a.moved === 1 ? 'spostato' : 'spostati'}` : '';
-  return `${a.pct}% · ${a.done + a.moved} di ${a.due}${moved}`;
+  if (a.pct === null) return T.nothingDue;
+  return T.summary(a.pct, a.done + a.moved, a.due, a.moved);
 }
 
 /** "Spostato: fatto mer 4". */
 export function movedText(date: string): string {
   const d = parseDate(date);
-  return `Spostato: fatto ${DAY_SHORT[weekdayIndex(d)].toLowerCase()} ${d.getDate()}`;
+  return T.moved(DAY_SHORT[weekdayIndex(d)], d.getDate());
 }
 
 /** Ultimo allenamento registrato fino a oggi. */
@@ -133,14 +133,14 @@ export function athleteAlerts({
   const idle = last === null ? null : daysBetween(last, today);
   const hadPlan = plan.some((p) => p.date >= since && p.date < today);
   if (hadPlan && (idle === null || idle >= ALERT_DAYS))
-    out.push({ kind: 'inactive', text: idle === null ? 'Non ha ancora registrato allenamenti' : `Fermo da ${idle} giorni (ultimo allenamento ${shortDate(last!)})` });
+    out.push({ kind: 'inactive', text: idle === null ? T.neverTrained : T.inactive(idle, shortDate(last!)) });
 
   const lastWeek = summarizeStatuses(weekStatuses(plan, entries, addDays(mondayOf(today), -7), today).values());
   if (lastWeek.pct !== null && lastWeek.pct < 50)
-    out.push({ kind: 'low-week', text: `Settimana scorsa: ${lastWeek.pct}% del programma (${lastWeek.done + lastWeek.moved} di ${lastWeek.due})` });
+    out.push({ kind: 'low-week', text: T.lowWeek(lastWeek.pct, lastWeek.done + lastWeek.moved, lastWeek.due) });
 
   const until = addDays(today, ALERT_DAYS);
-  if (!plan.some((p) => p.date > today && p.date <= until)) out.push({ kind: 'no-plan', text: `Niente in programma nei prossimi ${ALERT_DAYS} giorni` });
+  if (!plan.some((p) => p.date > today && p.date <= until)) out.push({ kind: 'no-plan', text: T.noPlan(ALERT_DAYS) });
 
   // record: di livello, o allenamenti che hanno battuto un record (non la prima volta di un esercizio)
   const recent = (d: string) => d > since && d <= today;
@@ -157,14 +157,10 @@ export function athleteAlerts({
   }
   for (const id of recordEntryIds(done)) {
     const e = done.find((x) => x.id === id)!;
-    if (!firsts.has(id) && recent(e.date)) names.push(nameOf(e.exerciseId) ?? 'esercizio rimosso');
+    if (!firsts.has(id) && recent(e.date)) names.push(nameOf(e.exerciseId) ?? T.removedExercise);
   }
   const unique = [...new Set(names)];
-  if (unique.length)
-    out.push({
-      kind: 'record',
-      text: `${unique.length === 1 ? 'Nuovo record' : 'Nuovi record'}: ${unique.slice(0, 3).join(', ')}${unique.length > 3 ? ` e altri ${unique.length - 3}` : ''}`,
-    });
+  if (unique.length) out.push({ kind: 'record', text: T.records(unique.length, unique.slice(0, 3)) });
   return out;
 }
 

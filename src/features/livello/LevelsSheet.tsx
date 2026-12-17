@@ -2,33 +2,35 @@ import { useState } from 'react';
 import { Sheet } from '../../components/Sheet';
 import { Select } from '../../components/ui';
 import type { LevelRow } from '../../data/hooks';
-import { locale } from '../../lib/lang';
-import { ENDURANCE, EXERCISES, enduranceAverage, enduranceLevelOf, type EnduranceId, type LevelPosition, type LevelSummary } from '../../lib/levels';
-import { enduranceInBand, isEnduranceScope, ladder, nextText, type LadderScope, type Places } from './levelView';
-
-const pts = (n: number) => n.toLocaleString(locale);
+import { BAND_NAMES, ENDURANCE, EXERCISES, enduranceAverage, enduranceLevelOf, levelOf, type EnduranceId, type LevelPosition, type LevelSummary } from '../../lib/levels';
+import { TERM } from '../../lib/terms';
+import { enduranceInBand, isEnduranceScope, ladder, nextText, sectionName, type LadderScope, type Places } from './levelView';
+import { LIVELLO_TEXT as T } from './text';
 
 const OPTIONS: { v: LadderScope; l: string }[] = [
-  { v: 'generale', l: 'Generale (Skill + Zavorre)' },
-  { v: 'skill', l: 'Skill' },
-  { v: 'zavorre', l: 'Zavorre' },
-  { v: 'endurance', l: 'Endurance (media)' },
+  { v: 'generale', l: T.overallScope },
+  { v: 'skill', l: sectionName('skill') },
+  { v: 'zavorre', l: sectionName('zavorre') },
+  { v: 'endurance', l: T.enduranceAverage },
   ...EXERCISES.map((e) => ({ v: e.id as LadderScope, l: e.name })),
-  ...ENDURANCE.map((e) => ({ v: `endurance-${e.id}` as LadderScope, l: `Endurance · ${e.name}` })),
+  ...ENDURANCE.map((e) => ({ v: `endurance-${e.id}` as LadderScope, l: `${TERM.endurance} · ${e.name}` })),
 ];
+
+/** Nessun livello (0 punti, nessun record): il "Nessuno" del motore. */
+const NONE = { ...levelOf(0), points: 0 };
 
 /** Livello e valore di una scala: punti per generale, sezioni ed esercizi; percentuale per l'Endurance. */
 function positionOf(summary: LevelSummary<LevelRow>, places: Places, scope: LadderScope): LevelPosition & { points: number } {
   if (scope === 'generale') return { band: summary.band, name: summary.name, percent: summary.percent, points: summary.total };
   if (scope === 'skill' || scope === 'zavorre') return { ...summary[scope], points: summary[scope].points ?? 0 };
   if (scope === 'endurance') {
-    if (!ENDURANCE.some((e) => places?.[e.id])) return { band: null, name: 'Nessuno', percent: 0, points: 0 };
+    if (!ENDURANCE.some((e) => places?.[e.id])) return NONE;
     const avg = enduranceAverage(ENDURANCE.map((e) => places?.[e.id]?.percent ?? 0));
     return { band: avg.band, name: avg.name, percent: enduranceInBand(avg.percent), points: avg.percent };
   }
   if (isEnduranceScope(scope)) {
     const p = places?.[scope.slice('endurance-'.length) as EnduranceId];
-    if (!p) return { band: null, name: 'Nessuno', percent: 0, points: 0 };
+    if (!p) return NONE;
     return { ...enduranceLevelOf(p.percent), percent: enduranceInBand(p.percent), points: p.percent };
   }
   return [summary.skill, summary.zavorre, summary.altro].flatMap((s) => s.exercises).find((e) => e.exerciseId === scope)!;
@@ -47,20 +49,20 @@ export function LevelsSheet({ summary, places, initial = 'generale', onClose }: 
   const [scope, setScope] = useState<LadderScope>(initial);
   const pos = positionOf(summary, places, scope);
   const l = ladder(scope, pos.band, pos.points);
-  const unit = (n: number) => (l.unit === '%' ? `${n}%` : `${pts(n)} punti`);
+  const unit = (n: number) => (l.unit === '%' ? `${n}%` : T.points(n));
 
   return (
     <Sheet
-      title="I livelli"
-      sub="Da Base a Leggenda. Generale: 200 punti a livello. Sezioni ed esercizi: 100 punti a livello. Endurance: la tua percentuale su tutti gli utenti."
+      title={T.levels}
+      sub={T.levelsSub(BAND_NAMES.base, BAND_NAMES.leggenda)}
       className="lvl-sheet"
       onClose={onClose}
     >
       <div className="lvl-scope">
-        <Select label="Scala" value={scope} options={OPTIONS} onChange={setScope} />
+        <Select label={T.scale} value={scope} options={OPTIONS} onChange={setScope} />
       </div>
       <p className="lvl-now">
-        <b>{titleOf(scope)}</b>: {pos.band ? `${pos.name} ${pos.percent}%` : 'nessun livello'} · {unit(l.points)}
+        <b>{titleOf(scope)}</b>: {pos.band ? `${pos.name} ${pos.percent}%` : T.noLevel} · {unit(l.points)}
         <br />
         {nextText(l)}
       </p>
@@ -72,10 +74,10 @@ export function LevelsSheet({ summary, places, initial = 'generale', onClose }: 
             </span>
             <span className="lvl-name">
               {r.name}
-              {r.state === 'current' && <small> · sei qui</small>}
-              {r.state === 'done' && <span className="sr-only"> (superato)</span>}
+              {r.state === 'current' && <small>{T.youAreHere}</small>}
+              {r.state === 'done' && <span className="sr-only">{T.passed}</span>}
             </span>
-            <span className="lvl-range">{l.unit === '%' ? `${r.from}–${r.to}%` : `${pts(r.from)}–${pts(r.to)} punti`}</span>
+            <span className="lvl-range">{l.unit === '%' ? `${r.from}–${r.to}%` : T.pointsRange(r.from, r.to)}</span>
             {r.state === 'current' && (
               <span className="zbar thin" aria-hidden="true">
                 {pos.percent > 0 && <i style={{ width: `${pos.percent}%` }} />}

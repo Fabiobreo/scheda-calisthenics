@@ -1,14 +1,17 @@
 import { DEFAULT_REST, type Entry, type ExerciseType, type Measure, type PlanItem, type Scheme, type WorkSet } from '../data/types';
 import { addDays, daysBetween, mondayOf } from './dates';
+import { numInput } from './format';
+import { LIB_TEXT } from './text';
 
 export type Metric = 'peso' | 'reps' | 'volume' | 'media' | 'secondi';
 
-export const METRICS: Record<Metric, { label: string; unit: string }> = {
-  peso: { label: 'Peso', unit: 'kg' },
-  reps: { label: 'Rip. totali', unit: 'rip.' },
-  volume: { label: 'Volume', unit: 'kg' },
-  media: { label: 'Tenuta media', unit: 's' },
-  secondi: { label: 'Tenuta totale', unit: 's' },
+/** Etichetta e unità di ogni metrica, nella lingua dell'app; `one` è l'unità dopo 1 ("1 rep" in inglese). */
+export const METRICS: Record<Metric, { label: string; unit: string; one: string }> = {
+  peso: { label: LIB_TEXT.weight, unit: 'kg', one: 'kg' },
+  reps: { label: LIB_TEXT.totalReps, unit: LIB_TEXT.reps, one: LIB_TEXT.rep },
+  volume: { label: LIB_TEXT.volume, unit: 'kg', one: 'kg' },
+  media: { label: LIB_TEXT.avgHold, unit: 's', one: 's' },
+  secondi: { label: LIB_TEXT.totalHold, unit: 's', one: 's' },
 };
 
 /**
@@ -205,12 +208,14 @@ export function lastRecordStep(entries: Entry[], exerciseId: string): RecordStep
   if (!prev) return { date: last.date, gain: null };
   const a = bestSet(last.sets)!;
   const b = bestSet(prev.sets)!;
-  const num = (v: number) => String(Math.round(v * 100) / 100).replace('.', ',');
+  // virgola in italiano, punto in inglese; "+1 rep" al singolare in inglese
+  const num = (v: number) => numInput(Math.round(v * 100) / 100);
+  const reps = a.reps - b.reps;
   const gain =
     a.weight !== b.weight
       ? `+${num(a.weight - b.weight)} kg`
       : a.reps !== b.reps
-        ? `+${a.reps - b.reps} rip.`
+        ? `+${reps} ${reps === 1 ? LIB_TEXT.rep : LIB_TEXT.reps}`
         : `+${a.seconds - b.seconds} s`;
   return { date: last.date, gain };
 }

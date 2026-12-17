@@ -19,6 +19,7 @@ import {
   EXERCISES,
   LIMITS,
   MIN_ROOF_GAP_KG,
+  NO_BAND_NAME,
   REF_KG,
   TOTAL_MAX,
   type BandId,
@@ -284,7 +285,7 @@ export function scoreChain<R extends LevelRecord>(chainId: ChainId, records: rea
 }
 
 function position(points: number, width: number, zeroIsBase: boolean): LevelPosition {
-  if (points <= 0 && !zeroIsBase) return { band: null, name: 'Nessuno', percent: 0 };
+  if (points <= 0 && !zeroIsBase) return { band: null, name: NO_BAND_NAME, percent: 0 };
   const i = Math.min(BAND_ORDER.length - 1, Math.max(0, Math.ceil(points / width) - 1));
   const percent = Math.min(100, Math.max(0, Math.floor(((points - i * width) / width) * 100 + EPS)));
   return { band: BAND_ORDER[i], name: BAND_NAMES[BAND_ORDER[i]], percent };

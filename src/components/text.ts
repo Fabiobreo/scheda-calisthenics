@@ -30,6 +30,7 @@ export const UI_TEXT = texts({
     country: 'Nazione',
     province: 'Provincia',
     placeSaved: 'Luogo salvato',
+    region: (name: string) => `Regione: ${name}`,
 
     // ShareWorkout.tsx
     sharedDone: 'Condiviso con chi ti segue.',
@@ -73,6 +74,7 @@ export const UI_TEXT = texts({
     country: 'Country',
     province: 'Province',
     placeSaved: 'Location saved',
+    region: (name) => `Region: ${name}`,
 
     sharedDone: 'Shared with your followers.',
     workoutOf: (day) => `${day}’s workout`,

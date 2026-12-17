@@ -10,6 +10,7 @@
  * Ogni esercizio a punti va da 0 a 600, 100 punti per livello. Qui ci sono solo numeri: il modo di applicarli sta in
  * `engine.ts`.
  */
+import { RULES_TEXT } from './rules.text';
 
 export type SectionId = 'skill' | 'zavorre' | 'endurance' | 'altro';
 
@@ -151,6 +152,9 @@ export interface EnduranceRule {
 // ---------------------------------------------------------------------------------------------------------
 // Costanti
 
+/** Nomi mostrati, nella lingua dell'app (`rules.text.ts`); gli identificativi qui sotto non cambiano con la lingua. */
+const N = RULES_TEXT;
+
 /**
  * Versione delle regole: i punti salvati sul server per le classifiche portano questo numero, così al primo avvio
  * ogni app riscrive i suoi con le regole nuove. La v2 era a 2.
@@ -187,14 +191,10 @@ export const LIMITS = {
 
 export const BAND_ORDER: readonly BandId[] = ['base', 'intermedio', 'avanzato', 'elite', 'titano', 'leggenda'];
 
-export const BAND_NAMES: Record<BandId, string> = {
-  base: 'Base',
-  intermedio: 'Intermedio',
-  avanzato: 'Avanzato',
-  elite: 'Elite',
-  titano: 'Titano',
-  leggenda: 'Leggenda',
-};
+export const BAND_NAMES: Record<BandId, string> = N.bands;
+
+/** Nome del "livello" di chi non ne ha uno (0 punti, nessun record): "Nessuno". */
+export const NO_BAND_NAME: string = N.none;
 
 /** Ampiezza di un livello: 100 punti in un esercizio, 200 nel punteggio generale. */
 export const BAND_WIDTH = { exercise: 100, total: 200 } as const;
@@ -270,16 +270,16 @@ export const CHAINS: readonly ChainRule[] = [
   // punti di ogni voce; dentro una catena una voce più avanti dà pieni i punti di quelle sotto.
   {
     id: 'verticale',
-    name: 'Verticale',
+    name: N.chains.verticale,
     cap: 600,
     entries: [
-      E('muro', 'Verticale al muro', 'seconds', null),
-      E('verticale', 'Verticale libera', 'seconds', null),
-      E('oahs-5-dita', 'OAHS assistita 5 dita', 'seconds', null),
-      E('oahs-3-dita', 'OAHS assistita 3 dita', 'seconds', null),
-      E('oahs-1-dito', 'OAHS assistita 1 dito', 'seconds', null),
-      E('oahs-straddle', 'OAHS straddle', 'seconds', null),
-      E('oahs', 'OAHS full', 'seconds', null),
+      E('muro', N.entries.wallHandstand, 'seconds', null),
+      E('verticale', N.entries.freeHandstand, 'seconds', null),
+      E('oahs-5-dita', N.entries.oahs5, 'seconds', null),
+      E('oahs-3-dita', N.entries.oahs3, 'seconds', null),
+      E('oahs-1-dito', N.entries.oahs1, 'seconds', null),
+      E('oahs-straddle', N.entries.oahsStraddle, 'seconds', null),
+      E('oahs', N.entries.oahsFull, 'seconds', null),
     ],
     steps: skill(
       ['base', 'muro', 1, 60, 100],
@@ -295,18 +295,18 @@ export const CHAINS: readonly ChainRule[] = [
   },
   {
     id: 'front-lever',
-    name: 'Front lever',
+    name: N.chains['front-lever'],
     cap: 415,
     entries: [
-      E('inverted-hang', 'Inverted hang', 'seconds', S),
-      E('tuck', 'Tuck', 'seconds', S),
-      E('advanced-tuck', 'Tuck advanced', 'seconds', S),
-      E('one-leg', 'One leg', 'seconds', S),
-      E('straddle', 'Straddle', 'seconds', S),
-      E('half-lay', 'Half lay', 'seconds', S),
-      E('full', 'Full', 'seconds', S),
-      E('wide', 'Wide full', 'seconds', S),
-      E('victorian', 'Victorian alle parallele', 'seconds', S),
+      E('inverted-hang', N.entries.invertedHang, 'seconds', S),
+      E('tuck', N.entries.tuck, 'seconds', S),
+      E('advanced-tuck', N.entries.advancedTuck, 'seconds', S),
+      E('one-leg', N.entries.oneLeg, 'seconds', S),
+      E('straddle', N.entries.straddle, 'seconds', S),
+      E('half-lay', N.entries.halfLay, 'seconds', S),
+      E('full', N.entries.full, 'seconds', S),
+      E('wide', N.entries.wideFull, 'seconds', S),
+      E('victorian', N.entries.victorian, 'seconds', S),
     ],
     steps: skill(
       ['base', 'inverted-hang', 1, 15, 100],
@@ -322,15 +322,15 @@ export const CHAINS: readonly ChainRule[] = [
   },
   {
     id: 'front-lever-touch',
-    name: 'Front lever touch',
+    name: N.chains['front-lever-touch'],
     cap: 185,
     entries: [
-      E('advanced-tuck', 'Tuck advanced', 'seconds', S),
-      E('one-leg', 'One leg', 'seconds', S),
-      E('straddle', 'Straddle', 'seconds', S),
-      E('half-lay', 'Half lay', 'seconds', S),
-      E('full', 'Full', 'seconds', S),
-      E('wide', 'Wide full', 'seconds', S),
+      E('advanced-tuck', N.entries.advancedTuck, 'seconds', S),
+      E('one-leg', N.entries.oneLeg, 'seconds', S),
+      E('straddle', N.entries.straddle, 'seconds', S),
+      E('half-lay', N.entries.halfLay, 'seconds', S),
+      E('full', N.entries.full, 'seconds', S),
+      E('wide', N.entries.wideFull, 'seconds', S),
     ],
     // Il full touch esteso 11–15 s del PDF non c'è più: in Leggenda il wide full touch prende 40 punti e il
     // victorian 60 (Michael, 7/12).
@@ -345,15 +345,15 @@ export const CHAINS: readonly ChainRule[] = [
   },
   {
     id: 'front-lever-pull-up',
-    name: 'Front lever pull ups',
+    name: N.chains['front-lever-pull-up'],
     cap: 240,
     entries: [
-      E('advanced-tuck', 'Tuck advanced', 'reps', R),
-      E('one-leg', 'One leg', 'reps', R),
-      E('straddle', 'Straddle', 'reps', R),
-      E('half-lay', 'Half lay', 'reps', R),
-      E('full', 'Full', 'reps', R),
-      E('wide', 'Wide full', 'reps', R),
+      E('advanced-tuck', N.entries.advancedTuck, 'reps', R),
+      E('one-leg', N.entries.oneLeg, 'reps', R),
+      E('straddle', N.entries.straddle, 'reps', R),
+      E('half-lay', N.entries.halfLay, 'reps', R),
+      E('full', N.entries.full, 'reps', R),
+      E('wide', N.entries.wideFull, 'reps', R),
     ],
     // Il tuck FL pull-up non c'è più (tolto nel PDF; la v2 non lo aveva).
     steps: skill(
@@ -368,18 +368,18 @@ export const CHAINS: readonly ChainRule[] = [
   },
   {
     id: 'front-lever-pulls',
-    name: 'Front lever pulls',
+    name: N.chains['front-lever-pulls'],
     cap: 360,
     entries: [
-      E('skin-the-cat', 'Skin the cat', 'reps', R),
-      E('tuck', 'Tuck', 'reps', R),
-      E('advanced-tuck', 'Tuck advanced', 'reps', R),
-      E('one-leg', 'One leg', 'reps', R),
-      E('straddle', 'Straddle', 'reps', R),
-      E('half-lay', 'Half lay', 'reps', R),
-      E('full', 'Full', 'reps', R),
-      E('wide', 'Wide full', 'reps', R),
-      E('victorian', 'Victorian pulls', 'reps', R),
+      E('skin-the-cat', N.entries.skinTheCat, 'reps', R),
+      E('tuck', N.entries.tuck, 'reps', R),
+      E('advanced-tuck', N.entries.advancedTuck, 'reps', R),
+      E('one-leg', N.entries.oneLeg, 'reps', R),
+      E('straddle', N.entries.straddle, 'reps', R),
+      E('half-lay', N.entries.halfLay, 'reps', R),
+      E('full', N.entries.full, 'reps', R),
+      E('wide', N.entries.wideFull, 'reps', R),
+      E('victorian', N.entries.victorianPulls, 'reps', R),
     ],
     // Skin the cat apre la catena: sta accanto al tuck pulls in Base (scelta nostra, ticket 42).
     steps: skill(
@@ -396,17 +396,17 @@ export const CHAINS: readonly ChainRule[] = [
   },
   {
     id: 'planche',
-    name: 'Planche',
+    name: N.chains.planche,
     cap: 600,
     entries: [
-      E('lean', 'Planche lean', 'seconds', S),
-      E('frog-stand', 'Frog stand', 'seconds', S),
-      E('tuck', 'Tuck', 'seconds', S),
-      E('advanced-tuck', 'Tuck advanced', 'seconds', S),
-      E('one-leg', 'One leg', 'seconds', S),
-      E('straddle', 'Straddle', 'seconds', S),
-      E('full', 'Full', 'seconds', S),
-      E('maltese', 'Maltese', 'seconds', S),
+      E('lean', N.entries.plancheLean, 'seconds', S),
+      E('frog-stand', N.entries.frogStand, 'seconds', S),
+      E('tuck', N.entries.tuck, 'seconds', S),
+      E('advanced-tuck', N.entries.advancedTuck, 'seconds', S),
+      E('one-leg', N.entries.oneLeg, 'seconds', S),
+      E('straddle', N.entries.straddle, 'seconds', S),
+      E('full', N.entries.full, 'seconds', S),
+      E('maltese', N.entries.maltese, 'seconds', S),
     ],
     steps: skill(
       ['base', 'lean', 1, 20, 40],
@@ -422,15 +422,15 @@ export const CHAINS: readonly ChainRule[] = [
   },
   {
     id: 'planche-push-up',
-    name: 'Planche push ups',
+    name: N.chains['planche-push-up'],
     cap: 405,
     entries: [
-      E('pseudo', 'Pseudo planche push up', 'reps', R),
-      E('tuck', 'Tuck', 'reps', R),
-      E('advanced-tuck', 'Tuck advanced', 'reps', R),
-      E('one-leg', 'One leg', 'reps', R),
-      E('straddle', 'Straddle', 'reps', R),
-      E('full', 'Full', 'reps', R),
+      E('pseudo', N.entries.pseudoPlanche, 'reps', R),
+      E('tuck', N.entries.tuck, 'reps', R),
+      E('advanced-tuck', N.entries.advancedTuck, 'reps', R),
+      E('one-leg', N.entries.oneLeg, 'reps', R),
+      E('straddle', N.entries.straddle, 'reps', R),
+      E('full', N.entries.full, 'reps', R),
     ],
     // Full esteso 6–10 (il PDF scrive "5–10": Michael, 7/12).
     steps: skill(
@@ -445,14 +445,14 @@ export const CHAINS: readonly ChainRule[] = [
   },
   {
     id: 'planche-press',
-    name: 'Planche press',
+    name: N.chains['planche-press'],
     cap: 195,
     entries: [
-      E('tuck', 'Tuck', 'reps', R),
-      E('advanced-tuck', 'Tuck advanced', 'reps', R),
-      E('one-leg', 'One leg', 'reps', R),
-      E('straddle', 'Straddle', 'reps', R),
-      E('full', 'Full', 'reps', R),
+      E('tuck', N.entries.tuck, 'reps', R),
+      E('advanced-tuck', N.entries.advancedTuck, 'reps', R),
+      E('one-leg', N.entries.oneLeg, 'reps', R),
+      E('straddle', N.entries.straddle, 'reps', R),
+      E('full', N.entries.full, 'reps', R),
     ],
     steps: skill(
       ['avanzato', 'tuck', 1, 3, 30],
@@ -466,9 +466,9 @@ export const CHAINS: readonly ChainRule[] = [
   // ---- Zavorre: formule Excel del PDF del 6/12. Ogni voce ha il suo esponente (Michael, 7/12).
   {
     id: 'trazioni',
-    name: 'Trazioni',
+    name: N.chains.trazioni,
     cap: 600,
-    entries: [E('australian', 'Australian pull up', 'reps', 0.35), E('ripetizioni', 'Trazioni a ripetizioni', 'reps', 0.48), K('zavorra', 'Trazioni zavorrate', 'zavorra')],
+    entries: [E('australian', N.entries.australian, 'reps', 0.35), E('ripetizioni', N.entries.pullUpReps, 'reps', 0.48), K('zavorra', N.entries.weightedPullUps, 'zavorra')],
     steps: [
       ...ladder(10, ['australian', 1, 15, 100], ['ripetizioni', 1, 7, 200]),
       load('zavorra', 'avanzato', tot(66, 0.9), tot(87, 0.85), tot(105, 0.82), tot(124.2, 0.78), tot(160.5, 0.85, { ref: 66, max: 120 })),
@@ -476,9 +476,9 @@ export const CHAINS: readonly ChainRule[] = [
   },
   {
     id: 'muscle-up',
-    name: 'Muscle up',
+    name: N.chains['muscle-up'],
     cap: 600,
-    entries: [E('ripetizioni', 'Muscle up a ripetizioni', 'reps', 0.25), K('zavorra', 'Muscle up zavorrato', 'zavorra')],
+    entries: [E('ripetizioni', N.entries.muscleUpReps, 'reps', 0.25), K('zavorra', N.entries.weightedMuscleUp, 'zavorra')],
     steps: [
       ...ladder(101, ['ripetizioni', 1, 5, 200]),
       // Ingresso in Avanzato al 5% del peso: 3 kg a 60 kg, sulla sola zavorra.
@@ -487,14 +487,14 @@ export const CHAINS: readonly ChainRule[] = [
   },
   {
     id: 'oap',
-    name: 'OAP',
+    name: N.chains.oap,
     cap: 600,
     entries: [
-      E('avambraccio', 'OAP assistenza mano-avambraccio', 'reps', 0.48),
-      E('bicipite', 'OAP assistenza mano-bicipite', 'reps', 0.48),
-      E('spalla', 'OAP assistenza mano-spalla', 'reps', 0.48),
-      E('ripetizioni', 'OAP libero', 'reps', 1.1),
-      K('zavorra', 'OAP zavorrato', 'zavorra'),
+      E('avambraccio', N.entries.oapForearm, 'reps', 0.48),
+      E('bicipite', N.entries.oapBiceps, 'reps', 0.48),
+      E('spalla', N.entries.oapShoulder, 'reps', 0.48),
+      E('ripetizioni', N.entries.oapFree, 'reps', 1.1),
+      K('zavorra', N.entries.oapWeighted, 'zavorra'),
     ],
     steps: [
       ...ladder(101, ['avambraccio', 1, 5, 200], ['bicipite', 1, 5, 300], ['spalla', 1, 5, 400], ['ripetizioni', 1, 8, 500]),
@@ -504,9 +504,9 @@ export const CHAINS: readonly ChainRule[] = [
   },
   {
     id: 'dip',
-    name: 'Dip',
+    name: N.chains.dip,
     cap: 600,
-    entries: [E('bench-dip', 'Bench dip', 'reps', 0.3), E('ripetizioni', 'Dip a ripetizioni', 'reps', 0.35), K('zavorra', 'Dip zavorrati', 'zavorra')],
+    entries: [E('bench-dip', N.entries.benchDip, 'reps', 0.3), E('ripetizioni', N.entries.dipReps, 'reps', 0.35), K('zavorra', N.entries.weightedDips, 'zavorra')],
     steps: [
       // Dip liberi a 0,35 come nell'Excel: lo 0,48 scritto nella formula del PDF è un refuso (Michael, 7/12).
       ...ladder(10, ['bench-dip', 1, 20, 100], ['ripetizioni', 1, 10, 200]),
@@ -515,14 +515,14 @@ export const CHAINS: readonly ChainRule[] = [
   },
   {
     id: 'hspu',
-    name: 'HSPU',
+    name: N.chains.hspu,
     cap: 600,
     entries: [
-      E('pike-terra', 'Pike push up a terra', 'reps', 0.25),
-      E('pike-rialzo', 'Pike push up su rialzo', 'reps', 0.25),
-      E('muro', 'HSPU a muro', 'reps', 0.32),
-      E('liberi', 'HSPU liberi', 'reps', 0.32),
-      K('zavorra', 'HSPU liberi zavorrati', 'zavorra'),
+      E('pike-terra', N.entries.pikeFloor, 'reps', 0.25),
+      E('pike-rialzo', N.entries.pikeElevated, 'reps', 0.25),
+      E('muro', N.entries.wallHspu, 'reps', 0.32),
+      E('liberi', N.entries.freeHspu, 'reps', 0.32),
+      K('zavorra', N.entries.weightedHspu, 'zavorra'),
     ],
     steps: [
       ...ladder(10, ['pike-terra', 1, 15, 100], ['pike-rialzo', 1, 10, 200], ['muro', 1, 5, 300], ['liberi', 1, 10, 400]),
@@ -534,19 +534,19 @@ export const CHAINS: readonly ChainRule[] = [
   // ---- Altro (carico totale sul bilanciere): invariato dal 3/12.
   {
     id: 'military',
-    name: 'Military',
+    name: N.chains.military,
     cap: 600,
-    entries: [K('massimale', 'Military massimale', 'bilanciere')],
+    entries: [K('massimale', N.entries.militaryMax, 'bilanciere')],
     steps: [load('massimale', 'intermedio', { fixed: 20 }, abs(32, 1.26), abs(45, 1.12), abs(62, 0.93), abs(79, 0.85), abs(97.65, 0.8, { max: 150 }))],
   },
   {
     id: 'panca-piana',
-    name: 'Panca piana',
+    name: N.chains['panca-piana'],
     cap: 600,
     entries: [
       // Il push up vale com'è nei punti, ma il peso si chiede: serve all'Endurance.
-      { id: 'push-up', name: 'Push up', measure: 'reps', norm: null, bodyweight: true },
-      K('massimale', 'Panca piana massimale', 'bilanciere'),
+      { id: 'push-up', name: N.entries.pushUps, measure: 'reps', norm: null, bodyweight: true },
+      K('massimale', N.entries.benchMax, 'bilanciere'),
     ],
     steps: [
       ...ladder(10, ['push-up', 1, 20, 100]),
@@ -555,18 +555,18 @@ export const CHAINS: readonly ChainRule[] = [
   },
   {
     id: 'stacco',
-    name: 'Stacco da terra',
+    name: N.chains.stacco,
     cap: 600,
-    entries: [K('massimale', 'Stacco da terra massimale', 'bilanciere')],
+    entries: [K('massimale', N.entries.deadliftMax, 'bilanciere')],
     steps: [
       load('massimale', 'base', { fixed: 20 }, abs(61, 1.32), abs(86, 1.14), abs(117, 0.99), abs(153, 0.87), abs(191, 0.78), abs(288.75, 0.82, { ref: 66, max: 362.5 })),
     ],
   },
   {
     id: 'squat',
-    name: 'Squat',
+    name: N.chains.squat,
     cap: 600,
-    entries: [E('corpo-libero', 'Squat a corpo libero', 'reps', 0.3), K('massimale', 'Squat massimale', 'bilanciere')],
+    entries: [E('corpo-libero', N.entries.bodyweightSquats, 'reps', 0.3), K('massimale', N.entries.squatMax, 'bilanciere')],
     steps: [
       ...ladder(10, ['corpo-libero', 1, 20, 100]),
       load('massimale', 'intermedio', abs(6, 1), abs(49, 1.5), abs(84, 1.15), abs(129, 0.93), abs(162, 0.84), abs(226.8, 1.15, { ref: 66, max: 340 })),
@@ -578,33 +578,33 @@ export const CHAINS: readonly ChainRule[] = [
 // Sezioni ed esercizi, nell'ordine dei grafici (dall'alto in senso orario)
 
 export const SECTIONS: readonly { id: SectionId; name: string }[] = [
-  { id: 'skill', name: 'Skill' },
-  { id: 'zavorre', name: 'Zavorre' },
-  { id: 'endurance', name: 'Endurance' },
-  { id: 'altro', name: 'Altro' },
+  { id: 'skill', name: N.sections.skill },
+  { id: 'zavorre', name: N.sections.zavorre },
+  { id: 'endurance', name: N.sections.endurance },
+  { id: 'altro', name: N.sections.altro },
 ];
 
 export const EXERCISES: readonly ExerciseRule[] = [
-  { id: 'verticale', section: 'skill', name: 'Verticale', chains: ['verticale'] },
-  { id: 'tirata-statica', section: 'skill', name: 'Skill tirata statica', chains: ['front-lever', 'front-lever-touch'] },
-  { id: 'tirata-dinamica', section: 'skill', name: 'Skill tirata dinamica', chains: ['front-lever-pull-up', 'front-lever-pulls'] },
-  { id: 'spinta-dinamica', section: 'skill', name: 'Skill spinta dinamica', chains: ['planche-push-up', 'planche-press'] },
-  { id: 'spinta-statica', section: 'skill', name: 'Skill spinta statica', chains: ['planche'] },
-  { id: 'trazioni', section: 'zavorre', name: 'Trazioni zavorrate', chains: ['trazioni'] },
-  { id: 'muscle-up', section: 'zavorre', name: 'Muscle up zavorrati', chains: ['muscle-up'] },
-  { id: 'oap', section: 'zavorre', name: 'OAP', chains: ['oap'] },
-  { id: 'dip', section: 'zavorre', name: 'Dip zavorrati', chains: ['dip'] },
-  { id: 'hspu', section: 'zavorre', name: 'HSPU', chains: ['hspu'] },
-  { id: 'military', section: 'altro', name: 'Military', chains: ['military'] },
-  { id: 'panca-piana', section: 'altro', name: 'Panca piana', chains: ['panca-piana'] },
-  { id: 'stacco', section: 'altro', name: 'Stacco da terra', chains: ['stacco'] },
-  { id: 'squat', section: 'altro', name: 'Squat', chains: ['squat'] },
+  { id: 'verticale', section: 'skill', name: N.exercises.verticale, chains: ['verticale'] },
+  { id: 'tirata-statica', section: 'skill', name: N.exercises['tirata-statica'], chains: ['front-lever', 'front-lever-touch'] },
+  { id: 'tirata-dinamica', section: 'skill', name: N.exercises['tirata-dinamica'], chains: ['front-lever-pull-up', 'front-lever-pulls'] },
+  { id: 'spinta-dinamica', section: 'skill', name: N.exercises['spinta-dinamica'], chains: ['planche-push-up', 'planche-press'] },
+  { id: 'spinta-statica', section: 'skill', name: N.exercises['spinta-statica'], chains: ['planche'] },
+  { id: 'trazioni', section: 'zavorre', name: N.exercises.trazioni, chains: ['trazioni'] },
+  { id: 'muscle-up', section: 'zavorre', name: N.exercises['muscle-up'], chains: ['muscle-up'] },
+  { id: 'oap', section: 'zavorre', name: N.exercises.oap, chains: ['oap'] },
+  { id: 'dip', section: 'zavorre', name: N.exercises.dip, chains: ['dip'] },
+  { id: 'hspu', section: 'zavorre', name: N.exercises.hspu, chains: ['hspu'] },
+  { id: 'military', section: 'altro', name: N.exercises.military, chains: ['military'] },
+  { id: 'panca-piana', section: 'altro', name: N.exercises['panca-piana'], chains: ['panca-piana'] },
+  { id: 'stacco', section: 'altro', name: N.exercises.stacco, chains: ['stacco'] },
+  { id: 'squat', section: 'altro', name: N.exercises.squat, chains: ['squat'] },
 ];
 
 /** Endurance, nell'ordine del rombo: Trazioni, Muscle up, Dip, Push ups (Michael, 7/12). Esponenti del PDF del 4/12. */
 export const ENDURANCE: readonly EnduranceRule[] = [
-  { id: 'trazioni', name: 'Trazioni', chainId: 'trazioni', entry: 'ripetizioni', norm: 0.48 },
-  { id: 'muscle-up', name: 'Muscle up', chainId: 'muscle-up', entry: 'ripetizioni', norm: 0.25 },
-  { id: 'dip', name: 'Dip', chainId: 'dip', entry: 'ripetizioni', norm: 0.32 },
-  { id: 'push-up', name: 'Push ups', chainId: 'panca-piana', entry: 'push-up', norm: 0.42 },
+  { id: 'trazioni', name: N.endurance.trazioni, chainId: 'trazioni', entry: 'ripetizioni', norm: 0.48 },
+  { id: 'muscle-up', name: N.endurance['muscle-up'], chainId: 'muscle-up', entry: 'ripetizioni', norm: 0.25 },
+  { id: 'dip', name: N.endurance.dip, chainId: 'dip', entry: 'ripetizioni', norm: 0.32 },
+  { id: 'push-up', name: N.endurance['push-up'], chainId: 'panca-piana', entry: 'push-up', norm: 0.42 },
 ];

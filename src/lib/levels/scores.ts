@@ -8,7 +8,8 @@
  * - le metriche delle classifiche (`SCORE_METRICS`): generale, Skill, Zavorre, i 14 esercizi, i 4 di Endurance;
  * - i limiti di `level_stages` (`stageLimits`), che un test confronta con l'ultima migration.
  */
-import { CHAINS, ENDURANCE, EXERCISES, RULES_VERSION, type EnduranceId, type ExerciseId } from './v3/rules';
+import { TERM } from '../terms';
+import { CHAINS, ENDURANCE, EXERCISES, RULES_VERSION, SECTIONS, type EnduranceId, type ExerciseId } from './v3/rules';
 import { enduranceAverage, enduranceBest, entryOptions, levelOf, totalLevelOf, type LevelPosition, type LevelRecord, type LevelSummary } from './v3/engine';
 
 // ---------------------------------------------------------------------------------------------------------
@@ -35,13 +36,12 @@ export function enduranceOfMetric(m: ScoreMetric): EnduranceId | null {
 /** Colonna di `level_scores` di una metrica a punti: l'identificativo con `_` al posto di `-` ("tirata_statica"). */
 export const scoreColumn = (m: PointMetric): string => m.replace(/-/g, '_');
 
-/** Nome di una metrica: "Generale", "Skill", "Skill tirata statica", "Endurance · Trazioni". */
+/** Nome di una metrica: "Generale", "Skill", "Skill tirata statica", "Endurance · Trazioni" (nella lingua dell'app). */
 export function metricLabel(m: ScoreMetric): string {
-  if (m === 'generale') return 'Generale';
-  if (m === 'skill') return 'Skill';
-  if (m === 'zavorre') return 'Zavorre';
+  if (m === 'generale') return TERM.overall;
+  if (m === 'skill' || m === 'zavorre') return SECTIONS.find((s) => s.id === m)!.name;
   const e = enduranceOfMetric(m);
-  if (e) return `Endurance · ${ENDURANCE.find((x) => x.id === e)?.name ?? e}`;
+  if (e) return `${TERM.endurance} · ${ENDURANCE.find((x) => x.id === e)?.name ?? e}`;
   return EXERCISES.find((x) => x.id === m)?.name ?? m;
 }
 

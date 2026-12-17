@@ -31,6 +31,7 @@ import type {
   RankingRow,
   RankingScope,
 } from '../data/types';
+import { DATA_TEXT } from '../data/text';
 import { RANKING_SCOPES } from '../data/types';
 import {
   ENDURANCE,
@@ -437,7 +438,7 @@ export function createDemoRepo(w: DemoWorld, userId: string): Repo {
     },
     async acceptInvite(code) {
       const t = w.users.find((x) => x.isTrainer && x.inviteCode === code.toUpperCase());
-      if (!t || t.id === me) fail('Codice non valido o scaduto. Chiedine uno nuovo al tuo trainer.');
+      if (!t || t.id === me) fail(DATA_TEXT.inviteInvalid);
       if (!w.links.some((l) => l.active && l.trainerId === t!.id && l.athleteId === me))
         w.links.push({ id: demoId('link'), trainerId: t!.id, athleteId: me, createdAt: new Date().toISOString(), active: true });
     },

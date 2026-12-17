@@ -4,6 +4,8 @@ import { Pentagon } from '../../components/Pentagon';
 import { SectionTabs } from '../../components/SectionTabs';
 import { Skeleton } from '../../components/ui';
 import { useEndurancePlaces, useLevel } from '../../data/hooks';
+import { LIB_TEXT } from '../../lib/text';
+import { COMPARE_TEXT as T } from './compare.text';
 import { compareHead, compareSection, firstName, hasScores, myScores, type Lead } from './compareView';
 import { PROFILE_SECTIONS, scoresSummary, type ProfileSectionId, type ScoresSummary } from './socialView';
 
@@ -42,7 +44,7 @@ export function CompareView({ theirs, name, section, onSection }: { theirs: Scor
         <Skeleton inline />
       ) : level.error ? (
         <p className="empty" role="alert">
-          Non riesco a leggere i tuoi record. Controlla la connessione e riprova.
+          {T.recordsFailed}
         </p>
       ) : (
         <Body mine={mine} theirs={theirs} name={name} section={section} onSection={onSection} enduranceError={places.isError && !places.data} />
@@ -69,13 +71,15 @@ function Body({
   const who = firstName(name);
   const head = compareHead(mine, theirs, name);
   const s = compareSection(mine, theirs, section, name);
-  const unit = section === 'endurance' ? '' : ' pt';
+  const unit = section === 'endurance' ? '' : ` ${LIB_TEXT.pt(0)}`;
   return (
     <>
       {!hasScores(mine) && (
         <div className="notice cmp-none">
           <p>
-            Non hai ancora punti: qui vali 0 ovunque. I punti nascono dai test che inserisci in <Link to="/livello">Livello</Link>.
+            {T.noPointsBefore}
+            <Link to="/livello">{T.noPointsLink}</Link>
+            {T.noPointsAfter}
           </p>
         </div>
       )}
@@ -85,7 +89,7 @@ function Body({
         <div className="cmp-side me">
           <span className="cmp-who">
             <i className="cmp-key me" />
-            <span>Tu</span>
+            <span>{T.you}</span>
             {head.lead !== 'even' && (
               <b className={`cmp-gd${leadClass(head.lead)}`}>
                 <Arrow lead={head.lead} />
@@ -94,7 +98,7 @@ function Body({
             )}
           </span>
           <span className="cmp-score">
-            <b>{head.mine.points}</b> pt · <em>{head.mine.level}</em>
+            <b>{head.mine.points}</b> {LIB_TEXT.pt(mine.general)} · <em>{head.mine.level}</em>
           </span>
         </div>
         <div className="cmp-side them">
@@ -103,12 +107,12 @@ function Body({
             <span>{who}</span>
           </span>
           <span className="cmp-score">
-            <b>{head.theirs.points}</b> pt · <em>{head.theirs.level}</em>
+            <b>{head.theirs.points}</b> {LIB_TEXT.pt(theirs.general)} · <em>{head.theirs.level}</em>
           </span>
         </div>
       </div>
 
-      <SectionTabs tabs={TABS} value={section} onPick={onSection} idPrefix="cmp-tab" panelId="cmp-panel" label="Sezioni del confronto" />
+      <SectionTabs tabs={TABS} value={section} onPick={onSection} idPrefix="cmp-tab" panelId="cmp-panel" label={T.sections} />
 
       <div className="cmp-top">
         <div className="cmp-chart">
@@ -128,12 +132,12 @@ function Body({
               {s.diff !== null && (
                 <p className={`cmp-sec-d${leadClass(s.lead)}`} aria-hidden="true">
                   <Arrow lead={s.lead} />
-                  {s.lead === 'even' ? 'pari' : `${s.diff}${unit}`}
+                  {s.lead === 'even' ? T.even : `${s.diff}${unit}`}
                 </p>
               )}
             </>
           ) : (
-            s.id === 'altro' && <p className="cmp-sec-n">Non conta nel generale</p>
+            s.id === 'altro' && <p className="cmp-sec-n">{T.notInOverall}</p>
           )}
           {/* chi è avanti in quanti esercizi: a vista lo dicono già le righe (Michael, 14/12: «toglierei le scritte») */}
           <p className="sr-only">{s.summary}</p>
@@ -141,7 +145,7 @@ function Body({
       </div>
 
       <div className="cmp-panel" id="cmp-panel" role="tabpanel" aria-labelledby={`cmp-tab-${section}`}>
-        {section === 'endurance' && enduranceError && <p className="hint">Non riesco a leggere la tua Endurance: le tue righe restano senza record finché non torna la rete.</p>}
+        {section === 'endurance' && enduranceError && <p className="hint">{T.enduranceFailed}</p>}
         <ul className="cmp-rows">
           {s.rows.map((r) => (
             <li key={r.key} className="card cmp-row">

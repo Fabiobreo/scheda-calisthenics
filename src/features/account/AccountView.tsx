@@ -6,22 +6,26 @@ import { useRepo, useSession } from '../../app/session';
 import { useToast } from '../../app/toast';
 import { applyUpdate, builtText, fetchLatest, versionState, versionText, type VersionState } from '../../app/version';
 import { PlaceForm } from '../../components/PlaceFields';
+import { UI_TEXT } from '../../components/text';
 import { CardHead, Field, PageTitle, PasswordField, Seg } from '../../components/ui';
 import { useData, useDeleteAccount, useLevel, useProfile, useUpdateProfile } from '../../data/hooks';
 import { BAND_NAMES } from '../../lib/levels';
 import { todayStr } from '../../lib/dates';
 import { supabase } from '../../lib/supabase';
-import { plural } from '../../lib/format';
+import { TERM } from '../../lib/terms';
 import { authMessage } from '../auth/errors';
+import { AUTH_ERROR_TEXT } from '../auth/text';
 import { MyTrainerCard, TrainerModeCard } from './CoachingCards';
+import { ACCOUNT_TEXT as T } from './text';
 
-const CONFIRM_WORD = 'ELIMINA';
+/** La parola da scrivere per eliminare l'account: ELIMINA in italiano, DELETE in inglese. */
+const CONFIRM_WORD = TERM.deleteWord;
 
 /** `inviteCode`: arrivando da un link d'invito, il codice è già compilato. */
 export function AccountView({ inviteCode }: { inviteCode?: string }) {
   return (
     <>
-      <PageTitle show title={inviteCode ? 'Invito del trainer' : 'Account'} />
+      <PageTitle show title={inviteCode ? T.titleInvite : TERM.account} />
       {/* arrivando da un invito la cosa da fare è collegarsi: va in cima */}
       {inviteCode && <MyTrainerCard inviteCode={inviteCode} />}
       {/* su schermo largo le schede vanno su due colonne (audit A06) */}
@@ -54,7 +58,7 @@ function ProfileCard() {
 
   const save = () => {
     const displayName = value.trim();
-    if (displayName.length > 60) return toast('Nome troppo lungo');
+    if (displayName.length > 60) return toast(T.nameTooLong);
     // senza nome si resta fuori da ricerca e righe delle classifiche, e non si segue nessuno (ticket 46)
     update.mutate({ displayName: displayName || null }, { onSuccess: () => setName(null) });
   };
@@ -62,25 +66,25 @@ function ProfileCard() {
   return (
     <section className="card">
       <div className="card-h">
-        <h2>Profilo</h2>
+        <h2>{TERM.profile}</h2>
         <button className="btn small ghost" onClick={() => supabase.auth.signOut()}>
-          Esci
+          {T.signOut}
         </button>
       </div>
       <p className="sub">{session.status === 'ready' ? session.email : ''}</p>
       <div className="form mt-14">
         <Field
-          label="Nome"
+          label={T.name}
           value={value}
           maxLength={60}
           autoComplete="name"
           disabled={profile.isLoading}
-          hint="Quello che vedono il tuo trainer, i tuoi atleti, chi ti cerca per nome e chi ti trova nelle classifiche."
+          hint={T.nameHint}
           onChange={(e) => setName(e.target.value)}
         />
         <div className="row">
           <button className="btn small" onClick={save} disabled={name === null || value.trim() === saved}>
-            Salva
+            {UI_TEXT.save}
           </button>
         </div>
       </div>
@@ -102,15 +106,15 @@ function LookCard() {
   const name = (list: readonly { v: string; l: string }[], v: string) => list.find((o) => o.v === v)?.l ?? '';
   return (
     <section className="card look">
-      <CardHead title="Aspetto">
+      <CardHead title={TERM.appearance}>
         <span className="look-now">
           {name(GROUNDS, look.ground)} · {name(METALS, look.metal)}
         </span>
       </CardHead>
-      <span className="fld-l look-l">Fondo</span>
-      <Seg label="Fondo dell'app" value={look.ground} options={[...GROUNDS]} onChange={(ground) => setLook({ ground })} />
-      <span className="fld-l look-l">Metallo</span>
-      <div className="coins" role="group" aria-label="Metallo dell'app">
+      <span className="fld-l look-l">{T.ground}</span>
+      <Seg label={T.groundLabel} value={look.ground} options={[...GROUNDS]} onChange={(ground) => setLook({ ground })} />
+      <span className="fld-l look-l">{T.metal}</span>
+      <div className="coins" role="group" aria-label={T.metalLabel}>
         {METALS.map((m) => {
           const closed = locked.includes(m);
           return (
@@ -120,8 +124,8 @@ function LookCard() {
               className={closed ? 'coin locked' : 'coin'}
               data-metal={m.v}
               aria-pressed={m.v === look.metal}
-              aria-label={closed ? `${m.l}: si sblocca al livello ${BAND_NAMES[m.from!]}` : m.l}
-              onClick={() => (closed ? toast(`${m.l} si sblocca al livello ${BAND_NAMES[m.from!]}`) : setLook({ metal: m.v }))}
+              aria-label={closed ? `${m.l}: ${T.unlocksAt(BAND_NAMES[m.from!])}` : m.l}
+              onClick={() => (closed ? toast(`${m.l} ${T.unlocksAt(BAND_NAMES[m.from!])}`) : setLook({ metal: m.v }))}
             >
               <i aria-hidden="true">{closed ? <IconLock /> : <IconCheck />}</i>
               <span aria-hidden="true">{m.l}</span>
@@ -131,7 +135,7 @@ function LookCard() {
       </div>
       {locked.map((m) => (
         <p className="hint look-foot" key={m.v}>
-          <b>{m.l}</b> si sblocca al livello {BAND_NAMES[m.from!]}.
+          <b>{m.l}</b> {T.unlocksAt(BAND_NAMES[m.from!])}.
         </p>
       ))}
     </section>
@@ -157,34 +161,28 @@ const IconLock = () => (
  */
 function RankingCard() {
   const profile = useProfile();
-  const share = useUpdateProfile('Condivisione dei record salvata');
+  const share = useUpdateProfile(T.shareSaved);
   const p = profile.data;
 
   return (
     <section className="card">
       <div className="card-h">
-        <h2>Luogo, classifiche e amici</h2>
+        <h2>{T.rankingTitle}</h2>
         <Link className="btn small ghost" to="/persone">
-          Persone
+          {T.people}
         </Link>
       </div>
-      <p className="sub">Dove ti alleni decide in quali classifiche entri. Lo scegli da un elenco: l'app non usa la posizione del telefono.</p>
+      <p className="sub">{T.rankingSub}</p>
       <PlaceForm />
-      <p className="hint mt-16">
-        Chi usa l’app vede il tuo nome, il luogo, il livello, i punti e la posizione in classifica. Record condivisi, novità e allenamenti condivisi li vedono solo le persone che accetti: per seguirti serve sempre una richiesta. Peso corporeo e record che non condividi restano solo tuoi.
-      </p>
-      {p && !p.displayName && <p className="hint mt-8">Finché non scegli un nome, qui sopra, gli altri non ti trovano e in classifica non vedono la tua riga.</p>}
+      <p className="hint mt-16">{T.whoSees}</p>
+      {p && !p.displayName && <p className="hint mt-8">{T.noName}</p>}
       <label className="check-row mt-16">
         <input type="checkbox" checked={p?.shareRecords ?? true} disabled={!p || share.isPending} onChange={() => p && share.mutate({ shareRecords: !p.shareRecords })} />
-        Condividi i nuovi record con gli amici
+        {T.shareRecords}
       </label>
-      <p className="hint mt-8">
-        {(p?.shareRecords ?? true)
-          ? 'Quando un record migliora il tuo punteggio, chi ti segue lo trova tra le novità: esercizio e valore, mai il tuo peso corporeo. Salvando un record puoi scegliere di non condividerlo.'
-          : 'I tuoi nuovi record non compaiono tra le novità di chi ti segue.'}
-      </p>
+      <p className="hint mt-8">{(p?.shareRecords ?? true) ? T.shareOn : T.shareOff}</p>
       <p className="hint mt-12">
-        <Link to="/privacy">Informativa sulla privacy</Link>
+        <Link to="/privacy">{T.privacy}</Link>
       </p>
     </section>
   );
@@ -200,15 +198,15 @@ function SecurityCard() {
   const [open, setOpen] = useState<'password' | 'email' | null>(null);
   return (
     <section className="card">
-      <h2>Accesso e sicurezza</h2>
-      <p className="sub">La password e l'email con cui entri.</p>
+      <h2>{T.securityTitle}</h2>
+      <p className="sub">{T.securitySub}</p>
       {open === null && (
         <div className="row mt-14">
           <button className="btn small ghost" onClick={() => setOpen('password')}>
-            Cambia password
+            {T.changePassword}
           </button>
           <button className="btn small ghost" onClick={() => setOpen('email')}>
-            Cambia email
+            {T.changeEmail}
           </button>
         </div>
       )}
@@ -229,9 +227,9 @@ function PasswordForm({ email, onDone }: { email: string; onDone: () => void }) 
     e.preventDefault();
     if (busy) return;
     const errs: typeof errors = {};
-    if (!current) errs.current = 'Scrivi la password attuale.';
-    if (next.length < 8) errs.next = 'Almeno 8 caratteri.';
-    else if (next === current) errs.next = 'Deve essere diversa da quella attuale.';
+    if (!current) errs.current = T.enterCurrent;
+    if (next.length < 8) errs.next = T.min8;
+    else if (next === current) errs.next = T.mustDiffer;
     setErrors(errs);
     if (errs.current || errs.next) return;
     setBusy(true);
@@ -239,13 +237,13 @@ function PasswordForm({ email, onDone }: { email: string; onDone: () => void }) 
       // la password attuale si verifica rientrando con lei: stesso utente, sessione rinnovata
       const check = await supabase.auth.signInWithPassword({ email, password: current });
       if (check.error)
-        return setErrors({ current: check.error.code === 'invalid_credentials' ? 'Password attuale sbagliata.' : authMessage(check.error) });
+        return setErrors({ current: check.error.code === 'invalid_credentials' ? T.wrongCurrent : authMessage(check.error) });
       const { error } = await supabase.auth.updateUser({ password: next });
       if (error) return setErrors({ next: authMessage(error) });
-      toast('Password cambiata');
+      toast(T.passwordChanged);
       onDone();
     } catch {
-      setErrors({ next: 'Connessione non riuscita. Controlla la rete e riprova.' });
+      setErrors({ next: AUTH_ERROR_TEXT.network });
     } finally {
       setBusy(false);
     }
@@ -256,14 +254,14 @@ function PasswordForm({ email, onDone }: { email: string; onDone: () => void }) 
       <fieldset disabled={busy}>
         {/* per il gestore password: a quale account appartiene la password nuova */}
         <input type="email" name="email" autoComplete="username" value={email} readOnly hidden />
-        <PasswordField label="Password attuale" autoComplete="current-password" value={current} error={errors.current} onChange={(e) => setCurrent(e.target.value)} />
-        <PasswordField label="Nuova password" autoComplete="new-password" value={next} hint="Almeno 8 caratteri." error={errors.next} onChange={(e) => setNext(e.target.value)} />
+        <PasswordField label={T.currentPassword} autoComplete="current-password" value={current} error={errors.current} onChange={(e) => setCurrent(e.target.value)} />
+        <PasswordField label={T.newPassword} autoComplete="new-password" value={next} hint={T.min8} error={errors.next} onChange={(e) => setNext(e.target.value)} />
         <div className="row">
           <button className="btn small" aria-busy={busy || undefined}>
-            Cambia password
+            {T.changePassword}
           </button>
           <button type="button" className="btn small ghost" onClick={onDone}>
-            Annulla
+            {UI_TEXT.cancel}
           </button>
         </div>
       </fieldset>
@@ -281,8 +279,8 @@ function EmailForm({ email, onDone }: { email: string; onDone: () => void }) {
     e.preventDefault();
     if (busy) return;
     const v = next.trim();
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) return setError('Indirizzo email non valido.');
-    if (v.toLowerCase() === email.toLowerCase()) return setError("È già l'email del tuo account.");
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) return setError(AUTH_ERROR_TEXT.emailInvalid);
+    if (v.toLowerCase() === email.toLowerCase()) return setError(T.sameEmail);
     setBusy(true);
     setError('');
     try {
@@ -290,7 +288,7 @@ function EmailForm({ email, onDone }: { email: string; onDone: () => void }) {
       if (error) return setError(authMessage(error));
       setSent(v);
     } catch {
-      setError('Connessione non riuscita. Controlla la rete e riprova.');
+      setError(AUTH_ERROR_TEXT.network);
     } finally {
       setBusy(false);
     }
@@ -300,11 +298,16 @@ function EmailForm({ email, onDone }: { email: string; onDone: () => void }) {
     return (
       <div className="notice mt-14" role="status">
         <p>
-          Ti abbiamo scritto a <b>{email}</b> e a <b>{sent}</b>: apri il link in <b>entrambe</b> le email. Fino ad allora entri
-          ancora con {email}.
+          {T.sentTo}
+          <b>{email}</b>
+          {T.sentAnd}
+          <b>{sent}</b>
+          {T.sentOpen}
+          <b>{T.sentBoth}</b>
+          {T.sentUntil(email)}
         </p>
         <button className="link" onClick={onDone}>
-          Ok
+          {T.ok}
         </button>
       </div>
     );
@@ -313,12 +316,12 @@ function EmailForm({ email, onDone }: { email: string; onDone: () => void }) {
     <form className="form mt-14" onSubmit={submit} noValidate>
       <fieldset disabled={busy}>
         <Field
-          label="Nuova email"
+          label={T.newEmail}
           type="email"
           autoComplete="email"
           value={next}
           error={error || undefined}
-          hint="Arriverà un link di conferma sia qui sia all'indirizzo attuale."
+          hint={T.newEmailHint}
           onChange={(e) => {
             setNext(e.target.value);
             setError('');
@@ -326,10 +329,10 @@ function EmailForm({ email, onDone }: { email: string; onDone: () => void }) {
         />
         <div className="row">
           <button className="btn small" aria-busy={busy || undefined}>
-            Cambia email
+            {T.changeEmail}
           </button>
           <button type="button" className="btn small ghost" onClick={onDone}>
-            Annulla
+            {UI_TEXT.cancel}
           </button>
         </div>
       </fieldset>
@@ -363,12 +366,12 @@ function VersionCheck() {
             void applyUpdate();
           }}
         >
-          Aggiorna ora
+          {T.updateNow}
         </button>
       )}
       {(state === 'current' || state === 'unknown') && (
         <button type="button" className="btn small ghost" onClick={check}>
-          Controlla
+          {T.check}
         </button>
       )}
     </p>
@@ -380,19 +383,20 @@ function AboutCard() {
   const support = import.meta.env.VITE_SUPPORT_EMAIL;
   return (
     <section className="card">
-      <h2>Informazioni</h2>
+      <h2>{T.about}</h2>
       <p className="sub">
-        Kalos · versione {__APP_VERSION__}
+        {T.version(__APP_VERSION__)}
         {__APP_COMMIT__ && ` (${__APP_COMMIT__})`}
         {` · ${builtText(__APP_BUILT__)}`}
       </p>
       <VersionCheck />
       <p className="sub">
-        <Link to="/privacy">Informativa sulla privacy</Link>
+        <Link to="/privacy">{T.privacy}</Link>
       </p>
       {support && (
         <p className="sub">
-          Problemi o idee? Scrivi a <a href={`mailto:${support}?subject=${encodeURIComponent(`Kalos ${__APP_VERSION__}`)}`}>{support}</a>.
+          {T.support}
+          <a href={`mailto:${support}?subject=${encodeURIComponent(`Kalos ${__APP_VERSION__}`)}`}>{support}</a>.
         </p>
       )}
     </section>
@@ -420,7 +424,7 @@ function ExportCard() {
       levels = { levelRecords };
     } catch {
       setBusy(false);
-      return toast('Non riesco a leggere tutti i dati. Riprova.');
+      return toast(T.readFailed);
     }
     setBusy(false);
     const name = new Map(exercises.map((e) => [e.id, e.name]));
@@ -446,14 +450,11 @@ function ExportCard() {
 
   return (
     <section className="card">
-      <h2>I tuoi dati</h2>
-      <p className="sub">
-        Scarica tutto in un file JSON: {plural(exercises.length, 'esercizio', 'esercizi')}, {plural(entries.length, 'registrazione', 'registrazioni')},{' '}
-        {plural(plan.length, 'esercizio', 'esercizi')} in programma e record di livello, più schede, collegamenti con i trainer, chi segui e gli allenamenti condivisi.
-      </p>
+      <h2>{T.yourData}</h2>
+      <p className="sub">{T.exportSub(exercises.length, entries.length, plan.length)}</p>
       <div className="row mt-14">
         <button className="btn small ghost" disabled={busy} onClick={download}>
-          {busy ? 'Preparo il file…' : 'Esporta i dati'}
+          {busy ? T.preparing : TERM.exportData}
         </button>
       </div>
     </section>
@@ -467,18 +468,18 @@ function DeleteCard() {
 
   return (
     <section className="card">
-      <h2>Elimina account</h2>
-      <p className="sub">Cancella l'account con esercizi, registrazioni, programma, record, chi segui e quello che hai condiviso. Non si può annullare: se vuoi tenere i dati, esportali prima.</p>
+      <h2>{TERM.deleteAccount}</h2>
+      <p className="sub">{T.deleteSub}</p>
       {!open ? (
         <div className="row mt-14">
           <button className="btn small ghost" onClick={() => setOpen(true)}>
-            Elimina account…
+            {T.deleteOpen}
           </button>
         </div>
       ) : (
         <div className="form mt-14">
           <Field
-            label={`Scrivi ${CONFIRM_WORD} per confermare`}
+            label={T.typeToConfirm(CONFIRM_WORD)}
             value={word}
             autoComplete="off"
             autoCapitalize="characters"
@@ -487,7 +488,7 @@ function DeleteCard() {
           />
           <div className="row">
             <button className="btn small danger" disabled={word.trim().toUpperCase() !== CONFIRM_WORD || del.isPending} onClick={() => del.mutate()}>
-              {del.isPending ? 'Elimino…' : 'Elimina definitivamente'}
+              {del.isPending ? T.deleting : TERM.deletePermanently}
             </button>
             <button
               className="btn small ghost"
@@ -496,7 +497,7 @@ function DeleteCard() {
                 setWord('');
               }}
             >
-              Annulla
+              {UI_TEXT.cancel}
             </button>
           </div>
         </div>

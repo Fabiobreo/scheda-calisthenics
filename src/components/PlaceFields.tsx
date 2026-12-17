@@ -42,7 +42,7 @@ export function PlaceFields({ value, onChange, error, disabled }: {
           options={provinces}
           disabled={disabled}
           error={error === 'province' ? PLACE_ERRORS.province : undefined}
-          hint={region ? `Regione: ${region}` : undefined}
+          hint={region ? UI_TEXT.region(region) : undefined}
           onChange={(p) => onChange({ ...value, province: p })}
         />
       )}

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { tone, vibrate } from '../../app/sound';
+import { UI_TEXT } from '../../components/text';
 import { cues, DEFAULT_PREP, heldSeconds, PREP_CHOICES, type Cue } from '../../lib/hold';
+import { LOGGER_TEXT as T } from './text';
 
 const PREP_KEY = 'scheda:hold-prep';
 const AUTO_KEY = 'scheda:hold-auto-stop';
@@ -140,18 +142,18 @@ export function HoldTimer({ target, label, onStop, onCancel }: { target: number;
   const countdown = Math.ceil(-t);
 
   return (
-    <div className={`hold${holding ? ' on' : ''}${reached ? ' reached' : ''}`} role="dialog" aria-modal="true" aria-label={`Cronometro · ${label}`}>
+    <div className={`hold${holding ? ' on' : ''}${reached ? ' reached' : ''}`} role="dialog" aria-modal="true" aria-label={T.timerOf(label)}>
       <div className="hold-top">
         <div className="hold-label">{label}</div>
         <button className="btn small ghost" onClick={onCancel}>
-          Annulla
+          {UI_TEXT.cancel}
         </button>
       </div>
 
       <div className="hold-face" role="timer" aria-live="off">
-        <div className="hold-phase">{holding ? (reached ? 'Obiettivo raggiunto' : 'Tieni') : 'Preparati'}</div>
+        <div className="hold-phase">{holding ? (reached ? T.targetReached : T.hold) : T.getReady}</div>
         <div className="hold-time">{holding ? held : countdown}</div>
-        <div className="hold-sub">{target > 0 ? `obiettivo ${target} s` : holding ? 'secondi' : 'parte tra poco'}</div>
+        <div className="hold-sub">{target > 0 ? T.target(target) : holding ? T.secondsUnit : T.startingSoon}</div>
         {target > 0 && (
           <div className="hold-bar" aria-hidden="true">
             <i style={{ transform: `scaleX(${holding ? Math.min(1, t / target) : 0})` }} />
@@ -161,11 +163,11 @@ export function HoldTimer({ target, label, onStop, onCancel }: { target: number;
 
       {!holding && (
         <div className="hold-opts">
-          <span>Preparazione</span>
-          <div className="seg" role="group" aria-label="Secondi di preparazione">
+          <span>{T.prep}</span>
+          <div className="seg" role="group" aria-label={T.prepSeconds}>
             {PREP_CHOICES.map((p) => (
               <button key={p} type="button" className={p === prep ? 'on' : ''} aria-pressed={p === prep} onClick={() => changePrep(p)}>
-                {p ? `${p} s` : 'No'}
+                {p ? `${p} s` : T.noPrep}
               </button>
             ))}
           </div>
@@ -181,12 +183,12 @@ export function HoldTimer({ target, label, onStop, onCancel }: { target: number;
               save(AUTO_KEY, e.target.checked ? '1' : '0');
             }}
           />
-          Ferma da solo a {target} s
+          {T.autoStop(target)}
         </label>
       )}
 
       <button ref={mainBtn} className="hold-main" onClick={main}>
-        {holding ? `Stop · ${held} s` : 'Parti ora'}
+        {holding ? T.stopAt(held) : T.startNow}
       </button>
     </div>
   );

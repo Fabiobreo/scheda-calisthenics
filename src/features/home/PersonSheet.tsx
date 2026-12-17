@@ -8,9 +8,11 @@ import { Skeleton } from '../../components/ui';
 import { useFollow, usePersonProfile, useUnfollow } from '../../data/hooks';
 import type { FollowState } from '../../data/types';
 import { shortDate } from '../../lib/dates';
+import { LIB_TEXT } from '../../lib/text';
 import { fmtInt } from '../classifiche/rankingView';
 import { chainName, recordText } from '../livello/levelView';
 import { firstName, hasScores } from './compareView';
+import { PEOPLE_TEXT as T } from './people.text';
 import {
   bestRecords,
   chainShared,
@@ -133,28 +135,28 @@ export function PersonSheet({ person, onClose }: { person: PersonRef; onClose: (
     p && hero && !comparing ? (
       <>
         <b className="ps-sub-lvl">{hero.level}</b>
-        {hero.points !== null && ` · ${fmtInt(hero.points)} pt`}
+        {hero.points !== null && ` · ${fmtInt(hero.points)} ${LIB_TEXT.pt(hero.points)}`}
         {place && ` · ${place}`}
       </>
     ) : undefined;
 
   return (
     <Sheet
-      title={comparing ? `Tu e ${firstName(name)}` : name}
+      title={comparing ? T.youAnd(firstName(name)) : name}
       sub={sub}
       className={`ps-sheet${p && level ? ' ps-fixed' : ''}`}
       onClose={close}
       onBack={comparing ? closeCompare : undefined}
-      backLabel={`Torna al profilo di ${name}`}
+      backLabel={T.backToProfile(name)}
       hideTitle={comparing}
     >
       {profile.isLoading && <Skeleton inline />}
       {profile.error && !p && (
         <p className="empty" role="alert">
-          Non riesco a leggere il profilo. Controlla la connessione e riprova.
+          {T.profileFailed}
         </p>
       )}
-      {profile.isSuccess && !p && <p className="empty">Questo profilo non si può aprire.</p>}
+      {profile.isSuccess && !p && <p className="empty">{T.profileGone}</p>}
       {p && level && comparing && (
         <Suspense fallback={<Skeleton inline />}>
           <CompareView theirs={level} name={name} section={section} onSection={pick} />
@@ -172,7 +174,7 @@ export function PersonSheet({ person, onClose }: { person: PersonRef; onClose: (
                 <Pentagon key={section} scale={s.chart} bare />
               </div>
             ) : (
-              <p className="ps-none">Nessun punto, per ora</p>
+              <p className="ps-none">{T.noPointsYet}</p>
             )}
           </div>
 
@@ -180,8 +182,8 @@ export function PersonSheet({ person, onClose }: { person: PersonRef; onClose: (
             <div className="ps-acts">
               <Follow userId={p.card.userId} name={name} relation={p.card.relation} />
               {canCompare && (
-                <button type="button" ref={compareBtn} className="btn ghost" aria-label={`Confronta i tuoi punti con quelli di ${name}`} onClick={openCompare}>
-                  Confronta
+                <button type="button" ref={compareBtn} className="btn ghost" aria-label={T.compareAria(name)} onClick={openCompare}>
+                  {T.compare}
                 </button>
               )}
             </div>
@@ -189,13 +191,13 @@ export function PersonSheet({ person, onClose }: { person: PersonRef; onClose: (
 
           {level && s ? (
             <>
-              <SectionTabs tabs={profileTabs(level)} value={section} onPick={pick} idPrefix="ps-tab" panelId="ps-panel" label={`Sezioni del profilo di ${name}`} />
+              <SectionTabs tabs={profileTabs(level)} value={section} onPick={pick} idPrefix="ps-tab" panelId="ps-panel" label={T.profileSections(name)} />
               <div className="ps-panel" id="ps-panel" role="tabpanel" aria-labelledby={`ps-tab-${section}`}>
                 <Bars
                   bars={s.bars}
                   section={s.title}
                   records={locked === null ? { best: records, all: shared } : null}
-                  privacy={isMe ? 'Qui solo i record che condividi con chi ti segue' : `Qui solo i record condivisi con chi segue ${firstName(name)}`}
+                  privacy={isMe ? T.myPrivacy : T.theirPrivacy(firstName(name))}
                   open={open}
                   onToggle={toggle}
                 />
@@ -205,8 +207,8 @@ export function PersonSheet({ person, onClose }: { person: PersonRef; onClose: (
             </>
           ) : (
             <>
-              <p className="empty">{name} non ha ancora punti da mostrare.</p>
-              {locked !== null ? <p className="hint">{locked}</p> : <Stray records={records} title="Record condivisi" />}
+              <p className="empty">{T.noPointsToShow(name)}</p>
+              {locked !== null ? <p className="hint">{locked}</p> : <Stray records={records} title={T.sharedRecords} />}
             </>
           )}
         </>
@@ -245,7 +247,7 @@ function Bars({
     heads[(to + heads.length) % heads.length].focus();
   };
   return (
-    <section className="lv-cats" aria-label={`Esercizi di ${section}`} onKeyDown={onKeys}>
+    <section className="lv-cats" aria-label={T.exercisesOf(section)} onKeyDown={onKeys}>
       {bars.map((b) => (
         <Bar key={b.key} bar={b} records={records} privacy={privacy} open={open === b.key} onToggle={() => onToggle(b.key)} />
       ))}
@@ -326,12 +328,12 @@ function Bar({ bar, records, privacy, open, onToggle }: { bar: ProfileBar; recor
             {(bar.endurance ? [enduranceShared(bar.endurance, records.all)] : chainShared(bar.chains, records.best)).map((c) => (
               <li key={c.chainId} className="ps-chain">
                 <b>{c.name}</b>
-                <small>{c.record ? `Record: ${c.record}${c.date ? ` · ${shortDate(c.date)}` : ''}` : 'Nessun record condiviso'}</small>
+                <small>{c.record ? T.recordLine(c.record, c.date ? shortDate(c.date) : null) : T.noSharedRecord}</small>
               </li>
             ))}
           </ul>
           {/* dentro la tendina, dove si guardano i record: fuori, a tendine chiuse, il foglio deve stare in una schermata */}
-          <p className="hint ps-priv">{privacy}: peso corporeo e altri record restano privati.</p>
+          <p className="hint ps-priv">{T.privacyNote(privacy)}</p>
         </div>
       )}
     </div>
@@ -339,7 +341,7 @@ function Bar({ bar, records, privacy, open, onToggle }: { bar: ProfileBar; recor
 }
 
 /** Record condivisi fuori dalle tendine: di catene che il catalogo non ha più, o di chi non ha ancora punti. */
-function Stray({ records, title = 'Altri record condivisi' }: { records: RecordNews[]; title?: string }) {
+function Stray({ records, title = T.otherSharedRecords }: { records: RecordNews[]; title?: string }) {
   if (records.length === 0) return null;
   return (
     <>
@@ -366,8 +368,8 @@ function Stray({ records, title = 'Altri record condivisi' }: { records: RecordN
  */
 function Follow({ userId, name, relation }: { userId: string; name: string; relation: FollowState }) {
   const follow = useFollow();
-  const undo = relation === 'pending' ? 'Ritira la richiesta' : 'Smetti di seguire';
-  const unfollow = useUnfollow(relation === 'pending' ? 'Richiesta ritirata' : 'Hai smesso di seguire');
+  const undo = relation === 'pending' ? T.withdraw : T.unfollow;
+  const unfollow = useUnfollow(relation === 'pending' ? T.withdrawn : T.unfollowed);
   const [armed, setArmed] = useState(false);
   useEffect(() => setArmed(false), [relation]);
   useEffect(() => {
@@ -378,8 +380,8 @@ function Follow({ userId, name, relation }: { userId: string; name: string; rela
 
   if (relation === 'none')
     return (
-      <button type="button" className="btn" disabled={follow.isPending} aria-label={`Chiedi di seguire ${name}`} onClick={() => follow.mutate(userId)}>
-        Segui
+      <button type="button" className="btn" disabled={follow.isPending} aria-label={T.askToFollow(name)} onClick={() => follow.mutate(userId)}>
+        {T.follow}
       </button>
     );
   const b = followButton(relation);
@@ -389,12 +391,12 @@ function Follow({ userId, name, relation }: { userId: string; name: string; rela
         type="button"
         className={armed ? 'btn ghost ps-state armed' : 'btn ghost ps-state'}
         disabled={unfollow.isPending}
-        aria-label={armed ? `${undo}: ${name}. Tocca di nuovo per confermare` : `${b.label}: ${name}. Tocca per ${relation === 'pending' ? 'ritirare la richiesta' : 'smettere di seguire'}`}
+        aria-label={armed ? T.tapAgain(undo, name) : T.tapTo(b.label, name, relation === 'pending')}
         onClick={() => (armed ? unfollow.mutate(userId) : setArmed(true))}
         onBlur={() => setArmed(false)}
       >
         {armed ? (
-          `${undo}?`
+          T.undoAsk(undo)
         ) : (
           <>
             {relation === 'accepted' && (
@@ -403,12 +405,12 @@ function Follow({ userId, name, relation }: { userId: string; name: string; rela
               </svg>
             )}
             {/* a vista «✓ Segui» (mockup di Michael); il nome per il lettore di schermo dice «Segui già» */}
-            {relation === 'accepted' ? 'Segui' : b.label}
+            {relation === 'accepted' ? T.followingTick : b.label}
           </>
         )}
       </button>
       <span className="sr-only" role="status">
-        {armed ? `Tocca di nuovo per confermare: ${undo.toLowerCase()}.` : ''}
+        {armed ? T.confirmAgain(undo) : ''}
       </span>
     </>
   );

@@ -6,6 +6,8 @@ import type { Profile, Ranking, RankingMetric, RankingPlace, RankingRow, Ranking
 import { ENDURANCE, enduranceOfMetric, EXERCISES, metricLevel, SCORE_METRICS, type EnduranceId, type ExerciseId } from '../../lib/levels';
 import { locale } from '../../lib/lang';
 import { countryName, province } from '../../lib/places';
+import { LIB_TEXT } from '../../lib/text';
+import { RANKING_TEXT as T } from './text';
 
 /**
  * Metriche delle classifiche (ticket 42): Generale, Skill, Zavorre, i 14 esercizi, i 4 di Endurance. "Generale" è
@@ -21,36 +23,21 @@ export type MetricSection = 'generale' | 'skill' | 'zavorre' | 'endurance' | 'al
 
 /** Le sezioni del primo passo, nell'ordine delle pastiglie. */
 export const METRIC_SECTIONS: readonly { id: MetricSection; label: string }[] = [
-  { id: 'generale', label: 'Generale' },
-  { id: 'skill', label: 'Skill' },
-  { id: 'zavorre', label: 'Zavorre' },
-  { id: 'endurance', label: 'Endurance' },
-  { id: 'altro', label: 'Altro' },
+  { id: 'generale', label: T.sectionOverall },
+  { id: 'skill', label: T.sectionSkill },
+  { id: 'zavorre', label: T.sectionWeighted },
+  { id: 'endurance', label: T.sectionEndurance },
+  { id: 'altro', label: T.sectionOther },
 ];
 
 /** Nome corto di un esercizio dentro la sua sezione: la sezione è già scritta nella pastiglia sopra. */
-export const EXERCISE_SHORT: Record<ExerciseId, string> = {
-  verticale: 'Verticale',
-  'tirata-statica': 'Tirata statica',
-  'tirata-dinamica': 'Tirata dinamica',
-  'spinta-statica': 'Spinta statica',
-  'spinta-dinamica': 'Spinta dinamica',
-  trazioni: 'Trazioni',
-  'muscle-up': 'Muscle up',
-  oap: 'OAP',
-  dip: 'Dip',
-  hspu: 'HSPU',
-  military: 'Military',
-  'panca-piana': 'Panca piana',
-  stacco: 'Stacco da terra',
-  squat: 'Squat',
-};
+export const EXERCISE_SHORT: Record<ExerciseId, string> = T.exerciseShort;
 
 /** Nome corto di un esercizio di Endurance. */
-export const ENDURANCE_SHORT: Record<EnduranceId, string> = { trazioni: 'Trazioni', 'muscle-up': 'Muscle up', dip: 'Dip', 'push-up': 'Push up' };
+export const ENDURANCE_SHORT: Record<EnduranceId, string> = T.enduranceShort;
 
 /** La voce "tutta la sezione" del secondo passo. */
-export const WHOLE_SECTION = 'Tutta la sezione';
+export const WHOLE_SECTION = T.wholeSection;
 
 /** In quale sezione sta una metrica. */
 export function sectionOf(m: RankingMetric): MetricSection {
@@ -104,15 +91,15 @@ export const metricName = (m: RankingMetric): string => metricTitle(m);
 
 /** Una riga sotto le pastiglie, solo dove serve a capire il numero. */
 export function metricNote(m: RankingMetric): string | null {
-  if (enduranceOfMetric(m)) return 'Percentuale sul migliore di tutti gli iscritti: nessun pari merito.';
-  if (sectionOf(m) === 'altro') return 'Altro non conta nel punteggio generale.';
+  if (enduranceOfMetric(m)) return T.enduranceNote;
+  if (sectionOf(m) === 'altro') return T.otherNote;
   return null;
 }
 
 /** Unità del punteggio di una riga: punti, o la percentuale nell'Endurance. */
-export const scoreUnit = (m: RankingMetric): string => (enduranceOfMetric(m) ? '%' : 'pt');
+export const scoreUnit = (m: RankingMetric, score = 0): string => (enduranceOfMetric(m) ? '%' : LIB_TEXT.pt(score));
 
-const SCOPE_KIND: Record<RankingScope, string> = { amici: 'Amici', provincia: 'Provincia', regione: 'Regione', nazione: 'Nazione', mondo: 'Mondo' };
+const SCOPE_KIND: Record<RankingScope, string> = T.scope;
 
 /** Che cosa è l'ambito ("Provincia"). */
 export const scopeKind = (s: RankingScope): string => SCOPE_KIND[s];
@@ -137,9 +124,9 @@ export const fmtInt = (n: number) => NUM.format(n);
 /** Testo di un riquadro: posizione grande e riga sotto. "—" quando l'ambito non vale o non c'è una posizione. */
 export function tileText(p: RankingPlace | undefined): { big: string; small: string } {
   if (!p) return { big: '…', small: '' };
-  if (!p.available) return { big: '—', small: 'non disponibile' };
-  if (p.position === null) return { big: '—', small: p.participants ? `su ${fmtInt(p.participants)}` : 'ancora nessuno' };
-  return { big: `#${fmtInt(p.position)}`, small: `su ${fmtInt(p.participants)}` };
+  if (!p.available) return { big: '—', small: T.unavailable };
+  if (p.position === null) return { big: '—', small: p.participants ? T.of(fmtInt(p.participants)) : T.nobodyYet };
+  return { big: `#${fmtInt(p.position)}`, small: T.of(fmtInt(p.participants)) };
 }
 
 /** Lo stesso, per chi ascolta: "Provincia, Milano: posizione 4 su 12". */
@@ -147,16 +134,16 @@ export function tileLabel(s: RankingScope, profile: Place | undefined, p: Rankin
   const place = scopePlace(s, profile);
   const head = place ? `${scopeKind(s)}, ${place}` : scopeKind(s);
   if (!p) return head;
-  if (!p.available) return `${head}: non disponibile`;
-  if (p.position === null) return `${head}: nessuna posizione, ${fmtInt(p.participants)} partecipanti`;
-  return `${head}: posizione ${fmtInt(p.position)} su ${fmtInt(p.participants)}`;
+  if (!p.available) return T.tileUnavailable(head);
+  if (p.position === null) return T.tileNoRank(head, fmtInt(p.participants), p.participants);
+  return T.tileRank(head, fmtInt(p.position), fmtInt(p.participants));
 }
 
 /** Perché un ambito non è disponibile, e cosa fare. */
 export function unavailableText(s: RankingScope, profile: Place | undefined): string {
-  if (!profile?.country) return 'Indica dove ti alleni per entrare in questa classifica.';
-  if (s === 'provincia' || s === 'regione') return 'Province e regioni esistono solo per chi si allena in Italia.';
-  return 'Questa classifica non è disponibile.';
+  if (!profile?.country) return T.noPlace;
+  if (s === 'provincia' || s === 'regione') return T.onlyItaly;
+  return T.notAvailable;
 }
 
 /**
@@ -167,12 +154,12 @@ export const rowLevel = (metric: RankingMetric, score: number): string => metric
 
 /** Che cosa si scrive in una riga: nome, livello nella metrica, valore con l'unità, e la frase per chi ascolta. */
 export function rowView(metric: RankingMetric, row: RankingRow): { name: string; level: string; value: string; unit: string; label: string } {
-  const name = row.name?.trim() || 'Senza nome';
+  const name = row.name?.trim() || T.noName;
   const level = rowLevel(metric, row.score);
   const value = fmtInt(row.score);
-  const unit = scoreUnit(metric);
-  const spoken = unit === '%' ? `${value} per cento` : `${value} ${row.score === 1 ? 'punto' : 'punti'}`;
-  return { name, level, value, unit, label: `Posizione ${fmtInt(row.position)}, ${name}${row.me ? ' (tu)' : ''}, ${level}, ${spoken}` };
+  const unit = scoreUnit(metric, row.score);
+  const spoken = unit === '%' ? T.percentSpoken(value) : T.pointsSpoken(value, row.score);
+  return { name, level, value, unit, label: T.rowLabel(fmtInt(row.position), name, row.me, level, spoken) };
 }
 
 /** Una riga di testo sotto una classifica, col collegamento che serve per uscire dallo stato in cui si è. */
@@ -184,14 +171,14 @@ export interface RankingNote {
 /** Sotto questo numero di partecipanti una classifica "ampia" (provincia… mondo) si dice ancora quasi vuota. */
 export const FEW = 5;
 
-const LIVELLO = { to: '/livello', label: 'Vai a Livello' };
-const PERSONE = { to: '/persone', label: 'Cerca persone' };
+const LIVELLO = { to: '/livello', label: T.goToLevel };
+const PERSONE = { to: '/persone', label: T.findPeople };
 
 /** "Non hai ancora punti qui": nell'Endurance conta il record, altrove i punti dei test in Livello. */
 function noPlaceNote(metric: RankingMetric): RankingNote {
   return enduranceOfMetric(metric)
-    ? { text: `Non hai ancora un record di ${metricShort(metric)}: entri in classifica quando lo inserisci in Livello.`, link: LIVELLO }
-    : { text: 'Non hai ancora punti qui: nascono dai test che inserisci in Livello.', link: LIVELLO };
+    ? { text: T.noEnduranceRecord(metricShort(metric)), link: LIVELLO }
+    : { text: T.noPointsHere, link: LIVELLO };
 }
 
 /**
@@ -201,17 +188,17 @@ function noPlaceNote(metric: RankingMetric): RankingNote {
 export function rankingNotes(scope: RankingScope, metric: RankingMetric, r: Pick<Ranking, 'rows' | 'participants' | 'position'>): { empty: string | null; notes: RankingNote[] } {
   let empty: string | null = null;
   if (r.rows.length === 0) {
-    if (r.participants > 0) empty = `${r.participants === 1 ? "C'è 1 persona" : `Ci sono ${fmtInt(r.participants)} persone`} in questa classifica, ma nessuna ha ancora scelto un nome da mostrare.`;
-    else if (enduranceOfMetric(metric)) empty = `Nessuno ha ancora un record di ${metricShort(metric)} in questa classifica.`;
-    else empty = 'Ancora nessuno in questa classifica.';
+    if (r.participants > 0) empty = T.namelessOnly(r.participants, fmtInt(r.participants));
+    else if (enduranceOfMetric(metric)) empty = T.nobodyEnduranceRecord(metricShort(metric));
+    else empty = T.nobodyHere;
   }
   const notes: RankingNote[] = [];
   if (r.position === null) notes.push(noPlaceNote(metric));
   if (scope === 'amici') {
-    notes.push(r.participants <= 1 ? { text: 'Qui compaiono le persone che segui, quando hanno punti.', link: PERSONE } : { text: 'Chi segui compare qui quando ha punti in questa classifica.' });
+    notes.push(r.participants <= 1 ? { text: T.friendsAlone, link: PERSONE } : { text: T.friendsShowUp });
   } else {
-    if (r.participants < FEW) notes.push({ text: "Per ora sono in pochi: gli altri compaiono quando riaprono l'app." });
-    notes.push({ text: 'Chi non ha ancora scelto un nome conta nelle posizioni ma la sua riga non si vede.' });
+    if (r.participants < FEW) notes.push({ text: T.fewPeople });
+    notes.push({ text: T.namelessCount });
   }
   return { empty, notes };
 }

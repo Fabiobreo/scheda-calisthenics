@@ -5,10 +5,9 @@
 - **Dipende da**: niente per le fasi 1–4; A24 (email) dipende dall'SMTP di A20.
 - **Stima**: L, in 5 fasi pubblicabili una alla volta.
 - **Stato**: piano approvato da Fabio il 16/12. **Fase 1 pubblicata il 16/12** (50a44a2). **Fase 2 pubblicata il 17/12**
-  (e1f7a7d): il glossario completo è in [`riferimenti/49-glossario.md`](riferimenti/49-glossario.md), in attesa delle
-  risposte di Michael e Fabio (dettagli sotto). Il 17/12 Fabio ha scelto l'**inglese americano per tutto**, date e ore
-  comprese (prima erano britanniche): fatto sul ramo `i18n-americano`, non ancora pubblicato. Fasi 3–5 da fare; la 3
-  parte con il glossario approvato.
+  (e1f7a7d), con l'**inglese americano per tutto** (d0fc6fb, pubblicato il 17/12). **Glossario approvato da Fabio il
+  17/12**, senza correzioni. **Fase 3 fatta il 17/12** sul ramo `i18n-fase-3`, non ancora pubblicata: tutte le
+  schermate hanno l'inglese (dettagli sotto). Restano la fase 4 (catalogo ed errori del database) e la 5 (apertura).
 
 ## Situazione di partenza
 
@@ -126,6 +125,69 @@ Risposta di Fabio alla domanda 2 del glossario: americano "per qualsiasi cosa". 
 Una alla volta, ognuna pubblicabile perché l'inglese è ancora nascosto: accesso → Scheda e Logger → Esercizi e
 Grafici → Livello → Home e social → Account → Atleti e schede. In coda demo e testi per i lettori di schermo.
 
+#### Fatto (fase 3, 17/12)
+
+Tutte le schermate in una volta, ramo `i18n-fase-3`, insieme ai testi per i lettori di schermo (`aria-label`, frasi
+nascoste). **Per chi usa l'app non cambia niente**: l'inglese si sceglie ancora solo in sviluppo.
+
+- **Glossario nel codice**: `lib/terms.ts` ha tutti i termini approvati (navigazione, allenamento, Livello, social,
+  coach, account); nomi dei livelli, sezioni, barre, catene e voci dei record in `lib/levels/v3/rules.text.ts`
+  (`NO_BAND_NAME` = "Nessuno" / "None"). Nei testi della fase 1 "Linked to your trainer" → "Linked to your coach".
+- **Dizionari nuovi**, accanto a chi li usa. Si caricano subito: `features/home/text.ts`,
+  `features/classifiche/text.ts`, `features/logger/text.ts` (con cronometro e riepilogo), `features/livello/
+  levelView.text.ts` e `firstSteps.text.ts`, `lib/levels/v3/rules.text.ts`. Si scaricano con la loro schermata:
+  `features/auth/screen.text.ts`, `features/account/text.ts`, `features/scheda/text.ts`, `features/esercizi/text.ts`,
+  `features/grafici/text.ts`, `features/livello/text.ts`, `features/home/FeedSheets.text.ts`, `people.text.ts`,
+  `compare.text.ts`, `features/atleti/text.ts`, `SchedeView.text.ts`, `lib/adherence.text.ts`. Aggiunte a
+  `lib/text.ts` (periodi e metriche dei Grafici, "pt"/"pts", posizione "3°"/"3rd"), `components/text.ts` ("Regione:")
+  e `data/text.ts` (codice d'invito non valido, anche nella demo).
+- **Piccoli cambi di logica**, con l'italiano uguale: `LivelloView` riconosce il Totale da `scope` e non dal testo
+  "Totale"; il giorno in `SchedaView` si separa anche alla virgola ("Thursday, December 17"); nel Logger la chiave
+  `then` è diventata `upNext` (un oggetto con `then` si comporta da promessa); `METRICS` ha l'unità al singolare
+  (`one`: "1 rep"); `scoreUnit(metric, score)` per "1 pt" / "2 pts".
+- **Restano in italiano**: i nomi del catalogo esercizi (fase 4), gli errori del database e quelli simulati dalla demo
+  (`demoRepo`, fase 4), l'informativa (fase 5), quello che scrivono le persone (nomi, note, schede, esercizi
+  personalizzati).
+- **Controllo automatico** (criterio di accettazione): `src/lib/italianLeft.test.ts` legge tutti i sorgenti e fallisce
+  se una frase italiana sta fuori da un dizionario. È un'euristica (frasi con parole italiane comuni o accenti); le
+  eccezioni volute stanno in `ALLOWED`, col perché. Esclusi demo, informativa e province.
+- **Test**: da 528 a **570**, 36 file. I test esistenti non sono cambiati (l'italiano è identico); 10 file nuovi:
+  il controllo qui sopra e prove in inglese di `socialView`, `compareView`, `rankingView`, `levelView`, regole dei
+  livelli (tutte le righe C, D, E del glossario), `adherence`, periodi e metriche, Scheda e Logger.
+- **JS iniziale** (Vite, gzip, `index` + i tre `modulepreload`): da **169,2 a 177,0 KB** (+7,8). È l'inglese dei moduli
+  che si caricano subito (Home, Logger, Livello per la Home, classifiche, glossario); i dizionari delle schermate
+  caricate dopo non ci sono (controllato nel bundle). Se pesa, si può far scaricare a parte l'inglese di quei moduli
+  solo a chi lo sceglie: da valutare prima dell'apertura.
+- **Provato** nella demo a 376×786 e 360×786, in inglese: Home, Activity, People, profilo di un'altra persona e
+  Compare, Level con un record aperto, Program, Logger, Charts, Exercises, Account (con `DELETE` che sblocca
+  "Delete permanently"), Athletes, pagina di un atleta; la pagina di accesso col server di sviluppo. Nessun errore in
+  console. In italiano Home uguale a prima.
+
+**Scelte fuori dal glossario**, da far rileggere a Michael (allenamento e livelli) e a Fabio (il resto):
+
+- *Scheda e Logger*: bottone di una data futura "Programma" → Plan, "Registrato" → Logged, "goditi il recupero" →
+  "enjoy your recovery" (Rest è il tempo tra le serie), "Fuori programma" → Outside the program, "Dal trainer" → From
+  your coach, "Avvia recupero" → Start rest, "Tentativo di record" → Record attempt, "Cronometro" → Timer,
+  "Preparazione" → Countdown, "Record battuti" → Records broken, "Continua allenamento" → Resume workout.
+- *Esercizi e Grafici*: periodi "4 weeks, 3 months, 6 months, 1 year, All"; "Peso" → Weight (non Added weight: è il
+  peso massimo della sessione); "Andamento" → Progress; "Personalizzato" → Custom; "A tempo" → Timed; "Archivia" →
+  Archive.
+- *Livello*: sigle del pentagono HS, S-PULL, D-PULL, S-PUSH, D-PUSH, PULL, MU, OAP, DIP, HSPU, OHP, BENCH, DL, SQUAT;
+  catene "Front lever pull-ups", "Planche push-ups"; "Mancano 51 punti per Avanzato" → "51 points to Advanced";
+  "Storico" → History; "pt" → "pt"/"pts"; "3°" → "3rd".
+- *Home e social*: "Segui già" → Following, "ha una novità" → has an update, "pari" → tied, ambiti Province / Region /
+  Country / World, "Togli da chi ti segue" → Remove follower, "Rifiuta" → Decline.
+- *Coach*: "Previsto" → Target, card "Schede" → Program templates (nell'editor "template"), nome predefinito "Nuova
+  scheda" → New program, "Da lunedì" → Start week, "Fermo da N giorni" → Inactive for N days, "+ Più esercizi" →
+  "+ Multiple exercises".
+- *Accesso e Account*: "Metallo" → Colors (H3), il collegamento col coach è "Link / Unlink", "Ti segue X dal…" →
+  "You’ve been coached by X since…", "Modalità trainer" → Coach mode, "Registro allenamenti" → Workout log, "Recupero
+  password" → Password reset, "Accesso e sicurezza" → Sign-in and security.
+
+**Da guardare nel giro completo della fase 5** (a 360 px): nel confronto "543 pts · Advanc…" si taglia di 2 px (con
+"Intermediate" di più); i bottoni dei periodi stanno giusti; il campo data usa il formato del browser, non quello
+dell'app.
+
 ### 4. Catalogo ed errori
 Migration `name_en`, provata anche su dati esistenti, e traduzione degli errori del database.
 
@@ -141,7 +203,7 @@ La prima proposta che stava qui (16 termini e i livelli) è dentro la pagina com
 ## Criteri di accettazione
 
 - In inglese nessuna parola italiana, salvo nomi di persone, province e testi degli utenti; un controllo automatico cerca
-  i testi rimasti fuori dai dizionari.
+  i testi rimasti fuori dai dizionari (`src/lib/italianLeft.test.ts`, fase 3).
 - In italiano i testi sono identici a prima: i test che li verificano passano senza modifiche.
 - Nessun utente esistente si ritrova l'app in inglese senza averla scelta.
 - Un trainer in italiano e un atleta in inglese lavorano sulla stessa scheda, ognuno coi nomi nella sua lingua.
@@ -157,8 +219,10 @@ La prima proposta che stava qui (16 termini e i livelli) è dentro la pagina com
 
 ## Da decidere
 
-- (Michael e Fabio) Risposte al [glossario](riferimenti/49-glossario.md), comprese le 8 domande in fondo e i nomi dei
-  livelli. Blocca la fase 3.
+- ~~(Michael e Fabio) Risposte al [glossario](riferimenti/49-glossario.md)~~: approvato da Fabio il 17/12, senza
+  correzioni.
+- (Michael e Fabio) Rilettura delle scelte fuori dal glossario della fase 3 (elenco nella fase 3). Non blocca: si
+  correggono nei dizionari.
 - ~~(Fabio) Inglese britannico per le date ("16 Dec", settimana da lunedì)~~: approvato il 16/12, poi sostituito il
   17/12 dall'inglese americano per tutto (settimana sempre da lunedì).
 - (Fabio) Rilettura dell'informativa in inglese. Blocca la fase 5.
