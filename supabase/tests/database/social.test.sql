@@ -101,7 +101,10 @@ select is((select string_agg(p.display_name || ' ' || e.kind, ', ' order by e.cr
 select is((select array_agg(k order by k) from jsonb_object_keys((select payload from public.feed_events where kind = 'record' and actor = '00000000-0000-0000-0000-0000000000b1')) k),
   array['date', 'gained', 'stage', 'subId', 'value'], 'di un record escono voce, valore, data e punti guadagnati: mai il peso corporeo');
 select is((select (payload ->> 'gained')::int from public.feed_events where kind = 'record' and actor = '00000000-0000-0000-0000-0000000000b1'), 100, 'punti guadagnati col record: quanto sono saliti gli esercizi');
-select is((select count(*)::int from public.record_candidates), 0, 'il record candidato si consuma');
+-- solo Anna e Bruno: il seed locale lascia un candidato suo (i suoi record non scrivono i punti)
+select is((select count(*)::int from public.record_candidates
+           where user_id in ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b1')),
+  0, 'il record candidato si consuma');
 
 -- ---------------------------------------------------------------------------------------------------------
 -- Carla chiede di seguire Anna e Bruno: sempre una richiesta (0024). Anna accetta, Bruno per ora no.

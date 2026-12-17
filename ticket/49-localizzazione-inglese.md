@@ -230,9 +230,11 @@ Ramo `i18n-fase-4`. **Per chi usa l'app non cambia niente**: in italiano nomi ed
 
 **Da sapere**:
 
-- `supabase/seed.sql` non si carica più per intero dalla 0025: il record "panca piana, push-up" non ha il peso corporeo,
-  che il motore v3 vuole. Non dipende da questa fase; per le prove ho usato una copia corretta fuori dal progetto.
-  Va sistemato a parte (basta un peso, come nelle altre righe).
+- `supabase/seed.sql` non si caricava più per intero dalla 0025: il record "panca piana, push-up" non aveva il peso
+  corporeo, che il motore v3 vuole. Non dipendeva da questa fase; per le prove della 0028 ho usato una copia corretta
+  fuori dal progetto. **Sistemato il 17/12** sul ramo `seed-peso-corporeo`: peso 76 kg nel record, e in
+  `social.test.sql` il controllo "il record candidato si consuma" conta solo gli utenti del test (il seed lascia un
+  candidato suo). `supabase db reset` col seed e `supabase test db` passano (13 file, 472 prove), anche senza seed.
 - Nomi del Livello e del catalogo, tutti e due approvati, a volte non coincidono: in inglese "Squat" nei record (D)
   e "Squats" nel catalogo (I). Da rivedere con Michael insieme alle altre scelte.
 

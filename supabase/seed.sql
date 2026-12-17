@@ -61,15 +61,16 @@ insert into public.plan_items (user_id, exercise_id, date, sort_order, sets, rep
   ('11111111-1111-1111-1111-111111111111', 'aaaaaaaa-0000-0000-0000-000000000005', date_trunc('week', current_date)::date + 3, 2, 4, 15, 15, 0, 90, 'tecnico');
 
 -- Sistema di livelli v2 (ticket 32): qualche record, per vedere subito la pagina Livello piena. Il peso corporeo sta
--- dentro il record, solo nelle voci la cui formula lo usa (non nella verticale e nelle OAHS).
--- Le trazioni da 20 kg sono di quando l'atleta pesava 76 kg.
+-- dentro il record, solo nelle voci la cui formula lo usa (non nella verticale e nelle OAHS). Con i punteggi v3
+-- (0025) lo vuole anche il push up della panca piana: senza, il controllo del database rifiuta il record.
+-- Le trazioni da 20 kg e il push up sono di quando l'atleta pesava 76 kg.
 insert into public.level_records (user_id, sub_id, stage, value, bodyweight_kg, date, note) values
   ('11111111-1111-1111-1111-111111111111', 'trazioni', 'zavorra', 20, 76, current_date - 45, null),
   ('11111111-1111-1111-1111-111111111111', 'trazioni', 'zavorra', 30, 75, current_date - 5, 'presa prona, mento sopra'),
   ('11111111-1111-1111-1111-111111111111', 'muscle-up', 'zavorra', 5, 75.5, current_date - 20, null),
   ('11111111-1111-1111-1111-111111111111', 'oap', 'spalla', 3, 75.5, current_date - 12, null),
   ('11111111-1111-1111-1111-111111111111', 'dip', 'zavorra', 40, 75.5, current_date - 8, null),
-  ('11111111-1111-1111-1111-111111111111', 'panca-piana', 'push-up', 20, null, current_date - 50, null),
+  ('11111111-1111-1111-1111-111111111111', 'panca-piana', 'push-up', 20, 76, current_date - 50, null),
   ('11111111-1111-1111-1111-111111111111', 'military', 'massimale', 50, 75.5, current_date - 15, null),
   ('11111111-1111-1111-1111-111111111111', 'planche', 'advanced-tuck', 10, 76, current_date - 40, null),
   ('11111111-1111-1111-1111-111111111111', 'planche', 'straddle', 5, 75, current_date - 6, null),
