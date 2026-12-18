@@ -5,7 +5,7 @@ import type { Repo } from '../data/repo';
 import { createSupabaseRepo } from '../data/supabaseRepo';
 import { CACHE_KEY } from '../data/offline';
 import { AUTH_STORAGE_KEY, recovery, supabase } from '../lib/supabase';
-import { retryPendingLang } from './langAccount';
+import { langOnSession } from './langAccount';
 
 type SessionState =
   | { status: 'loading' }
@@ -61,9 +61,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     lastUser.current = userId;
   }, [loading, userId, qc]);
 
-  // una lingua scelta senza rete (o prima dell'accesso) che l'account non ha ancora: ci riprova (ticket 49)
+  // la lingua con l'account (ticket 49): una scelta rimasta indietro ci va, una solo riconosciuta prende la sua
+  const user = session?.user;
   useEffect(() => {
-    if (userId && !demo) void retryPendingLang();
+    if (user && !demo) void langOnSession(user);
   }, [userId]);
 
   const value = useMemo<SessionState>(() => {

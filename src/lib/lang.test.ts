@@ -44,10 +44,11 @@ describe('modulo lingua', () => {
     expect(locale).toBe('it-IT');
   });
 
-  it('senza una scelta salvata resta italiano, anche col telefono in inglese', async () => {
+  it('se non si può sapere se il telefono è nuovo resta italiano, anche col browser in inglese', async () => {
     vi.stubGlobal('navigator', { language: 'en-US', languages: ['en-US'] });
     const m = await boot(null);
     expect(m.lang.lang).toBe('it');
+    expect(m.store.size).toBe(0);
   });
 
   it('legge la scelta salvata; un valore sconosciuto vale italiano', async () => {
@@ -82,6 +83,73 @@ describe('modulo lingua', () => {
     m.lang.setLang('en');
     expect(m.store.get('scheda:lang')).toBe('en');
     expect(reload).toHaveBeenCalledOnce();
+  });
+});
+
+/** Un telefono con `keys` già salvate (un localStorage vero: le chiavi si elencano) e il browser in `prefs`. */
+async function device(keys: Record<string, string>, prefs: string[] | undefined) {
+  vi.resetModules();
+  const store = new Map<string, string>(Object.entries(keys));
+  vi.stubGlobal('localStorage', {
+    getItem: (k: string) => store.get(k) ?? null,
+    setItem: (k: string, v: string) => void store.set(k, v),
+    removeItem: (k: string) => void store.delete(k),
+    key: (i: number) => [...store.keys()][i] ?? null,
+    get length() {
+      return store.size;
+    },
+  });
+  vi.stubGlobal('navigator', prefs ? { language: prefs[0], languages: prefs } : {});
+  return { store, m: await import('./lang') };
+}
+
+describe('lingua riconosciuta sui telefoni nuovi', () => {
+  it('telefono nuovo: la lingua del browser, salvata come riconosciuta', async () => {
+    const { store, m } = await device({}, ['en-US', 'en']);
+    expect([m.lang, m.locale, m.langDetected, m.langChosen]).toEqual(['en', 'en-US', true, false]);
+    expect([store.get('scheda:lang'), store.get('scheda:lang-auto')]).toEqual(['en', '1']);
+  });
+
+  it("la prima lingua fra le preferite che l'app ha; senza italiano né inglese, l'inglese", async () => {
+    expect((await device({}, ['it-IT', 'en-US'])).m.lang).toBe('it');
+    expect((await device({}, ['de-DE', 'it'])).m.lang).toBe('it');
+    expect((await device({}, ['de-DE', 'fr'])).m.lang).toBe('en');
+    expect((await device({}, ['EN-gb'])).m.lang).toBe('en');
+  });
+
+  it('senza lingua del browser resta italiano, e non salva niente', async () => {
+    const { store, m } = await device({}, undefined);
+    expect([m.lang, m.langDetected]).toEqual(['it', false]);
+    expect(store.size).toBe(0);
+  });
+
+  it("un telefono che ha già usato Kalos (dati dell'app o una sessione) resta italiano", async () => {
+    for (const keys of [{ 'scheda:look': '{}' }, { 'scheda:cache': '{}' }, { 'sb-abcd-auth-token': '{}' }] as Record<string, string>[]) {
+      const { store, m } = await device(keys, ['en-US']);
+      expect([m.lang, m.langDetected]).toEqual(['it', false]);
+      expect(store.has('scheda:lang')).toBe(false);
+    }
+  });
+
+  it('alle aperture dopo vale quella salvata, ancora segnata come riconosciuta', async () => {
+    const { m } = await device({ 'scheda:lang': 'en', 'scheda:lang-auto': '1' }, ['it-IT']);
+    expect([m.lang, m.langDetected, m.langChosen]).toEqual(['en', true, false]);
+  });
+
+  it('una scelta salvata vince sul browser', async () => {
+    const { m } = await device({ 'scheda:lang': 'it' }, ['en-US']);
+    expect([m.lang, m.langDetected, m.langChosen]).toEqual(['it', false, true]);
+  });
+
+  it('scegliere toglie il segno di lingua riconosciuta; keepLang anche, senza ricaricare', async () => {
+    const reload = vi.fn();
+    const a = await device({}, ['en-US']);
+    vi.stubGlobal('window', { location: { reload } });
+    a.m.setLang('it');
+    expect([a.store.get('scheda:lang'), a.store.has('scheda:lang-auto'), reload.mock.calls.length]).toEqual(['it', false, 1]);
+    const b = await device({}, ['en-US']);
+    b.m.keepLang();
+    expect([b.store.get('scheda:lang'), b.store.has('scheda:lang-auto')]).toEqual(['en', false]);
   });
 });
 

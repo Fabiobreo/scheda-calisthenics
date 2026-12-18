@@ -11,7 +11,8 @@
   inglese. **Fase 5 pubblicata il 17/12** (3dccd04): informativa in inglese, scelta della lingua con "English (beta)" e
   lingua salvata nell'account, giro completo. **Informativa approvata da Fabio il 17/12**, senza correzioni.
   **Inglese aperto a tutti il 17/12** come "English (beta)", in Account e nella pagina di accesso (dettagli sotto).
-  Resta, dopo la beta, il riconoscimento automatico della lingua sui dispositivi nuovi.
+  **Riconoscimento automatico della lingua sui telefoni nuovi pubblicato il 18/12** (Fabio ha scelto di non
+  aspettare la beta).
 
 ## Situazione di partenza
 
@@ -294,8 +295,38 @@ visibile a tutti. Prima come "English (beta)" con alcuni utenti, poi riconoscime
    quella vera ("Cambiare lingua ricarica l'app. L'inglese è in prova."). Rimettendo `false` la scelta torna visibile
    solo in sviluppo, senza togliere codice.
 2. ~~Pubblicare~~: fatto il 17/12. Chi vuole sceglie "English (beta)"; gli altri restano in italiano.
-3. Dopo la beta, riconoscimento automatico sui dispositivi nuovi: `navigator.language` solo dove non c'è né una scelta
-   né un accesso, quindi un telefono nuovo, mai un utente esistente. Da fare a parte, non c'è ancora.
+3. ~~Dopo la beta, riconoscimento automatico sui dispositivi nuovi~~: fatto il 18/12, senza aspettare la beta (sotto).
+
+#### Riconoscimento automatico (pubblicato il 18/12)
+
+- **Dove**: solo su un telefono che non ha mai aperto Kalos, cioè senza chiavi `scheda:…` né una sessione `sb-…` nel
+  localStorage (`lib/lang.ts`). Se le chiavi non si possono elencare non si sa, e resta l'italiano. Chi usa già l'app
+  sul suo telefono non vede niente di diverso.
+- **Come**: la prima lingua fra quelle preferite del browser (`navigator.languages`) che l'app ha; con solo lingue
+  diverse da italiano e inglese, l'inglese; senza informazioni, l'italiano. La lingua si salva subito in
+  `scheda:lang`, con il segno `scheda:lang-auto` = riconosciuta, non scelta. `lang.ts` mette anche `<html lang>`.
+- **Riconosciuta non vuol dire scelta**: alla registrazione non va nell'account (l'informativa dice "se ne scegli
+  una"), e scegliere una lingua toglie il segno.
+- **Dopo l'accesso** (`langOnSession`, a ogni inizio di sessione, anche dai link delle email), su un telefono con la
+  lingua solo riconosciuta:
+  - se l'account ha una lingua, vale quella (il telefono la tiene come scelta, e se cambia l'app si ricarica);
+  - se non ce l'ha ed è nato **prima del riconoscimento** (`LANG_DETECT_FROM` in `app/langAccount.ts`: 18/12 alle
+    14:47 UTC, l'ora del rilascio), torna all'italiano: è di chi usava l'app in italiano, anche col browser in inglese. Così
+    resta vero il criterio "nessun utente esistente si ritrova l'app in inglese senza averla scelta";
+  - se non ce l'ha ed è nato dopo, resta quella riconosciuta.
+  Una lingua scelta sul telefono non si tocca all'avvio: vale solo l'accesso con email e password, come prima.
+- **Provato**:
+  - nel browser col server di sviluppo e Supabase in locale, partendo da un telefono nuovo;
+  - account del seed senza lingua, browser in inglese: la pagina di accesso è in inglese, dopo l'accesso l'app torna
+    all'italiano;
+  - account con l'inglese nei metadati, browser in italiano: dopo l'accesso passa all'inglese;
+  - account nuovo creato da un browser in inglese: resta in inglese, e nei metadati non c'è la lingua.
+  Dati di prova tolti dopo.
+- **Test**: da 599 a **612**. In `lang.test.ts` 7 prove sul riconoscimento; in `langAccount.test.ts` 6 prove sulla
+  lingua riconosciuta all'accesso (quella di prima sul "telefono in inglese resta italiano" ora dice: se non si sa
+  se il telefono è nuovo). JS iniziale da 178,9 a 179,3 KB (+0,4).
+- **Da sapere**: nella registrazione la nazione proposta resta l'Italia anche in inglese: chi arriva da fuori la
+  cambia a mano. Si potrebbe proporre quella del browser ("en-US" → Stati Uniti), a parte.
 
 ## Glossario
 

@@ -28,6 +28,9 @@ afterEach(() => {
 });
 
 const PENDING = 'scheda:lang-pending';
+const AUTO = 'scheda:lang-auto';
+const OLD = '2026-11-02T10:00:00.000000Z';
+const NEW = '2027-01-10T10:00:00.000000Z';
 
 describe("lingua nell'account", () => {
   it("con l'accesso la scelta va nell'account, poi l'app si ricarica", async () => {
@@ -73,38 +76,86 @@ describe("lingua nell'account", () => {
 
   it("all'accesso vale la lingua dell'account", async () => {
     const { langAfterSignIn, store, reload } = await boot({});
-    await langAfterSignIn({ lang: 'en' });
+    langAfterSignIn({ lang: 'en' });
     expect([store.get('scheda:lang'), reload.mock.calls.length]).toEqual(['en', 1]);
   });
 
-  it("un account senza lingua (chi c'era prima dell'inglese) lascia il telefono com'è", async () => {
+  it("all'accesso, un account senza lingua lascia com'è una lingua scelta o di difetto", async () => {
     for (const stored of [{}, { 'scheda:lang': 'en' }] as Record<string, string>[]) {
       const { langAfterSignIn, reload } = await boot(stored);
-      await langAfterSignIn({ country: 'IT' });
-      await langAfterSignIn(undefined);
-      await langAfterSignIn({ lang: 'fr' });
+      langAfterSignIn({ country: 'IT' });
+      langAfterSignIn(undefined);
+      langAfterSignIn({ lang: 'fr' });
       expect(reload).not.toHaveBeenCalled();
       expect(updateUser).not.toHaveBeenCalled();
     }
   });
 
   it("una scelta fatta qui prima dell'accesso vince su quella dell'account, e ci va", async () => {
-    const { langAfterSignIn, store, reload } = await boot({ 'scheda:lang': 'en', [PENDING]: '1' });
-    await langAfterSignIn({ lang: 'it' });
+    const { langAfterSignIn, langOnSession, store, reload } = await boot({ 'scheda:lang': 'en', [PENDING]: '1' });
+    langAfterSignIn({ lang: 'it' });
+    await langOnSession({ user_metadata: { lang: 'it' }, created_at: OLD });
     expect(updateUser).toHaveBeenCalledWith({ data: { lang: 'en' } });
     expect([store.get('scheda:lang'), store.has(PENDING), reload.mock.calls.length]).toEqual(['en', false, 0]);
   });
 
-  it("all'avvio riprova a scrivere la scelta rimasta indietro, finché non riesce", async () => {
+  it('a ogni sessione riprova a scrivere la scelta rimasta indietro, finché non riesce', async () => {
     const off = await boot({ 'scheda:lang': 'en', [PENDING]: '1' }, false);
-    await off.retryPendingLang();
+    await off.langOnSession({ created_at: OLD });
     expect(off.store.get(PENDING)).toBe('1');
     const on = await boot({ 'scheda:lang': 'en', [PENDING]: '1' });
-    await on.retryPendingLang();
+    await on.langOnSession({ created_at: OLD });
     expect(updateUser).toHaveBeenCalledWith({ data: { lang: 'en' } });
     expect(on.store.has(PENDING)).toBe(false);
-    const none = await boot({ 'scheda:lang': 'en' });
-    await none.retryPendingLang();
+    const already = await boot({ 'scheda:lang': 'en', [PENDING]: '1' });
+    await already.langOnSession({ user_metadata: { lang: 'en' } });
     expect(updateUser).not.toHaveBeenCalled();
+    expect(already.store.has(PENDING)).toBe(false);
+    const none = await boot({ 'scheda:lang': 'en' });
+    await none.langOnSession({ created_at: OLD });
+    expect(updateUser).not.toHaveBeenCalled();
+  });
+});
+
+/** La lingua riconosciuta dal browser su un telefono nuovo, al primo accesso (ticket 49, dopo l'apertura). */
+describe("lingua riconosciuta e account", () => {
+  const detected = (l: string) => ({ 'scheda:lang': l, [AUTO]: '1' });
+
+  it("prende la lingua dell'account, se c'è", async () => {
+    const m = await boot(detected('en'));
+    await m.langOnSession({ user_metadata: { lang: 'it' }, created_at: NEW });
+    expect([m.store.get('scheda:lang'), m.store.has(AUTO), m.reload.mock.calls.length]).toEqual(['it', false, 1]);
+  });
+
+  it("se è già quella dell'account la tiene, come scelta", async () => {
+    const m = await boot(detected('en'));
+    await m.langOnSession({ user_metadata: { lang: 'en' }, created_at: OLD });
+    expect([m.store.get('scheda:lang'), m.store.has(AUTO), m.reload.mock.calls.length]).toEqual(['en', false, 0]);
+  });
+
+  it("un account di prima, senza lingua, torna all'italiano anche col browser in inglese", async () => {
+    for (const user of [{ created_at: OLD }, { created_at: OLD, user_metadata: { country: 'IT' } }, {}]) {
+      const m = await boot(detected('en'));
+      await m.langOnSession(user);
+      expect([m.store.get('scheda:lang'), m.store.has(AUTO), m.reload.mock.calls.length]).toEqual(['it', false, 1]);
+    }
+  });
+
+  it('un account nuovo, senza lingua, tiene quella riconosciuta', async () => {
+    const m = await boot(detected('en'));
+    await m.langOnSession({ created_at: NEW, user_metadata: { country: 'US' } });
+    expect([m.store.get('scheda:lang'), m.store.get(AUTO), m.reload.mock.calls.length]).toEqual(['en', '1', 0]);
+  });
+
+  it('una lingua scelta sul telefono non si tocca a ogni avvio', async () => {
+    const m = await boot({ 'scheda:lang': 'en' });
+    await m.langOnSession({ user_metadata: { lang: 'it' }, created_at: OLD });
+    expect([m.store.get('scheda:lang'), m.reload.mock.calls.length]).toEqual(['en', 0]);
+  });
+
+  it("l'italiano riconosciuto di un account di prima resta com'è", async () => {
+    const m = await boot(detected('it'));
+    await m.langOnSession({ created_at: OLD });
+    expect(m.reload).not.toHaveBeenCalled();
   });
 });

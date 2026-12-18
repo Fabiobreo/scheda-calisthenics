@@ -8,8 +8,8 @@
     <!-- aspetto scelto in Account (ticket 43): fondo e metallo su <html> prima del primo disegno, così l'app non parte
          in Notte per poi cambiare. Chiave e nomi sono quelli di src/app/look.ts; un valore sconosciuto non fa nulla. -->
     <script>
-      // lingua scelta (ticket 49): <html lang> prima del primo disegno. Chiave e valori sono quelli di src/lib/lang.ts;
-      // senza una scelta, o con un valore sconosciuto, resta "it".
+      // lingua salvata (ticket 49): <html lang> prima del primo disegno. Chiave e valori sono quelli di src/lib/lang.ts;
+      // senza, o con un valore sconosciuto, resta "it". Su un telefono nuovo la lingua riconosciuta la mette lang.ts.
       try {
         if (localStorage.getItem('scheda:lang') === 'en') document.documentElement.lang = 'en';
       } catch (e) {}

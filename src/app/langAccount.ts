@@ -1,4 +1,4 @@
-import { lang, LANGS, setLang, type Lang } from '../lib/lang';
+import { keepLang, lang, langDetected, LANGS, setLang, type Lang } from '../lib/lang';
 import { supabase } from '../lib/supabase';
 
 /**
@@ -54,20 +54,41 @@ export async function chooseLang(next: Lang, signedIn: boolean): Promise<void> {
 }
 
 /**
- * Subito dopo l'accesso, coi metadati dell'account. Una scelta fatta qui e non ancora nell'account (dalla pagina di
- * accesso, o senza rete) va nell'account; altrimenti vale quella dell'account, se c'è: il telefono la prende e l'app
- * si ricarica.
+ * Subito dopo l'accesso con email e password, coi metadati dell'account: vale la lingua dell'account, se c'è (il
+ * telefono la prende e l'app si ricarica). Una scelta fatta qui e non ancora nell'account vince: ce la scrive
+ * `langOnSession`.
  */
-export async function langAfterSignIn(meta: Record<string, unknown> | undefined): Promise<void> {
+export function langAfterSignIn(meta: Record<string, unknown> | undefined): void {
+  if (pending()) return;
   const account = meta?.lang;
-  if (pending()) {
-    if (account === lang || (await saveToAccount(lang))) markPending(false);
-    return;
-  }
   if (isLang(account) && account !== lang) setLang(account);
 }
 
-/** All'avvio, con l'accesso: riprova a scrivere nell'account una scelta rimasta indietro. */
-export async function retryPendingLang(): Promise<void> {
-  if (pending() && (await saveToAccount(lang))) markPending(false);
+/**
+ * Da quando la lingua si riconosce dal browser (il rilascio del 18/12). Un account nato prima e senza una lingua
+ * scelta è di chi usava l'app in italiano: su un telefono nuovo torna all'italiano, anche col browser in inglese.
+ */
+export const LANG_DETECT_FROM = '2026-12-18T14:47:00Z';
+
+/** Quello che serve dell'utente di Supabase. */
+export interface LangUser {
+  created_at?: string;
+  user_metadata?: Record<string, unknown>;
+}
+
+const before = (created: string | undefined) => !created || !(Date.parse(created) >= Date.parse(LANG_DETECT_FROM));
+
+/**
+ * A ogni inizio di sessione (avvio con l'accesso, o accesso in qualunque modo, anche dai link delle email):
+ * - una scelta rimasta indietro (fatta senza accesso o senza rete) va nell'account;
+ * - una lingua solo riconosciuta dal browser lascia il posto a quella dell'account, se c'è; senza, a quella di prima
+ *   del riconoscimento (l'italiano) per gli account nati prima. Così nessun utente di prima si ritrova l'inglese senza
+ *   averlo scelto. Una lingua scelta sul telefono non si tocca: cambiarla all'avvio ricaricherebbe l'app a sorpresa.
+ */
+export async function langOnSession(user: LangUser): Promise<void> {
+  const account = user.user_metadata?.lang;
+  if (pending() && (account === lang || (await saveToAccount(lang)))) markPending(false);
+  if (!langDetected) return;
+  if (isLang(account)) return account === lang ? keepLang() : setLang(account);
+  if (lang !== 'it' && before(user.created_at)) setLang('it');
 }
