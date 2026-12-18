@@ -415,9 +415,22 @@ export interface ExerciseBar {
   name: string;
   /** "Avanzato · 250 pt" */
   sub: string;
-  /** % dentro il livello: lunghezza della barra e numero grande. */
+  /** % dentro il livello: il numero grande, e quanto è piena la tacca del livello in corso. */
   percent: number;
+  /** Le tacche della barra, una per livello (`levelSteps`). */
+  steps: number[];
   aria: string;
+}
+
+/**
+ * Barra di un esercizio a punti: una tacca per livello, da Base a Leggenda, ognuna piena da 0 a 100. I livelli superati
+ * restano pieni e quello in corso è pieno quanto la sua %, così salire di livello aggiunge una tacca invece di svuotare
+ * la barra (prima la barra era la sola % dentro il livello: a Titano 4% sembrava più indietro di Intermedio 43%).
+ * Senza livello (`band` null) la barra è vuota, come la percentuale.
+ */
+export function levelSteps(ex: Pick<ExerciseScore, 'band' | 'percent'>): number[] {
+  const cur = rank(ex.band);
+  return BAND_ORDER.map((_, i) => (i < cur ? 100 : i === cur ? ex.percent : 0));
 }
 
 export function exerciseBar(ex: Pick<ExerciseScore, 'exerciseId' | 'band' | 'name' | 'percent' | 'points'>): ExerciseBar {
@@ -426,6 +439,7 @@ export function exerciseBar(ex: Pick<ExerciseScore, 'exerciseId' | 'band' | 'nam
     name,
     sub: `${ex.name} · ${ex.points} ${T.pt(ex.points)}`,
     percent: ex.percent,
+    steps: levelSteps(ex),
     aria: ex.band ? T.barAria(name, ex.name, ex.percent, ex.points) : T.barNoLevelAria(name),
   };
 }

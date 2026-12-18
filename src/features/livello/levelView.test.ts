@@ -12,6 +12,7 @@ import {
   enduranceRealText,
   enduranceScale,
   exerciseBar,
+  levelSteps,
   entryChoices,
   isEnduranceScope,
   legacyNoWeight,
@@ -295,9 +296,22 @@ describe('barre degli esercizi', () => {
       name: 'Trazioni zavorrate',
       sub: 'Avanzato · 250 pt',
       percent: 50,
+      steps: [100, 100, 50, 0, 0, 0],
       aria: 'Trazioni zavorrate: Avanzato al 50%, 250 punti su 600',
     });
     expect(exerciseBar({ exerciseId: 'oap', points: 0, ...levelOf(0) })).toMatchObject({ sub: 'Nessuno · 0 pt', percent: 0, aria: 'OAP: nessun livello, 0 punti su 600' });
+  });
+
+  it('tacche: i livelli superati restano pieni, quello in corso è pieno quanto la sua %', () => {
+    const steps = (points: number) => levelSteps(levelOf(points));
+    expect(steps(0)).toEqual([0, 0, 0, 0, 0, 0]);
+    expect(steps(143)).toEqual([100, 43, 0, 0, 0, 0]);
+    // chi ha più punti ha sempre più barra: Titano al 4% (404) supera Intermedio al 43% (143)
+    expect(steps(404)).toEqual([100, 100, 100, 100, 4, 0]);
+    // sulla soglia il livello è finito (100 punti = Base 100%), un punto dopo comincia il successivo
+    expect(steps(100)).toEqual([100, 0, 0, 0, 0, 0]);
+    expect(steps(101)).toEqual([100, 1, 0, 0, 0, 0]);
+    expect(steps(600)).toEqual([100, 100, 100, 100, 100, 100]);
   });
 
   it('Endurance: percentuale, livello, solo il posto alla fine della barra e dato reale', () => {

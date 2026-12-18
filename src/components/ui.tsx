@@ -464,6 +464,23 @@ export function SetBlocks({ total, done, type }: { total: number; done: number; 
   );
 }
 
+/**
+ * Barra a tacche di un esercizio a punti (Livello e profilo): una tacca per livello, piena da 0 a 100. Quella in corso
+ * (iniziata e non finita) è più chiara delle superate. I numeri li dà `levelSteps`; la frase per il lettore di schermo
+ * sta sul bottone che la contiene.
+ */
+export function LevelSteps({ steps }: { steps: readonly number[] }) {
+  return (
+    <span className="lsteps" aria-hidden="true">
+      {steps.map((fill, i) => (
+        <span key={i} className={fill > 0 && fill < 100 ? 'now' : undefined}>
+          {fill > 0 && <i style={{ width: `${fill}%` }} />}
+        </span>
+      ))}
+    </span>
+  );
+}
+
 /** Anello di avanzamento: `done` su `total`, verde quando è pieno. */
 export function Ring({ done, total, label }: { done: number; total: number; label: string }) {
   const r = 31;

@@ -6,7 +6,7 @@ import { Bust } from '../../components/Bust';
 import { Pentagon } from '../../components/Pentagon';
 import { SectionTabs } from '../../components/SectionTabs';
 import { UI_TEXT } from '../../components/text';
-import { EmptyState, PageTitle, Sparks, useNested } from '../../components/ui';
+import { EmptyState, LevelSteps, PageTitle, Sparks, useNested } from '../../components/ui';
 import { useEndurancePlaces, useLevel, useProfile, type LevelRow } from '../../data/hooks';
 import { netDown } from '../../data/offline';
 import { shortDate } from '../../lib/dates';
@@ -292,9 +292,7 @@ function Exercise({
           <span className="lv-chev" aria-hidden="true">
             ›
           </span>
-          <span className="zbar" aria-hidden="true">
-            {bar.percent > 0 && <i style={{ width: `${bar.percent}%` }} />}
-          </span>
+          <LevelSteps steps={bar.steps} />
         </button>
       </h3>
       {open && (

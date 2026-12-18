@@ -68,6 +68,7 @@ describe('pagina Livello in inglese', () => {
       name: 'Weighted pull-ups',
       sub: 'Advanced · 250 pts',
       percent: 50,
+      steps: [100, 100, 50, 0, 0, 0],
       aria: 'Weighted pull-ups: Advanced at 50%, 250 of 600 points',
     });
     expect(V.exerciseBar({ exerciseId: 'oap', points: 0, ...L.levelOf(0) })).toMatchObject({ sub: 'None · 0 pts', aria: 'OAP: no level, 0 of 600 points' });

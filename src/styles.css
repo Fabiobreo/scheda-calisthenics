@@ -1427,6 +1427,23 @@ body:not(:has(.timer)) .sheet.ps-fixed { padding-bottom: calc(12px + env(safe-ar
 .lv-ch-name { font-size: 13.5px; }
 .lv-ch-lvl, .lv-ch-best { font-size: 11.5px; }
 .lv-ch-pc { font-size: 15px; }
+/* Barre di Livello e del profilo (ticket 55). Esercizio: sei tacche, una per livello (`LevelSteps`); le superate
+   restano piene in bronzo, quella in corso è più chiara: salire di livello aggiunge una tacca invece di svuotare la
+   barra. Endurance tiene la barra intera: è una percentuale, non ha tacche. */
+.lsteps { grid-area: bar; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 3px; height: 5px; margin-top: 7px; }
+.lsteps > span { position: relative; overflow: hidden; border-radius: 999px; background: var(--surface2); box-shadow: inset 0 0 0 1px var(--line); }
+.lsteps i { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 999px; background: var(--gold-deep); }
+.lsteps .now i { min-width: 5px; background: linear-gradient(90deg, var(--gold), var(--gold-hi)); }
+.ps-sheet .lsteps > span { background: color-mix(in srgb, var(--bg) 55%, var(--surface2)); }
+/* Dentro la tendina: un gradino più in basso della scheda, e per ogni catena una linea sottile che finisce dove sei,
+   senza tacche (la catena non ha livelli: sono punti sul suo massimo). Forma diversa dalla barra dell'esercizio, non
+   solo un altro tono d'oro; percentuale e punti più spenti, l'oro pieno resta all'esercizio. Stessa altezza di prima. */
+.lv-cat [role='region'] { background: color-mix(in srgb, var(--bg) 60%, var(--surface)); }
+.ps-sheet .lv-cat [role='region'] { background: color-mix(in srgb, var(--bg) 45%, var(--surface2)); }
+.lv-chain .zbar { height: 3px; margin: 6px 0 5px; background: var(--line-strong); box-shadow: none; }
+.lv-chain .zbar i { min-width: 3px; background: var(--gold); }
+.lv-ch-pc { font-size: 13.5px; font-weight: 600; color: var(--gold-dim); }
+.lv-ch-lvl { color: var(--muted); }
 .penta-val { fill: var(--fg); }
 .bust { background: radial-gradient(closest-side circle at 50% 48%, color-mix(in srgb, var(--metal) 30%, transparent), color-mix(in srgb, var(--metal) 9%, transparent) 60%, transparent); }
 

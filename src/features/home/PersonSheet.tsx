@@ -4,7 +4,7 @@ import { Bust } from '../../components/Bust';
 import { Pentagon } from '../../components/Pentagon';
 import { SectionTabs } from '../../components/SectionTabs';
 import { Sheet } from '../../components/Sheet';
-import { Skeleton } from '../../components/ui';
+import { LevelSteps, Skeleton } from '../../components/ui';
 import { useFollow, usePersonProfile, useUnfollow } from '../../data/hooks';
 import type { FollowState } from '../../data/types';
 import { shortDate } from '../../lib/dates';
@@ -298,9 +298,7 @@ function Bar({ bar, records, privacy, open, onToggle }: { bar: ProfileBar; recor
           {bar.position && <span className="lv-end-pos">{bar.position}</span>}
         </span>
       ) : (
-        <span className="zbar" aria-hidden="true">
-          {fill}
-        </span>
+        <LevelSteps steps={bar.steps} />
       )}
     </>
   );

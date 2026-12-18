@@ -225,6 +225,8 @@ export interface ProfileBar {
   percent: number | null;
   /** false: nessun livello raggiunto, la percentuale va in grigio */
   reached: boolean;
+  /** le tacche della barra, una per livello, come in Livello; vuoto in Endurance, che ha la barra intera */
+  steps: readonly number[];
   /** posizione in Endurance ("3°"); null altrove o senza record */
   position: string | null;
   /** le catene dell'esercizio, per la tendina coi record condivisi; vuoto in Endurance */
@@ -270,6 +272,7 @@ export function profileSection(summary: ScoresSummary, id: ProfileSectionId): Pr
         sub: b.sub,
         percent: b.percent,
         reached: b.percent !== null,
+        steps: [],
         position: b.position,
         chains: [],
         endurance: { chainId: e.chainId, stage: e.entry },
@@ -289,7 +292,7 @@ export function profileSection(summary: ScoresSummary, id: ProfileSectionId): Pr
   const bars = barOrder(exercises).map((e): ProfileBar => {
     const b = exerciseBar(e);
     const chains = EXERCISES.find((x) => x.id === e.exerciseId)?.chains ?? [];
-    return { key: e.exerciseId, name: b.name, sub: b.sub, percent: b.percent, reached: e.band !== null, position: null, chains, endurance: null, aria: b.aria };
+    return { key: e.exerciseId, name: b.name, sub: b.sub, percent: b.percent, reached: e.band !== null, steps: b.steps, position: null, chains, endurance: null, aria: b.aria };
   });
   return {
     id,
