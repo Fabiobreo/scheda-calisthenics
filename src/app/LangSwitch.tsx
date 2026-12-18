@@ -3,8 +3,8 @@ import { lang, LANGS, type Lang } from '../lib/lang';
 import { chooseLang } from './langAccount';
 import { APP_TEXT } from './text';
 
-/** Il nome di ogni lingua si scrive nella lingua stessa; l'inglese è in prova dall'apertura (fase 5). */
-const NAMES: Record<Lang, string> = { it: 'Italiano', en: 'English (beta)' };
+/** Il nome di ogni lingua si scrive nella lingua stessa. L'inglese è uscito di prova il 18/12: niente più "(beta)". */
+const NAMES: Record<Lang, string> = { it: 'Italiano', en: 'English' };
 
 /**
  * Scelta della lingua (ticket 49): card in Account, riga sotto il riquadro nella pagina di accesso. Chi la mostra la

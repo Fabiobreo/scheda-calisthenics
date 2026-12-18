@@ -80,9 +80,9 @@ export const langChosen: boolean = (() => {
 if (typeof document !== 'undefined') document.documentElement.lang = lang;
 
 /**
- * Apertura (fase 5): la scelta della lingua si vede a tutti, in Account e nella pagina di accesso, con l'inglese in
- * prova ("English (beta)"). Accesa il 17/12, dopo l'approvazione dell'informativa in inglese. Con false si vedrebbe
- * solo in sviluppo: serve per richiuderla senza togliere il codice.
+ * Apertura (fase 5): la scelta della lingua si vede a tutti, in Account e nella pagina di accesso. Accesa il 17/12,
+ * dopo l'approvazione dell'informativa in inglese, con l'inglese in prova ("English (beta)") fino al 18/12. Con false
+ * si vedrebbe solo in sviluppo: serve per richiuderla senza togliere il codice.
  */
 export const LANG_OPEN = true;
 export const langChoiceVisible: boolean = import.meta.env.DEV || LANG_OPEN;

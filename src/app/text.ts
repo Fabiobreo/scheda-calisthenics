@@ -54,7 +54,7 @@ export const APP_TEXT = texts({
 
     // scelta della lingua (solo sviluppo)
     language: 'Lingua',
-    languageHint: "Cambiare lingua ricarica l'app. L'inglese è in prova.",
+    languageHint: "Cambiare lingua ricarica l'app.",
   },
   en: {
     tabHome: 'Home',
@@ -99,6 +99,6 @@ export const APP_TEXT = texts({
     metal: { oro: 'Gold', rame: 'Copper', argento: 'Silver', cobalto: 'Cobalt', ametista: 'Amethyst' },
 
     language: 'Language',
-    languageHint: 'Changing the language reloads the app. English is in beta.',
+    languageHint: 'Changing the language reloads the app.',
   },
 });

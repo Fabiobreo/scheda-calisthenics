@@ -12,7 +12,8 @@
   lingua salvata nell'account, giro completo. **Informativa approvata da Fabio il 17/12**, senza correzioni.
   **Inglese aperto a tutti il 17/12** come "English (beta)", in Account e nella pagina di accesso (dettagli sotto).
   **Riconoscimento automatico della lingua sui telefoni nuovi pubblicato il 18/12** (Fabio ha scelto di non
-  aspettare la beta).
+  aspettare la beta). **Inglese fuori dalla beta il 18/12**: "English" senza "(beta)" e nota di Account senza
+  "L'inglese è in prova".
 
 ## Situazione di partenza
 
@@ -296,6 +297,8 @@ visibile a tutti. Prima come "English (beta)" con alcuni utenti, poi riconoscime
    solo in sviluppo, senza togliere codice.
 2. ~~Pubblicare~~: fatto il 17/12. Chi vuole sceglie "English (beta)"; gli altri restano in italiano.
 3. ~~Dopo la beta, riconoscimento automatico sui dispositivi nuovi~~: fatto il 18/12, senza aspettare la beta (sotto).
+4. ~~Fine della beta~~: fatto il 18/12, su richiesta di Fabio. La scelta dice "Italiano" / "English" e la nota di
+   Account solo "Cambiare lingua ricarica l'app." ("Changing the language reloads the app.").
 
 #### Riconoscimento automatico (pubblicato il 18/12)
 
