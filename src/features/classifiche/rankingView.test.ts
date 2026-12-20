@@ -128,6 +128,7 @@ describe('righe della classifica', () => {
   it('posizione, nome, livello nella metrica e valore con l\'unità', () => {
     expect(rowView('generale', { position: 2, userId: 'a', name: 'Anna', score: 512, me: false })).toEqual({
       name: 'Anna',
+      named: true,
       level: 'Avanzato',
       value: '512',
       unit: 'pt',
@@ -137,7 +138,14 @@ describe('righe della classifica', () => {
     // Endurance: la percentuale, e il livello sulle fasce dell'Endurance
     expect(rowView('endurance-dip', { position: 3, userId: 'b', name: 'Bruno', score: 97, me: false })).toMatchObject({ level: 'Leggenda', value: '97', unit: '%', label: 'Posizione 3, Bruno, Leggenda, 97 per cento' });
     // la mia riga lo dice a parole, non solo col colore; chi non ha un nome
-    expect(rowView('generale', { position: 41214, userId: 'c', name: null, score: 1150, me: true })).toMatchObject({ name: 'Senza nome', value: '1150', label: 'Posizione 41.214, Senza nome (tu), Leggenda, 1150 punti' });
+    expect(rowView('generale', { position: 41214, userId: 'c', name: null, score: 1150, me: true })).toMatchObject({ name: 'Atleta senza nome', named: false, value: '1150', label: 'Posizione 41.214, Atleta senza nome (tu), Leggenda, 1150 punti' });
+  });
+
+  it('chi non ha un nome (ticket 50): "Atleta senza nome", e il profilo non si apre', () => {
+    expect(rowView('skill', { position: 4, userId: 'd', name: null, score: 210, me: false })).toMatchObject({ name: 'Atleta senza nome', named: false, label: 'Posizione 4, Atleta senza nome, Avanzato, 210 punti' });
+    expect(rowView('skill', { position: 4, userId: 'd', name: '   ', score: 210, me: false })).toMatchObject({ name: 'Atleta senza nome', named: false });
+    // la riga c'è: tra il 3 e il 5 nessun salto
+    expect(withGaps([row(3, 'C'), { position: 4, userId: 'd', name: null, score: 210, me: false }, row(5, 'E')]).map((i) => i.kind)).toEqual(['row', 'row', 'row']);
   });
 });
 
@@ -161,9 +169,8 @@ describe('classifiche vuote o quasi', () => {
     expect(texts(n)[0]).toMatch(/^Non hai ancora un record di Push up/);
   });
 
-  it('partecipanti senza nome: si contano ma le righe non si vedono', () => {
-    expect(rankingNotes('mondo', 'skill', ranking({ participants: 1 })).empty).toBe("C'è 1 persona in questa classifica, ma nessuna ha ancora scelto un nome da mostrare.");
-    expect(rankingNotes('mondo', 'skill', ranking({ participants: 3 })).empty).toMatch(/^Ci sono 3 persone/);
+  it('partecipanti ma nessuna riga (solo persone bloccate): niente stato vuoto, basta il numero', () => {
+    expect(rankingNotes('mondo', 'skill', ranking({ participants: 3 })).empty).toBeNull();
   });
 
   it('pochi partecipanti: la nota sparisce quando sono abbastanza', () => {
@@ -171,7 +178,7 @@ describe('classifiche vuote o quasi', () => {
     expect(texts(rankingNotes('provincia', 'generale', ranking({ rows, participants: FEW - 1, position: 1 })))).toContain("Per ora sono in pochi: gli altri compaiono quando riaprono l'app.");
     const many = rankingNotes('provincia', 'generale', ranking({ rows, participants: FEW, position: 1 }));
     expect(many.empty).toBeNull();
-    expect(texts(many)).toEqual(['Chi non ha ancora scelto un nome conta nelle posizioni ma la sua riga non si vede.']);
+    expect(texts(many)).toEqual([]);
   });
 
   it('tra amici: da soli l\'invito a cercarli, altrimenti quando compaiono', () => {

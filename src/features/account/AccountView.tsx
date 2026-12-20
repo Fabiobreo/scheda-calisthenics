@@ -60,7 +60,7 @@ function ProfileCard() {
   const save = () => {
     const displayName = value.trim();
     if (displayName.length > 60) return toast(T.nameTooLong);
-    // senza nome si resta fuori da ricerca e righe delle classifiche, e non si segue nessuno (ticket 46)
+    // senza nome si resta fuori dalla ricerca, in classifica si è "Atleta senza nome" (ticket 50) e non si segue nessuno (ticket 46)
     update.mutate({ displayName: displayName || null }, { onSuccess: () => setName(null) });
   };
 

@@ -1,10 +1,11 @@
 -- Classifiche (migration 0017, ticket 38): luogo del profilo, punti sul server, posizioni nei 5 ambiti, nessuna
 -- lettura di record e peso altrui. Dal ticket 42 (0025) le metriche sono quelle del motore v3: generale, Skill,
 -- Zavorre, i 14 esercizi (partecipa chi ha almeno un punto in quella metrica) e l'Endurance (endurance.test.sql). Dal ticket 46 (0024) tutti i profili sono pubblici: si vede la
--- riga di chiunque abbia punti e un nome; chi non ha un nome conta nelle posizioni ma la sua riga non si vede.
+-- riga di chiunque abbia punti; dal ticket 50 (0029) anche di chi non ha un nome, con `name` null (prima contava
+-- nelle posizioni ma la sua riga non si vedeva), e il nome arriva dalla registrazione.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(80);
+select plan(81);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000a1', 'anna@test.local'),
@@ -23,11 +24,14 @@ select is((select count(*)::int from public.profiles where id::text like '000000
 select is((select count(*)::int from public.provinces), 107, '107 province');
 select is((select count(distinct region)::int from public.provinces), 20, '20 regioni');
 
--- Luogo dai metadati della registrazione: valori giusti accettati, sbagliati lasciati vuoti senza bloccare.
+-- Nome e luogo dai metadati della registrazione: valori giusti accettati, sbagliati lasciati vuoti senza bloccare.
 insert into auth.users (id, email, raw_user_meta_data) values
-  ('00000000-0000-0000-0000-000000000095', 'luca@test.local', '{"country": "it", "province": "na"}'),
-  ('00000000-0000-0000-0000-000000000096', 'mara@test.local', '{"country": "Francia", "province": "XX"}'),
-  ('00000000-0000-0000-0000-000000000097', 'nico@test.local', '{"country": "DE", "province": "MI"}');
+  ('00000000-0000-0000-0000-000000000095', 'luca@test.local', '{"country": "it", "province": "na", "display_name": "  Luca  "}'),
+  ('00000000-0000-0000-0000-000000000096', 'mara@test.local', '{"country": "Francia", "province": "XX", "display_name": "   "}'),
+  ('00000000-0000-0000-0000-000000000097', 'nico@test.local', jsonb_build_object('country', 'DE', 'province', 'MI', 'display_name', repeat('n', 61)));
+select is((select string_agg(coalesce(display_name, '-'), '/' order by id) from public.profiles
+           where id in ('00000000-0000-0000-0000-000000000095', '00000000-0000-0000-0000-000000000096', '00000000-0000-0000-0000-000000000097')),
+  'Luca/-/-', 'registrazione: il nome dai metadati senza spazi ai lati; vuoto o oltre 60 caratteri resta senza nome (ticket 50)');
 select is((select country || '/' || province || '/' || region from public.profiles where id = '00000000-0000-0000-0000-000000000095'),
   'IT/NA/Campania', 'registrazione: nazione e provincia dai metadati, regione ricavata');
 select is((select coalesce(country, '-') || '/' || coalesce(province, '-') from public.profiles where id = '00000000-0000-0000-0000-000000000096'),
@@ -107,9 +111,9 @@ create function pg_temp.as_user(uid uuid) returns void language sql as $$
   select set_config('role', 'authenticated', true),
          set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true);
 $$;
--- "Elena 1, Anna 2": nomi e posizioni delle righe, nell'ordine in cui arrivano
+-- "Elena 1, Anna 2": nomi e posizioni delle righe, nell'ordine in cui arrivano; "(senza nome)" per `name` null
 create function pg_temp.names(r jsonb) returns text language sql as $$
-  select string_agg((x ->> 'name') || ' ' || (x ->> 'position'), ', ' order by n)
+  select string_agg(coalesce(x ->> 'name', '(senza nome)') || ' ' || (x ->> 'position'), ', ' order by n)
   from jsonb_array_elements(r -> 'rows') with ordinality as t (x, n)
 $$;
 -- "7/8": posizione / partecipanti
@@ -247,19 +251,21 @@ select is(pg_temp.names(public.ranking('amici', 'generale')), 'Elena 1, Anna 2, 
 select is(pg_temp.names(public.ranking('nazione', 'generale')), 'Anna 1, Katia 2, Bruno 3, Carla 4, Dario 5, Furio 6',
   'e dalla 0026 anche gli altri ambiti');
 
--- Un profilo senza nome con punti (Olga): conta nelle posizioni, ma la sua riga non esce; scelto il nome, compare.
+-- Un profilo senza nome con punti (Olga): conta nelle posizioni e dalla 0029 la sua riga esce senza nome; scelto il
+-- nome, la riga lo prende.
 reset role;
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-000000000098', 'olga@test.local', '{"country": "IT", "province": "MI"}');
 select pg_temp.punti('00000000-0000-0000-0000-000000000098', 600, 600);
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
 select is(pg_temp.pos(public.ranking('mondo', 'generale')), '3/9', 'Olga, senza nome, conta: Anna scende terza su 9');
-select is(pg_temp.names(public.ranking('mondo', 'generale')), 'Elena 2, Anna 3, Katia 4, Bruno 5, Carla 6, Dario 7, Furio 8, Hugo 9', 'ma la riga di Olga non si vede');
+select is(pg_temp.names(public.ranking('mondo', 'generale')), '(senza nome) 1, Elena 2, Anna 3, Katia 4, Bruno 5, Carla 6, Dario 7, Furio 8, Hugo 9',
+  'e la sua riga si vede, senza nome: in classifica niente buchi');
 reset role;
 update public.profiles set display_name = 'Olga' where id = '00000000-0000-0000-0000-000000000098';
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
 select is(pg_temp.names(public.ranking('mondo', 'generale')), 'Olga 1, Elena 2, Anna 3, Katia 4, Bruno 5, Carla 6, Dario 7, Furio 8, Hugo 9',
-  'scelto il nome, Olga compare senza altri passi');
+  'scelto il nome, la riga di Olga lo prende senza altri passi');
 
 -- Chi non ha fatto l'accesso non legge niente.
 select set_config('role', 'anon', true), set_config('request.jwt.claims', '', true);

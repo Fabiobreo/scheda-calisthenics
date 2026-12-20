@@ -44,7 +44,7 @@ export const ACCOUNT_TEXT = texts({
     rankingSub: "Dove ti alleni decide in quali classifiche entri. Lo scegli da un elenco: l'app non usa la posizione del telefono.",
     whoSees:
       'Chi usa l’app vede il tuo nome, il luogo, il livello, i punti e la posizione in classifica. Record condivisi, novità e allenamenti condivisi li vedono solo le persone che accetti: per seguirti serve sempre una richiesta. Peso corporeo e record che non condividi restano solo tuoi.',
-    noName: 'Finché non scegli un nome, qui sopra, gli altri non ti trovano e in classifica non vedono la tua riga.',
+    noName: 'Finché non scegli un nome, qui sopra, gli altri non ti trovano e in classifica compari come «Atleta senza nome».',
     shareRecords: 'Condividi i nuovi record con gli amici',
     shareOn:
       'Quando un record migliora il tuo punteggio, chi ti segue lo trova tra le novità: esercizio e valore, mai il tuo peso corporeo. Salvando un record puoi scegliere di non condividerlo.',
@@ -160,7 +160,7 @@ export const ACCOUNT_TEXT = texts({
     rankingSub: 'Where you train decides which leaderboards you’re on. You pick it from a list: the app doesn’t use your phone’s location.',
     whoSees:
       'Anyone using the app sees your name, location, level, points and rank on the leaderboards. Shared records, activity and shared workouts are seen only by people you accept: following you always takes a request. Your bodyweight and the records you don’t share stay yours alone.',
-    noName: 'Until you choose a name, above, others can’t find you or see your row on the leaderboards.',
+    noName: 'Until you choose a name, above, others can’t find you and you show up on the leaderboards as “Unnamed athlete”.',
     shareRecords: 'Share new records with friends',
     shareOn:
       'When a record raises your score, your followers see it in their Activity: the exercise and the value, never your bodyweight. When you save a record, you can choose not to share it.',

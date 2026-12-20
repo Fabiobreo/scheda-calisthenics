@@ -435,7 +435,7 @@ function people(): DemoUser[] {
       rec('verticale', 'verticale', 40, null, 10),
       rec('trazioni', 'ripetizioni', 18, 72, 5),
     ]),
-    // senza nome: conta tra i partecipanti delle classifiche ma non compare nelle righe, né nella ricerca
+    // senza nome: in classifica è "Atleta senza nome" (ticket 50), non si trova con la ricerca e il profilo non si apre
     user(USER.senzaNome, null, ['IT', 'MI'], [
       rec('trazioni', 'ripetizioni', 12, 70, 10),
       rec('panca-piana', 'push-up', 25, 70, 9),

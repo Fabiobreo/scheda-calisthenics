@@ -186,6 +186,12 @@ Il numero 43 è l'aspetto in Account (Notte/Marmo, metalli), fatto senza file di
 |---|--------|-------------------|-------|-------|
 | 49 | [Localizzazione: l'app anche in inglese](49-localizzazione-inglese.md) | Full-stack + PO | L | piano approvato il 16/12; fase 1 (fondamenta) pubblicata il 16/12 (50a44a2): nessuna differenza per chi usa l'app, inglese solo in sviluppo, JS iniziale +2,8 KB; fase 2 (glossario) pubblicata il 17/12 (e1f7a7d), inglese americano per tutto pubblicato il 17/12 (d0fc6fb); [glossario](riferimenti/49-glossario.md) approvato da Fabio il 17/12; fase 3 (tutte le schermate) pubblicata il 17/12 (3d6e916): inglese ancora solo in sviluppo, controllo automatico dei testi italiani, JS iniziale +7,8 KB; fase 4 (catalogo ed errori del database) pubblicata il 17/12 (48de6b9), migration 0028 (`name_en`) applicata in produzione; fase 5 (apertura) pubblicata il 17/12 (3dccd04): informativa in inglese approvata da Fabio il 17/12, scelta "English (beta)" in Account e nell'accesso con la lingua salvata nell'account, giro completo a 360 px, JS iniziale +0,4 KB; **inglese aperto a tutti il 17/12** (`LANG_OPEN`); riconoscimento automatico della lingua sui telefoni nuovi pubblicato il 18/12: gli account di prima restano in italiano; inglese fuori dalla beta il 18/12 ("English", senza "(beta)") |
 
+### Classifiche senza buchi (20 dicembre 2026)
+
+| # | Ticket | Figura principale | Stima | Stato |
+|---|--------|-------------------|-------|-------|
+| 50 | [Nome alla registrazione e righe senza nome in classifica](50-nome-alla-registrazione.md) | Full-stack | S | pubblicato il 20/12; migration `0029` provata su PGlite; informativa da rileggere (Fabio) |
+
 ### Ordine e rilasci
 
 1. **Fase 1 — fondamenta** (due filoni in parallelo): 30 → 31 → 32 (punteggi) e 33 (stile). Il 33 da solo è già

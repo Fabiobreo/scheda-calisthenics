@@ -152,14 +152,18 @@ export function unavailableText(s: RankingScope, profile: Place | undefined): st
  */
 export const rowLevel = (metric: RankingMetric, score: number): string => metricLevel(metric, score).name;
 
-/** Che cosa si scrive in una riga: nome, livello nella metrica, valore con l'unità, e la frase per chi ascolta. */
-export function rowView(metric: RankingMetric, row: RankingRow): { name: string; level: string; value: string; unit: string; label: string } {
-  const name = row.name?.trim() || T.noName;
+/**
+ * Che cosa si scrive in una riga: nome, livello nella metrica, valore con l'unità, e la frase per chi ascolta. Chi non
+ * ha scelto un nome è "Atleta senza nome" (ticket 50), e il suo profilo non si apre (`named` false).
+ */
+export function rowView(metric: RankingMetric, row: RankingRow): { name: string; named: boolean; level: string; value: string; unit: string; label: string } {
+  const named = !!row.name?.trim();
+  const name = named ? row.name!.trim() : T.noName;
   const level = rowLevel(metric, row.score);
   const value = fmtInt(row.score);
   const unit = scoreUnit(metric, row.score);
   const spoken = unit === '%' ? T.percentSpoken(value) : T.pointsSpoken(value, row.score);
-  return { name, level, value, unit, label: T.rowLabel(fmtInt(row.position), name, row.me, level, spoken) };
+  return { name, named, level, value, unit, label: T.rowLabel(fmtInt(row.position), name, row.me, level, spoken) };
 }
 
 /** Una riga di testo sotto una classifica, col collegamento che serve per uscire dallo stato in cui si è. */
@@ -184,21 +188,18 @@ function noPlaceNote(metric: RankingMetric): RankingNote {
 /**
  * Lo stato vuoto e le note di una classifica aperta. Dopo il passaggio ai punteggi nuovi molti compaiono solo quando
  * riaprono l'app: una classifica quasi vuota lo dice in parole semplici, senza parlare di versioni o di regole.
+ * Dal ticket 50 le righe senza nome si vedono: una classifica senza righe ma con partecipanti (solo persone bloccate,
+ * in un verso o nell'altro) non dice niente di più del numero nel sottotitolo.
  */
 export function rankingNotes(scope: RankingScope, metric: RankingMetric, r: Pick<Ranking, 'rows' | 'participants' | 'position'>): { empty: string | null; notes: RankingNote[] } {
   let empty: string | null = null;
-  if (r.rows.length === 0) {
-    if (r.participants > 0) empty = T.namelessOnly(r.participants, fmtInt(r.participants));
-    else if (enduranceOfMetric(metric)) empty = T.nobodyEnduranceRecord(metricShort(metric));
-    else empty = T.nobodyHere;
-  }
+  if (r.rows.length === 0 && r.participants === 0) empty = enduranceOfMetric(metric) ? T.nobodyEnduranceRecord(metricShort(metric)) : T.nobodyHere;
   const notes: RankingNote[] = [];
   if (r.position === null) notes.push(noPlaceNote(metric));
   if (scope === 'amici') {
     notes.push(r.participants <= 1 ? { text: T.friendsAlone, link: PERSONE } : { text: T.friendsShowUp });
-  } else {
-    if (r.participants < FEW) notes.push({ text: T.fewPeople });
-    notes.push({ text: T.namelessCount });
+  } else if (r.participants < FEW) {
+    notes.push({ text: T.fewPeople });
   }
   return { empty, notes };
 }
@@ -206,8 +207,9 @@ export function rankingNotes(scope: RankingScope, metric: RankingMetric, r: Pick
 export type ListItem = { kind: 'row'; row: RankingRow } | { kind: 'gap'; key: string };
 
 /**
- * Le righe da disegnare: tra due righe non consecutive (in mezzo un profilo senza nome o bloccato; oltre le prime 100, i vicini) va un
- * segno di salto. A pari punti la posizione è la stessa: non è un salto.
+ * Le righe da disegnare: tra due righe non consecutive (in mezzo un profilo bloccato, in un verso o nell'altro; oltre le
+ * prime 100, i vicini) va un segno di salto. A pari punti la posizione è la stessa: non è un salto. Dal ticket 50 chi non
+ * ha un nome ha la sua riga, e non fa più salti.
  */
 export function withGaps(rows: readonly RankingRow[]): ListItem[] {
   const out: ListItem[] = [];

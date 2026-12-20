@@ -47,7 +47,8 @@ export const RANKING_TEXT = texts({
     notAvailable: 'Questa classifica non è disponibile.',
 
     // rankingView.ts: righe
-    noName: 'Senza nome',
+    // chi non ha scelto un nome (ticket 50): la sua riga si vede, con questo al posto del nome
+    noName: 'Atleta senza nome',
     percentSpoken: (value: string) => `${value} per cento`,
     pointsSpoken: (value: string, n: number) => `${value} ${n === 1 ? 'punto' : 'punti'}`,
     rowLabel: (position: string, name: string, me: boolean, level: string, spoken: string) => `Posizione ${position}, ${name}${me ? ' (tu)' : ''}, ${level}, ${spoken}`,
@@ -57,14 +58,11 @@ export const RANKING_TEXT = texts({
     findPeople: 'Cerca persone',
     noEnduranceRecord: (exercise: string) => `Non hai ancora un record di ${exercise}: entri in classifica quando lo inserisci in Livello.`,
     noPointsHere: 'Non hai ancora punti qui: nascono dai test che inserisci in Livello.',
-    namelessOnly: (n: number, shown: string) =>
-      `${n === 1 ? "C'è 1 persona" : `Ci sono ${shown} persone`} in questa classifica, ma nessuna ha ancora scelto un nome da mostrare.`,
     nobodyEnduranceRecord: (exercise: string) => `Nessuno ha ancora un record di ${exercise} in questa classifica.`,
     nobodyHere: 'Ancora nessuno in questa classifica.',
     friendsAlone: 'Qui compaiono le persone che segui, quando hanno punti.',
     friendsShowUp: 'Chi segui compare qui quando ha punti in questa classifica.',
     fewPeople: "Per ora sono in pochi: gli altri compaiono quando riaprono l'app.",
-    namelessCount: 'Chi non ha ancora scelto un nome conta nelle posizioni ma la sua riga non si vede.',
 
     // ClassificheView.tsx
     leaderboard: TERM.leaderboard,
@@ -74,7 +72,7 @@ export const RANKING_TEXT = texts({
     firstTestBefore: 'Entri in classifica col primo test: ',
     firstTestLink: 'vai a Livello',
     firstTestAfter: '.',
-    noNameBefore: 'Senza un nome gli altri non vedono la tua riga: conti solo nelle posizioni. Lo scegli da ',
+    noNameBefore: 'Senza un nome in classifica compari come «Atleta senza nome». Lo scegli da ',
     noNameLink: TERM.account,
     noNameAfter: '.',
     sectionPicker: 'Sezione della classifica',
@@ -122,7 +120,7 @@ export const RANKING_TEXT = texts({
     onlyItaly: 'Provinces and regions exist only for people who train in Italy.',
     notAvailable: 'This leaderboard isn’t available.',
 
-    noName: 'No name',
+    noName: 'Unnamed athlete',
     percentSpoken: (value) => `${value} percent`,
     pointsSpoken: (value, n) => `${value} ${n === 1 ? 'point' : 'points'}`,
     rowLabel: (position, name, me, level, spoken) => `Rank ${position}, ${name}${me ? ' (you)' : ''}, ${level}, ${spoken}`,
@@ -131,16 +129,11 @@ export const RANKING_TEXT = texts({
     findPeople: 'Find people',
     noEnduranceRecord: (exercise) => `You don’t have a ${exercise} record yet: you’ll join the leaderboard once you add it in Level.`,
     noPointsHere: 'You don’t have points here yet: they come from the tests you add in Level.',
-    namelessOnly: (n, shown) =>
-      n === 1
-        ? 'There’s 1 person on this leaderboard, but they haven’t chosen a name to show yet.'
-        : `There are ${shown} people on this leaderboard, but none of them has chosen a name to show yet.`,
     nobodyEnduranceRecord: (exercise) => `Nobody on this leaderboard has a ${exercise} record yet.`,
     nobodyHere: 'Nobody on this leaderboard yet.',
     friendsAlone: 'The people you follow show up here once they have points.',
     friendsShowUp: 'People you follow show up here when they have points on this leaderboard.',
     fewPeople: 'Only a few people here for now: others show up when they reopen the app.',
-    namelessCount: 'People who haven’t chosen a name yet count toward the ranks, but their row isn’t shown.',
 
     leaderboard: TERM.leaderboard,
     loadBoardsFailed: 'Couldn’t load the leaderboards. Check your connection and try again.',
@@ -149,7 +142,7 @@ export const RANKING_TEXT = texts({
     firstTestBefore: 'You join the leaderboard with your first test: ',
     firstTestLink: 'go to Level',
     firstTestAfter: '.',
-    noNameBefore: 'Without a name, others can’t see your row: you only count toward the ranks. Choose one in ',
+    noNameBefore: 'Without a name, you show up on the leaderboards as “Unnamed athlete”. Choose one in ',
     noNameLink: TERM.account,
     noNameAfter: '.',
     sectionPicker: 'Leaderboard section',

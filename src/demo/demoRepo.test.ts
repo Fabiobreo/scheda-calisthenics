@@ -26,7 +26,7 @@ describe('demo: dati di partenza', () => {
     expect(records.some((r) => r.bodyweightKg === null && r.subId === 'panca-piana')).toBe(true);
   });
 
-  it('nelle classifiche ci sono pari merito, chi non ha nome conta ma non si vede', async () => {
+  it('nelle classifiche ci sono pari merito, e chi non ha nome ha la sua riga senza nome (ticket 50)', async () => {
     const w = seedWorld('atleta');
     const repo = createDemoRepo(w, USER.me);
     const r = await repo.ranking('mondo', 'generale');
@@ -34,7 +34,7 @@ describe('demo: dati di partenza', () => {
     const all = await Promise.all(EXERCISES.map((e) => repo.ranking('mondo', e.id)));
     const tie = all.some((x) => new Set(x.rows.map((row) => row.position)).size < x.rows.length);
     expect(tie).toBe(true);
-    expect(r.rows.some((row) => row.userId === USER.senzaNome)).toBe(false);
+    expect(r.rows.find((row) => row.userId === USER.senzaNome)).toMatchObject({ name: null, me: false });
     const overview = await repo.rankingOverview('endurance-trazioni');
     expect(overview.provincia.available).toBe(true);
     expect(overview.mondo.position).not.toBeNull();

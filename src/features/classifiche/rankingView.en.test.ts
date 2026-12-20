@@ -50,16 +50,15 @@ describe('classifiche in inglese', () => {
     const one = rowView('trazioni', { position: 1, userId: 'a', name: 'Anna', score: 1, me: false });
     expect(one.label).toBe(`Rank 1, Anna, ${rowLevel('trazioni', 1)}, 1 point`);
     const me = rowView('generale', { position: 41214, userId: 'c', name: null, score: 1150, me: true });
-    expect(me).toMatchObject({ name: 'No name', value: '1,150', unit: 'pts' });
-    expect(me.label).toBe(`Rank 41,214, No name (you), ${rowLevel('generale', 1150)}, 1,150 points`);
+    expect(me).toMatchObject({ name: 'Unnamed athlete', value: '1,150', unit: 'pts' });
+    expect(me.label).toBe(`Rank 41,214, Unnamed athlete (you), ${rowLevel('generale', 1150)}, 1,150 points`);
     expect(rowView('endurance-dip', { position: 3, userId: 'b', name: 'Bruno', score: 97, me: false }).label).toMatch(/, 97 percent$/);
   });
 
-  it('classifiche vuote: frasi intere, al singolare e al plurale', async () => {
+  it('classifiche vuote: frasi intere', async () => {
     const { rankingNotes } = await boot();
     const ranking = (p: { participants?: number; position?: number | null }) => ({ rows: [], participants: 0, position: null, ...p });
-    expect(rankingNotes('mondo', 'skill', ranking({ participants: 1 })).empty).toBe('There’s 1 person on this leaderboard, but they haven’t chosen a name to show yet.');
-    expect(rankingNotes('mondo', 'skill', ranking({ participants: 3 })).empty).toBe('There are 3 people on this leaderboard, but none of them has chosen a name to show yet.');
+    expect(rankingNotes('mondo', 'skill', ranking({})).empty).toBe('Nobody on this leaderboard yet.');
     const e = rankingNotes('nazione', 'endurance-push-up', ranking({}));
     expect(e.empty).toBe('Nobody on this leaderboard has a Push-ups record yet.');
     expect(e.notes[0]).toEqual({ text: 'You don’t have a Push-ups record yet: you’ll join the leaderboard once you add it in Level.', link: { to: '/livello', label: 'Go to Level' } });

@@ -80,7 +80,7 @@ export function RankingBoard({ metric, onMetric, onOpen, profile }: {
           {T.firstTestAfter}
         </p>
       )}
-      {/* dal ticket 46 tutti si vedono in classifica: chi non ha un nome conta nelle posizioni ma la sua riga no */}
+      {/* dal ticket 46 tutti si vedono in classifica; chi non ha un nome, dal ticket 50, come "Atleta senza nome" */}
       {profile && !profile.displayName && (
         <p className="hint mt-12">
           {T.noNameBefore}
@@ -136,7 +136,7 @@ function NoteLine({ note, className = 'hint mt-12' }: { note: RankingNote; class
 /**
  * Le righe di una classifica, col segno di salto tra due non consecutive: posizione, nome, livello nella metrica e
  * valore (punti, o percentuale nell'Endurance). La mia riga è evidenziata e dice "tu"; il nome degli altri apre il
- * loro profilo.
+ * loro profilo, tranne "Atleta senza nome".
  */
 function RankingRows({ rows, metric, onPerson }: { rows: readonly RankingRow[]; metric: RankingMetric; onPerson: (row: RankingRow) => void }) {
   return (
@@ -151,7 +151,7 @@ function RankingRows({ rows, metric, onPerson }: { rows: readonly RankingRow[]; 
         const v = rowView(metric, item.row);
         const who = (
           <>
-            <b>{v.name}</b>
+            <b className={v.named ? undefined : 'unnamed'}>{v.name}</b>
             <small>
               {v.level}
               {item.row.me && T.you}
@@ -163,7 +163,8 @@ function RankingRows({ rows, metric, onPerson }: { rows: readonly RankingRow[]; 
             <span className="rk-pos" aria-hidden="true">
               {fmtInt(item.row.position)}
             </span>
-            {item.row.me ? (
+            {/* la mia riga, e chi non ha un nome: il suo profilo non si apre (ticket 50) */}
+            {item.row.me || !v.named ? (
               <span className="rk-who">
                 <span className="sr-only">{v.label}</span>
                 <span aria-hidden="true" className="rk-who-in">

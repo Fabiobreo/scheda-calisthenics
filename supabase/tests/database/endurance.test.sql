@@ -7,7 +7,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select plan(30);
 
--- Anna, Bruno, Carla, Dario con un nome; Elena senza nome; Furio blocca Anna.
+-- Anna, Bruno, Carla, Dario con un nome; Elena senza nome (in classifica la sua riga esce senza nome); Furio blocca Anna.
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000a1', 'anna@test.local'),
   ('00000000-0000-0000-0000-0000000000b1', 'bruno@test.local'),
@@ -31,7 +31,7 @@ create function pg_temp.as_user(uid uuid) returns void language sql as $$
          set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true);
 $$;
 create function pg_temp.names(r jsonb) returns text language sql as $$
-  select string_agg((x ->> 'name') || ' ' || (x ->> 'position') || ' ' || (x ->> 'score') || '%', ', ' order by n)
+  select string_agg(coalesce(x ->> 'name', '(senza nome)') || ' ' || (x ->> 'position') || ' ' || (x ->> 'score') || '%', ', ' order by n)
   from jsonb_array_elements(r -> 'rows') with ordinality as t (x, n)
 $$;
 
@@ -83,9 +83,9 @@ select is(public.endurance_places('00000000-0000-0000-0000-0000000000d1') ->> 't
   'Dario senza peso vale 60 kg');
 select is(public.endurance_places('00000000-0000-0000-0000-0000000000f1') -> 'trazioni' ->> 'percent', '1', 'l''ultimo all''1%, mai a 0');
 select is(public.endurance_places('00000000-0000-0000-0000-0000000000e1'), null::jsonb, 'di chi non ha un nome niente');
-select is(pg_temp.names(public.ranking('mondo', 'endurance-trazioni')), 'Bruno 2 50%, Carla 3 50%, Dario 4 50%, Anna 5 50%, Furio 6 1%',
-  'classifica: posizioni tutte diverse, la percentuale come punteggio; la riga di Elena (senza nome) non esce');
-select is((public.ranking('mondo', 'endurance-trazioni') ->> 'participants')::int, 6, 'ma conta');
+select is(pg_temp.names(public.ranking('mondo', 'endurance-trazioni')), '(senza nome) 1 100%, Bruno 2 50%, Carla 3 50%, Dario 4 50%, Anna 5 50%, Furio 6 1%',
+  'classifica: posizioni tutte diverse, la percentuale come punteggio; la riga di Elena esce senza nome (0029)');
+select is((public.ranking('mondo', 'endurance-trazioni') ->> 'participants')::int, 6, 'e conta tra i partecipanti');
 select is(pg_temp.names(public.ranking('provincia', 'endurance-trazioni')), 'Carla 1 50%',
   'in provincia la posizione è tra chi c''è, la percentuale resta quella di tutti');
 select is((select array_agg(k order by k) from jsonb_object_keys(public.ranking('mondo', 'endurance-trazioni') -> 'rows' -> 0) k),
@@ -102,7 +102,7 @@ select throws_ok($$ select public.ranking('mondo', 'endurance-squat') $$, '22023
 -- Anna e Furio si sono bloccati: niente Endurance l'uno dell'altra.
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
 select is(public.endurance_places('00000000-0000-0000-0000-0000000000f1'), null::jsonb, 'bloccati: niente');
-select is(pg_temp.names(public.ranking('mondo', 'endurance-trazioni')), 'Bruno 2 50%, Carla 3 50%, Dario 4 50%, Anna 5 50%',
+select is(pg_temp.names(public.ranking('mondo', 'endurance-trazioni')), '(senza nome) 1 100%, Bruno 2 50%, Carla 3 50%, Dario 4 50%, Anna 5 50%',
   'e nemmeno la riga in classifica (Furio, subito sotto Anna, non esce)');
 
 -- Il trainer collegato vede l'Endurance del suo atleta.

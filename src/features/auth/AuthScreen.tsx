@@ -17,6 +17,8 @@ type Mode = 'signin' | 'signup' | 'reset' | 'sent';
 type Msg = { ok: boolean; text: string; resend?: boolean };
 
 const RESEND_COOLDOWN = 60;
+/** Lunghezza massima del nome, come in Account e nel database (migration 0005). */
+const NAME_MAX = 60;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** Secondi rimasti prima di poter reinviare un'email. */
@@ -67,9 +69,11 @@ export function AuthScreen({ invite }: { invite?: string }) {
   usePageTitle(mode === 'signup' ? TERM.signUp : mode === 'signin' ? TERM.signIn : T.titleReset);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  // nome che gli altri vedono (ticket 50): si chiede alla registrazione, così in classifica nessuno resta senza nome
+  const [name, setName] = useState('');
   // luogo per le classifiche (ticket 38): si chiede alla registrazione, Italia già scelta
   const [place, setPlace] = useState<PlaceValue>({ country: ITALY, province: '' });
-  const [errors, setErrors] = useState<{ email?: string; password?: string; place?: 'country' | 'province' }>({});
+  const [errors, setErrors] = useState<{ email?: string; password?: string; name?: string; place?: 'country' | 'province' }>({});
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<Msg | null>(null);
   const [cooldown, startCooldown] = useCooldown();
@@ -103,10 +107,14 @@ export function AuthScreen({ invite }: { invite?: string }) {
       if (!password) e.password = T.enterPassword;
       else if (mode === 'signup' && password.length < 8) e.password = T.min8;
     }
-    // la registrazione non si completa senza il luogo
-    if (mode === 'signup') e.place = placeError(place.country, place.province) ?? undefined;
+    // la registrazione non si completa senza il nome e il luogo
+    if (mode === 'signup') {
+      // oltre i 60 caratteri non si scrive (`maxLength`)
+      if (!name.trim()) e.name = T.enterName;
+      e.place = placeError(place.country, place.province) ?? undefined;
+    }
     setErrors(e);
-    return !e.email && !e.password && !e.place;
+    return !e.email && !e.password && !e.name && !e.place;
   };
 
   const resend = async () => {
@@ -132,12 +140,15 @@ export function AuthScreen({ invite }: { invite?: string }) {
         // la lingua dell'account vale anche qui, o quella scelta qui va nell'account (ticket 49)
         else void langAfterSignIn(data.user?.user_metadata);
       } else if (mode === 'signup') {
-        // il luogo viaggia nei metadati: il profilo nasce già con nazione e provincia (migration 0017); la lingua solo
-        // se è stata scelta (ticket 49), così l'account la ritrova su un altro dispositivo
+        // nome e luogo viaggiano nei metadati: il profilo nasce già con nome (migration 0029), nazione e provincia
+        // (0017); la lingua solo se è stata scelta (ticket 49), così l'account la ritrova su un altro dispositivo
         const { data, error } = await supabase.auth.signUp({
           email: addr,
           password,
-          options: { emailRedirectTo: location.origin, data: { ...placeOf(place.country, place.province), ...(langChosen && { lang }) } },
+          options: {
+            emailRedirectTo: location.origin,
+            data: { display_name: name.trim(), ...placeOf(place.country, place.province), ...(langChosen && { lang }) },
+          },
         });
         if (error) setMsg({ ok: false, text: authMessage(error) });
         // con la conferma email attiva Supabase non dà errore per un'email già usata:
@@ -273,6 +284,16 @@ export function AuthScreen({ invite }: { invite?: string }) {
                 )}
                 {mode === 'signup' && (
                   <>
+                    <Field
+                      label={T.name}
+                      name="display-name"
+                      autoComplete="nickname"
+                      maxLength={NAME_MAX}
+                      value={name}
+                      error={errors.name}
+                      hint={T.nameHint}
+                      onChange={(e) => (setName(e.target.value), errors.name && setErrors({ ...errors, name: undefined }))}
+                    />
                     <PlaceFields value={place} error={errors.place} onChange={(v) => (setPlace(v), errors.place && setErrors({ ...errors, place: undefined }))} />
                     <p className="hint">
                       {T.placeHint}{' '}

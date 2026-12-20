@@ -150,7 +150,8 @@ function ranking(w: DemoWorld, me: string, scope: RankingScope, metric: RankingM
   if (!withRows) return { ...place, rows: [] };
 
   const friends = friendsOf(w, me);
-  const visible = rows.filter((x) => x.u.id === me || friends.has(x.u.id) || (x.u.displayName !== null && !blockedWith(w, me, x.u.id)));
+  // come `ranking` dalla 0029: anche le righe senza nome; i blocchi, in un verso o nell'altro, le nascondono
+  const visible = rows.filter((x) => x.u.id === me || friends.has(x.u.id) || !blockedWith(w, me, x.u.id));
   const myIndex = visible.findIndex((x) => x.u.id === me);
   const shown: RankingRow[] = visible
     .filter((_, i) => i < 100 || (myIndex >= 0 && Math.abs(i - myIndex) <= 2))
