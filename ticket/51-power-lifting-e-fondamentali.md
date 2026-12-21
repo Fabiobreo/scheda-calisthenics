@@ -4,7 +4,7 @@
   risposte dello stesso giorno.
 - **Figura professionale**: full-stack.
 - **Stima**: M.
-- **Stato**: fatto il 21/12 sul ramo `ticket-51-power-lifting`, da pubblicare: migration `0030`, motore, Livello,
+- **Stato**: pubblicato il 21/12 (push 8f7213d): migration `0030`, motore, Livello,
   profilo, Confronta, classifiche, testi, glossario. Provata su PGlite (`scripts/prova-migration-0030.mjs`: levels,
   social, rankings ed endurance.test.sql verdi), **non** su Supabase in locale. Nel browser (demo, 376×786 e 360×740):
   Livello, profilo, Confronta e classifica del Power lifting. Primo dei tre ticket delle cinque categorie (51 → 52 → 53).
