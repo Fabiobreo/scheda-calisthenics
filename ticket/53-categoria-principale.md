@@ -3,7 +3,7 @@
 - **Fonte**: risposte di Michael del 21 dicembre 2026 (`Correzioni_261221` e le tre risposte dello stesso giorno).
 - **Figura professionale**: full-stack + PO.
 - **Stima**: L.
-- **Stato**: fatto il 21/12 sul ramo `ticket-53-categoria-principale`, da unire e pubblicare (migration 0032).
+- **Stato**: pubblicato il 21/12 (push 871d4b7): migration 0032.
 
 ## Decisioni (Michael, 21 dicembre 2026)
 
