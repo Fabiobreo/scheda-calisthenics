@@ -3,7 +3,7 @@
 - **Fonte**: messaggi di Michael del 21 dicembre 2026 e sue risposte in rosso (`Correzioni_261221`).
 - **Figura professionale**: full-stack.
 - **Stima**: M.
-- **Stato**: fatto il 21/12 sul ramo `ticket-52-street-lifting`, da pubblicare: migration 0031.
+- **Stato**: pubblicato il 21/12 (push 74f4972): migration 0031.
 
 ## Decisioni (Michael, 21 dicembre 2026)
 
