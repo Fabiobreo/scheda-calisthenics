@@ -174,28 +174,33 @@ describe('celebrazioni', () => {
     expect(celebrations(levelSummary([TRAZIONI_10, ZAVORRA_40]), s)).toEqual([]);
   });
 
-  it('nuovo livello di un esercizio, e del generale per primo', () => {
+  it('nuovo livello di un esercizio, e della categoria principale per primo (ticket 53)', () => {
     const before = levelSummary([]);
     const after = levelSummary([TRAZIONI_10, ZAVORRA_40]);
     const traz = after.zavorre.exercises.find((e) => e.exerciseId === 'trazioni')!;
     const msgs = celebrations(before, after);
     expect(msgs).toContain(`Sei ${traz.name} in Trazioni zavorrate`);
-    if (after.band !== before.band) expect(msgs[0]).toBe(`Livello generale: ${after.name}`);
+    // senza categoria vale Skill, che qui non sale: nessuna riga di sezione
+    expect(msgs.some((m) => m.startsWith('Livello '))).toBe(false);
+    // Fondamentali come principale: sale da Nessuno al suo livello, e viene detto per primo
+    expect(celebrations(before, after, 'zavorre')[0]).toBe(`Livello Fondamentali: ${after.zavorre.name}`);
+    // l'Endurance non si festeggia qui
+    expect(celebrations(before, after, 'endurance')).toEqual(msgs);
   });
 });
 
 describe('ladder', () => {
-  it('il generale: sei livelli da 200 punti, Base da 0', () => {
-    const l = ladder('generale', 'intermedio', 350);
+  it('una sezione: sei livelli da 100 punti, Base da 1', () => {
+    const l = ladder('skill', 'intermedio', 150);
     expect(l.rows.map((r) => [r.name, r.from, r.to, r.state])).toEqual([
-      ['Base', 0, 200, 'done'],
-      ['Intermedio', 201, 400, 'current'],
-      ['Avanzato', 401, 600, 'todo'],
-      ['Elite', 601, 800, 'todo'],
-      ['Titano', 801, 1000, 'todo'],
-      ['Leggenda', 1001, 1200, 'todo'],
+      ['Base', 1, 100, 'done'],
+      ['Intermedio', 101, 200, 'current'],
+      ['Avanzato', 201, 300, 'todo'],
+      ['Elite', 301, 400, 'todo'],
+      ['Titano', 401, 500, 'todo'],
+      ['Leggenda', 501, 600, 'todo'],
     ]);
-    expect(l.next).toEqual({ name: 'Avanzato', missing: 51, from: 401 });
+    expect(l.next).toEqual({ name: 'Avanzato', missing: 51, from: 201 });
     expect(l.unit).toBe('punti');
   });
 
@@ -239,8 +244,8 @@ describe('grafico: nomi e valori accanto ai vertici', () => {
 
 describe('testata e selettore', () => {
   it('cosa manca al prossimo livello', () => {
-    expect(nextText(ladder('generale', 'intermedio', 350))).toBe('Mancano 51 punti per Avanzato');
-    expect(nextText(ladder('generale', 'leggenda', 1200))).toBe('Hai raggiunto il livello più alto');
+    expect(nextText(ladder('skill', 'intermedio', 150))).toBe('Mancano 51 punti per Avanzato');
+    expect(nextText(ladder('skill', 'leggenda', 600))).toBe('Hai raggiunto il livello più alto');
     expect(nextText({ unit: 'punti', next: { name: 'Elite', missing: 1, from: 601 } })).toBe('Manca 1 punto per Elite');
   });
 

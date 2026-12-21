@@ -50,13 +50,13 @@ describe('pagina Livello in inglese', () => {
 
   it('livelli, cosa manca e celebrazioni', async () => {
     const { L, V } = await boot();
-    const l = V.ladder('generale', 'intermedio', 350);
+    const l = V.ladder('skill', 'intermedio', 150);
     expect(l.rows.map((r) => r.name)).toEqual(['Beginner', 'Intermediate', 'Advanced', 'Elite', 'Titan', 'Legend']);
     expect(V.nextText(l)).toBe('51 points to Advanced');
     expect(V.nextText({ unit: 'punti', next: { name: 'Elite', missing: 1, from: 601 } })).toBe('1 point to Elite');
     expect(V.nextText({ unit: 'punti', next: { name: 'Legend', missing: 1200, from: 1001 } })).toBe('1,200 points to Legend');
     expect(V.nextText(V.ladder('endurance', 'avanzato', 55))).toBe('Elite from 61%');
-    expect(V.nextText(V.ladder('generale', 'leggenda', 1200))).toBe('You’ve reached the highest level');
+    expect(V.nextText(V.ladder('skill', 'leggenda', 600))).toBe('You’ve reached the highest level');
     const after = L.levelSummary([at60('trazioni', 'ripetizioni', 10), at60('trazioni', 'zavorra', 40)]);
     const traz = after.zavorre.exercises.find((e) => e.exerciseId === 'trazioni')!;
     expect(V.celebrations(L.levelSummary([]), after)).toContain(`You’re ${traz.name} in Weighted pull-ups`);

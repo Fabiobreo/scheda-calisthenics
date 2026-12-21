@@ -11,7 +11,7 @@
 export const PRIVACY_CONTROLLER = 'Fabio Brea';
 
 /** Data dell'ultima modifica del testo (aaaa-mm-gg), scritta nella lingua dell'app. Prima: 17 dicembre 2026. */
-export const PRIVACY_UPDATED = '2026-12-20';
+export const PRIVACY_UPDATED = '2026-12-21';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 

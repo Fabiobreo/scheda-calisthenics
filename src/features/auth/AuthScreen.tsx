@@ -3,9 +3,12 @@ import { Link } from 'react-router-dom';
 import { LangSwitch } from '../../app/LangSwitch';
 import { langAfterSignIn } from '../../app/langAccount';
 import { useToast } from '../../app/toast';
+import { MainCategorySelect } from '../../components/MainCategoryFields';
 import { PlaceFields, type PlaceValue } from '../../components/PlaceFields';
+import { UI_TEXT } from '../../components/text';
 import { Field, PageTitle, PasswordField, Seg, usePageTitle } from '../../components/ui';
 import { lang, langChoiceVisible, langChosen } from '../../lib/lang';
+import type { MainCategory } from '../../lib/levels';
 import { ITALY, placeError, placeOf } from '../../lib/places';
 import { recovery, supabase } from '../../lib/supabase';
 import { TERM } from '../../lib/terms';
@@ -73,7 +76,9 @@ export function AuthScreen({ invite }: { invite?: string }) {
   const [name, setName] = useState('');
   // luogo per le classifiche (ticket 38): si chiede alla registrazione, Italia già scelta
   const [place, setPlace] = useState<PlaceValue>({ country: ITALY, province: '' });
-  const [errors, setErrors] = useState<{ email?: string; password?: string; name?: string; place?: 'country' | 'province' }>({});
+  // categoria principale (ticket 53): da lì vengono livello e busto; nessuna già scelta, la decide chi si iscrive
+  const [mainCategory, setMainCategory] = useState<MainCategory | ''>('');
+  const [errors, setErrors] = useState<{ email?: string; password?: string; name?: string; place?: 'country' | 'province'; mainCategory?: string }>({});
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<Msg | null>(null);
   const [cooldown, startCooldown] = useCooldown();
@@ -107,14 +112,15 @@ export function AuthScreen({ invite }: { invite?: string }) {
       if (!password) e.password = T.enterPassword;
       else if (mode === 'signup' && password.length < 8) e.password = T.min8;
     }
-    // la registrazione non si completa senza il nome e il luogo
+    // la registrazione non si completa senza il nome, il luogo e la categoria principale
     if (mode === 'signup') {
       // oltre i 60 caratteri non si scrive (`maxLength`)
       if (!name.trim()) e.name = T.enterName;
       e.place = placeError(place.country, place.province) ?? undefined;
+      if (!mainCategory) e.mainCategory = T.enterMainCategory;
     }
     setErrors(e);
-    return !e.email && !e.password && !e.name && !e.place;
+    return !e.email && !e.password && !e.name && !e.place && !e.mainCategory;
   };
 
   const resend = async () => {
@@ -140,14 +146,14 @@ export function AuthScreen({ invite }: { invite?: string }) {
         // la lingua dell'account vale anche qui, o quella scelta qui va nell'account (ticket 49)
         else void langAfterSignIn(data.user?.user_metadata);
       } else if (mode === 'signup') {
-        // nome e luogo viaggiano nei metadati: il profilo nasce già con nome (migration 0029), nazione e provincia
-        // (0017); la lingua solo se è stata scelta (ticket 49), così l'account la ritrova su un altro dispositivo
+        // nome, luogo e categoria principale viaggiano nei metadati: il profilo nasce già con nome (migration 0029),
+        // nazione e provincia (0017) e categoria (0032); la lingua solo se è stata scelta (ticket 49), così l'account la ritrova su un altro dispositivo
         const { data, error } = await supabase.auth.signUp({
           email: addr,
           password,
           options: {
             emailRedirectTo: location.origin,
-            data: { display_name: name.trim(), ...placeOf(place.country, place.province), ...(langChosen && { lang }) },
+            data: { display_name: name.trim(), ...placeOf(place.country, place.province), main_category: mainCategory, ...(langChosen && { lang }) },
           },
         });
         if (error) setMsg({ ok: false, text: authMessage(error) });
@@ -299,6 +305,12 @@ export function AuthScreen({ invite }: { invite?: string }) {
                       {T.placeHint}{' '}
                       <Link to="/privacy">{T.privacy}</Link>
                     </p>
+                    <MainCategorySelect
+                      value={mainCategory}
+                      error={errors.mainCategory}
+                      hint={UI_TEXT.mainCategoryHint}
+                      onChange={(v) => (setMainCategory(v), errors.mainCategory && setErrors({ ...errors, mainCategory: undefined }))}
+                    />
                   </>
                 )}
               </fieldset>

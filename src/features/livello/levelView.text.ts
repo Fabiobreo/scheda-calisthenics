@@ -79,7 +79,7 @@ export const LEVEL_VIEW_TEXT = texts({
     invalidExercise: 'Esercizio non valido',
 
     // celebrazioni
-    overallLevel: (level: string) => `Livello generale: ${level}`,
+    sectionLevel: (section: string, level: string) => `Livello ${section}: ${level}`,
     levelUp: (level: string, exercise: string) => `Sei ${level} in ${exercise}`,
 
     // cosa manca al prossimo livello
@@ -177,7 +177,7 @@ export const LEVEL_VIEW_TEXT = texts({
     bodyweightRange: (min, max) => `Bodyweight must be between ${min} and ${max} kg`,
     invalidExercise: 'Invalid exercise',
 
-    overallLevel: (level) => `Overall level: ${level}`,
+    sectionLevel: (section, level) => `${section} level: ${level}`,
     levelUp: (level, exercise) => `You’re ${level} in ${exercise}`,
 
     topLevel: 'You’ve reached the highest level',

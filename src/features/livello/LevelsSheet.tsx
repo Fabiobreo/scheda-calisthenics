@@ -8,7 +8,6 @@ import { enduranceInBand, isEnduranceScope, ladder, nextText, sectionName, type 
 import { LIVELLO_TEXT as T } from './text';
 
 const OPTIONS: { v: LadderScope; l: string }[] = [
-  { v: 'generale', l: T.overallScope },
   { v: 'skill', l: sectionName('skill') },
   { v: 'zavorre', l: sectionName('zavorre') },
   { v: 'endurance', l: T.enduranceAverage },
@@ -21,9 +20,8 @@ const OPTIONS: { v: LadderScope; l: string }[] = [
 /** Nessun livello (0 punti, nessun record): il "Nessuno" del motore. */
 const NONE = { ...levelOf(0), points: 0 };
 
-/** Livello e valore di una scala: punti per generale, sezioni ed esercizi; percentuale per l'Endurance. */
+/** Livello e valore di una scala: punti per sezioni ed esercizi; percentuale per l'Endurance. */
 function positionOf(summary: LevelSummary<LevelRow>, places: Places, scope: LadderScope): LevelPosition & { points: number } {
-  if (scope === 'generale') return { band: summary.band, name: summary.name, percent: summary.percent, points: summary.total };
   if (scope === 'skill' || scope === 'zavorre' || scope === 'street-lifting' || scope === 'altro') return summary[scope];
   if (scope === 'endurance') {
     if (!ENDURANCE.some((e) => places?.[e.id])) return NONE;
@@ -41,13 +39,13 @@ function positionOf(summary: LevelSummary<LevelRow>, places: Places, scope: Ladd
 const titleOf = (scope: LadderScope) => OPTIONS.find((o) => o.v === scope)?.l ?? scope;
 
 /**
- * Foglio "I livelli": i sei livelli (Base…Leggenda) con le fasce, per il generale (200 punti a livello, 0–1200), per
- * sezioni ed esercizi a punti (100 punti a livello, 0–600) e per l'Endurance (fasce in percentuale su tutti gli
+ * Foglio "I livelli": i sei livelli (Base…Leggenda) con le fasce, per sezioni ed esercizi a punti (100 punti a
+ * livello, 0–600) e per l'Endurance (fasce in percentuale su tutti gli
  * utenti). Segna i livelli superati e quello attuale, e dice quanto manca al prossimo. I numeri sono quelli del
- * motore: qui si leggono soltanto. `initial`: la scala con cui si apre (dalla testata il generale, da una sezione la
- * sua).
+ * motore: qui si leggono soltanto. `initial`: la scala con cui si apre (quella della sezione che si sta
+ * guardando).
  */
-export function LevelsSheet({ summary, places, initial = 'generale', onClose }: { summary: LevelSummary<LevelRow>; places: Places; initial?: LadderScope; onClose: () => void }) {
+export function LevelsSheet({ summary, places, initial, onClose }: { summary: LevelSummary<LevelRow>; places: Places; initial: LadderScope; onClose: () => void }) {
   const [scope, setScope] = useState<LadderScope>(initial);
   const pos = positionOf(summary, places, scope);
   const l = ladder(scope, pos.band, pos.points);

@@ -36,13 +36,11 @@ afterEach(() => {
 const place = (percent: number, position: number, participants = 40): EndurancePlace => ({ percent, position, participants });
 
 describe('confronto in inglese', () => {
-  it('testata: punti al singolare e al plurale, avanti o indietro', async () => {
+  it('testata: la categoria principale di ognuno col suo livello', async () => {
     const { compareHead, scores } = await boot();
-    const h = compareHead(scores({}, {}, 540), scores({}, {}, 720), 'Giulia Rossi');
-    expect(h.speech).toBe(`Overall score: you ${h.mine.level}, 540 points; Giulia ${h.theirs.level}, 720; 180 points behind.`);
-    const one = compareHead(scores({}, {}, 1), scores({}, {}, 0), 'Marco');
-    expect(one.speech).toMatch(/^Overall score: you .+, 1 point; Marco .+, 0; 1 point ahead\.$/);
-    expect(compareHead(scores({}, {}, 300), scores({}, {}, 300), 'Marco').speech).toMatch(/; tied\.$/);
+    const h = compareHead(scores({}, {}, 540), scores({ squat: 300 }, {}, 720), 'Giulia Rossi', 'zavorre', 'street-lifting');
+    expect(h.mine.category).toBe('Fundamentals');
+    expect(h.speech).toBe(`Main category: you Fundamentals, ${h.mine.level}; Giulia Street lifting, ${h.theirs.level}.`);
   });
 
   it('righe a punti: nomi brevi del glossario e "tied"', async () => {

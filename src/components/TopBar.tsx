@@ -2,24 +2,23 @@ import { useId, type ReactNode } from 'react';
 import { NavLink } from 'react-router-dom';
 import { useLevelFocus } from '../app/levelFocus';
 import { softBreak } from '../lib/softBreak';
-import { useLevel, useProfile } from '../data/hooks';
+import { useMainLevel, useProfile } from '../data/hooks';
 import { UI_TEXT } from './text';
 
 /**
  * Testata comune di tutte le pagine (ticket 33, al posto di marchio e riepilogo del 12): nome grande con il livello
  * sotto (toccandoli si va ad Account, l'icona accanto lo dice) e a destra il cerchio "Totale", che porta a Livello.
- * I numeri sono quelli del motore v3 (`useLevel`): sotto il nome il livello generale col suo nome ("Avanzato"),
- * nel cerchio la % dentro quel livello (30, decisione 1). Nella pagina Livello grado e cerchio seguono la sezione scelta
- * lì (`useLevelFocus`: Skill, Fondamentali, Endurance, Power lifting). Altezza fissa: il contenuto non salta quando i dati arrivano.
+ * I numeri sono quelli del motore v3 (`useLevel`). Dal ticket 53 il livello è quello della categoria principale
+ * dell'utente (senza scelta: Skill): sotto il nome il suo nome ("Avanzato"), nel cerchio la % dentro quel livello (in
+ * Endurance la media delle percentuali) e il nome della categoria. Nella pagina Livello grado e cerchio seguono la
+ * sezione scelta lì (`useLevelFocus`). Altezza fissa: il contenuto non salta quando i dati arrivano.
  */
 export function TopBar({ email, end }: { email: string | null; end?: ReactNode }) {
   const profile = useProfile().data;
-  const { summary, isLoading } = useLevel();
   const name = profile?.displayName || email?.split('@')[0] || UI_TEXT.yourProfile;
   const focus = useLevelFocus();
-  const level: RingLevel | null = isLoading
-    ? null
-    : (focus ?? { label: UI_TEXT.total, name: summary.name, percent: summary.percent, aria: UI_TEXT.totalAria(summary.percent, summary.name) });
+  const mine = useMainLevel();
+  const level: RingLevel | null = focus ?? (mine.isLoading ? null : mainLevel(mine));
   return (
     <>
       <NavLink to="/account" className="top-id" aria-label={UI_TEXT.openAccount(name, level ? level.name : null)}>
@@ -31,10 +30,16 @@ export function TopBar({ email, end }: { email: string | null; end?: ReactNode }
       </NavLink>
       <span className="top-end">
         {end}
-        <TotalRing level={level} />
+        <TotalRing level={level} fallback={mine.label} />
       </span>
     </>
   );
+}
+
+/** Il livello nella categoria principale, come lo mostra la testata fuori dalla pagina Livello. */
+function mainLevel({ main, label, level: l }: ReturnType<typeof useMainLevel>): RingLevel {
+  const aria = !l.band ? UI_TEXT.categoryNoLevel(label) : main === 'endurance' ? UI_TEXT.categoryAverageAria(label, l.name, l.percent) : UI_TEXT.categoryAria(label, l.percent, l.name);
+  return { label, name: l.name, percent: l.percent, aria };
 }
 
 interface RingLevel {
@@ -45,16 +50,16 @@ interface RingLevel {
 }
 
 /**
- * Cerchio "Totale": arco dorato e numero al centro sono la % dentro il livello complessivo (in Livello: quella della
- * sezione scelta, col suo nome sotto il numero). Porta a Livello.
+ * Il cerchio: arco dorato e numero al centro sono la % dentro il livello della categoria principale (in Livello:
+ * quella della sezione scelta), col nome della categoria sotto il numero. Porta a Livello.
  */
-function TotalRing({ level }: { level: RingLevel | null }) {
+function TotalRing({ level, fallback }: { level: RingLevel | null; fallback: string }) {
   const gid = useId();
   const r = 30;
   const c = 2 * Math.PI * r;
   const pct = level === null ? 0 : level.percent / 100;
   return (
-    <NavLink to="/livello" className="total" aria-label={level === null ? UI_TEXT.totalOpenLevel : UI_TEXT.openLevel(level.aria)}>
+    <NavLink to="/livello" className="total" aria-label={UI_TEXT.openLevel(level === null ? fallback : level.aria)}>
       <svg viewBox="0 0 68 68" aria-hidden="true">
         <defs>
           <linearGradient id={gid} x1="0" y1="0" x2="1" y2="1">
@@ -73,8 +78,8 @@ function TotalRing({ level }: { level: RingLevel | null }) {
         {/* "Endurance" è lunga per il cerchio: va più piccola; "Fondamentali" e "Power lifting" ancora di più, e
             "Fondamentali" ("Fundamentals") va a capo dopo "Fonda" e l'inglese "Powerlifting" dopo "Power": intere
             non stanno nel cerchio */}
-        <small className={level && level.label.length > 10 ? 'xlong' : level && level.label.length > 7 ? 'long' : undefined}>
-          {softBreak(level?.label ?? UI_TEXT.total)}
+        <small className={(level?.label ?? fallback).length > 10 ? 'xlong' : (level?.label ?? fallback).length > 7 ? 'long' : undefined}>
+          {softBreak(level?.label ?? fallback)}
         </small>
       </b>
     </NavLink>

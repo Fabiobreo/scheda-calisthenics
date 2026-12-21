@@ -8,7 +8,6 @@ import { TERM } from '../../lib/terms';
 export const RANKING_TEXT = texts({
   it: {
     // rankingView.ts: sezioni ed esercizi delle pastiglie
-    sectionOverall: TERM.overall,
     sectionSkill: TERM.skills,
     sectionFundamentals: TERM.fundamentals,
     sectionEndurance: TERM.endurance,
@@ -33,6 +32,7 @@ export const RANKING_TEXT = texts({
     enduranceShort: { trazioni: 'Trazioni', 'muscle-up': 'Muscle up', dip: 'Dip', 'push-up': 'Push up' },
     wholeSection: 'Tutta la sezione',
     enduranceNote: 'Percentuale sul migliore di tutti gli iscritti: nessun pari merito.',
+    enduranceAverageNote: 'Media delle quattro percentuali di Endurance: un esercizio senza record vale 0.',
 
     // rankingView.ts: ambiti e riquadri
     scope: { amici: TERM.friends, provincia: 'Provincia', regione: 'Regione', nazione: 'Nazione', mondo: 'Mondo' },
@@ -83,7 +83,6 @@ export const RANKING_TEXT = texts({
     loadBoardFailed: 'Non riesco a leggere la classifica. Controlla la connessione e riprova.',
   },
   en: {
-    sectionOverall: TERM.overall,
     sectionSkill: TERM.skills,
     sectionFundamentals: TERM.fundamentals,
     sectionEndurance: TERM.endurance,
@@ -108,6 +107,7 @@ export const RANKING_TEXT = texts({
     enduranceShort: { trazioni: 'Pull-ups', 'muscle-up': 'Muscle-ups', dip: 'Dips', 'push-up': 'Push-ups' },
     wholeSection: 'Whole section',
     enduranceNote: 'Percentage of the best result among all users: no ties.',
+    enduranceAverageNote: 'Average of the four Endurance percentages: an exercise with no record counts as 0.',
 
     scope: { amici: TERM.friends, provincia: 'Province', regione: 'Region', nazione: 'Country', mondo: 'World' },
     unavailable: 'not available',

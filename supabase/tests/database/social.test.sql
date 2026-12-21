@@ -127,11 +127,11 @@ select pg_temp.as_user('00000000-0000-0000-0000-0000000000c1');
 
 -- Che cosa legge Carla di Bruno finché la richiesta è in attesa: nome, livello e luogo; i punti nel profilo.
 select is(jsonb_array_length(public.search_people('bru')), 1, 'la ricerca trova chiunque abbia un nome');
-select is(public.search_people('BRU') -> 0, jsonb_build_object('userId', '00000000-0000-0000-0000-0000000000b1', 'name', 'Bruno', 'band', 2,
-  'isPrivate', false, 'relation', 'pending', 'followsMe', 'none', 'country', 'IT', 'province', 'MI', 'region', 'Lombardia'),
-  'chi non è amico: nome, livello (la fascia) e luogo; isPrivate resta, sempre false, per le app di prima');
+select is(public.search_people('BRU') -> 0, jsonb_build_object('userId', '00000000-0000-0000-0000-0000000000b1', 'name', 'Bruno', 'band', 1,
+  'mainCategory', 'skill', 'isPrivate', false, 'relation', 'pending', 'followsMe', 'none', 'country', 'IT', 'province', 'MI', 'region', 'Lombardia'),
+  'chi non è amico: nome, livello (la fascia nella sua categoria principale: senza scelta Skill, 200 punti) e luogo; isPrivate resta, sempre false, per le app di prima');
 select is((select array_agg(k order by k) from jsonb_object_keys(public.search_people('bru') -> 0) k),
-  array['band', 'country', 'followsMe', 'isPrivate', 'name', 'province', 'region', 'relation', 'userId'], 'la scheda di una persona non porta punti, record o peso');
+  array['band', 'country', 'followsMe', 'isPrivate', 'mainCategory', 'name', 'province', 'region', 'relation', 'userId'], 'la scheda di una persona non porta punti, record o peso');
 select is(public.search_people('ann') -> 0 ->> 'province', 'MI', 'profilo pubblico: si vede anche il luogo');
 select is(public.search_people('ann') -> 0 ->> 'relation', 'accepted', 'e che lo seguo già');
 select is(public.search_people('a'), '[]'::jsonb, 'servono almeno 2 caratteri');
@@ -212,7 +212,8 @@ select is((select count(*)::int from jsonb_array_elements(public.feed() -> 'even
 select pg_sleep(0.005);
 
 -- ---------------------------------------------------------------------------------------------------------
--- Sorpassi: Anna supera Carla nel generale (325 su 320), Bruno in Skill tirata statica (300 su 250).
+-- Sorpassi: Anna supera Carla in Skill (200 su 170; il generale non dà più sorpassi, ticket 53), Bruno nella tirata
+-- statica (300 su 250).
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
 select pg_temp.punti('00000000-0000-0000-0000-0000000000a1', 100, 125, '{"verticale": 600}');
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000b1');
@@ -220,16 +221,16 @@ select pg_temp.punti('00000000-0000-0000-0000-0000000000b1', 200, 200, '{"trazio
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000c1');
 select is(pg_temp.kinds(public.feed(2)), 'Bruno overtake, Anna overtake', 'chi seguo mi supera: arriva la novità del sorpasso');
 select is((public.feed(2) -> 'events' -> 1 -> 'payload' ->> 'metric') || ' / ' || (public.feed(2) -> 'events' -> 0 -> 'payload' ->> 'metric'),
-  'generale / tirata-statica', 'con la classifica in cui è successo');
+  'skill / tirata-statica', 'con la classifica in cui è successo');
 select is((public.feed() ->> 'unread')::int, 2, 'due non lette');
 -- Aprendo una novità sola dalla Home si segna letta solo quella (0022).
 select lives_ok($$ select public.feed_mark_event_read((public.feed(2) -> 'events' -> 1 ->> 'id')::uuid) $$, 'apro il sorpasso di Anna');
 select is((public.feed() ->> 'unread')::int, 1, 'ne resta una non letta');
 select is((public.feed(2) -> 'events' -> 1 ->> 'unread') || ' / ' || (public.feed(2) -> 'events' -> 0 ->> 'unread'), 'false / true', 'quella aperta non è più nuova, l''altra sì');
--- Carla risale, Anna la supera di nuovo: resta una novità sola, tornata in cima.
-select pg_temp.punti('00000000-0000-0000-0000-0000000000c1', 150, 150, '{"tirata_statica": 250, "trazioni": 400}');
+-- Carla risale in Skill (220), Anna la supera di nuovo (240): resta una novità sola, tornata in cima.
+select pg_temp.punti('00000000-0000-0000-0000-0000000000c1', 150, 150, '{"tirata_statica": 500, "trazioni": 400}');
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
-select pg_temp.punti('00000000-0000-0000-0000-0000000000a1', 100, 175, '{"verticale": 600}');
+select pg_temp.punti('00000000-0000-0000-0000-0000000000a1', 100, 175, '{"verticale": 600, "tirata_statica": 300}');
 select is((select count(*)::int from public.feed_events where kind = 'overtake'), 0, 'il sorpasso è di chi è stato superato: Anna non lo legge');
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000c1');
 select is(pg_temp.kinds(public.feed(2)), 'Anna overtake, Bruno overtake', 'un secondo sorpasso nella stessa classifica aggiorna la novità');

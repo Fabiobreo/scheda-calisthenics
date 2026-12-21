@@ -5,7 +5,7 @@
 -- come gli altri record (0027, provata in scripts/prova-migration-0027.mjs).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(30);
+select plan(33);
 
 -- Anna, Bruno, Carla, Dario con un nome; Elena senza nome (in classifica la sua riga esce senza nome); Furio blocca Anna.
 insert into auth.users (id, email) values
@@ -98,6 +98,20 @@ select is(public.person_profile('00000000-0000-0000-0000-0000000000b1') -> 'scor
   'nel profilo l''Endurance anche senza punti a punti');
 select is((public.person_profile('00000000-0000-0000-0000-0000000000b1') -> 'scores' ->> 'general')::int, 0, 'e il generale a 0');
 select throws_ok($$ select public.ranking('mondo', 'endurance-squat') $$, '22023', null, 'esercizio di Endurance sconosciuto');
+
+-- Tutta l'Endurance (migration 0032, ticket 53): la media per difetto delle quattro percentuali, un esercizio senza
+-- record vale 0; ed è il livello di chi l'ha scelta come categoria principale.
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000c1');
+select is(pg_temp.names(public.ranking('mondo', 'endurance')), '(senza nome) 1 25%, Anna 2 12%, Bruno 2 12%, Carla 2 12%, Dario 2 12%, Furio 6 1%',
+  'la classifica di tutta l''Endurance: 100 / 4 = 25 e 50 / 4 = 12 (per difetto), pari merito; Furio (1 / 4 = 0) c''è con 1, mai a 0');
+reset role;
+-- Elena prende un nome per il tempo della prova: di chi non ha un nome il profilo non esce
+update public.profiles set main_category = 'endurance', display_name = 'Elena' where id = '00000000-0000-0000-0000-0000000000e1';
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000c1');
+select is(public.person_profile('00000000-0000-0000-0000-0000000000e1') -> 'card' ->> 'mainCategory', 'endurance', 'nella scheda la categoria principale scelta');
+select is((public.person_profile('00000000-0000-0000-0000-0000000000e1') -> 'card' ->> 'band')::int, 1, 'e la fascia è quella della media di Endurance: 25%, Intermedio');
+reset role;
+update public.profiles set main_category = null, display_name = null where id = '00000000-0000-0000-0000-0000000000e1';
 
 -- Anna e Furio si sono bloccati: niente Endurance l'uno dell'altra.
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');

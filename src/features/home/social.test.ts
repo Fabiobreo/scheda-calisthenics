@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { FeedEvent } from '../../data/types';
-import { BAND_ORDER, BAND_WIDTH, CHAINS, ENDURANCE, EXERCISES, POINT_METRICS, SCORE_METRICS } from '../../lib/levels';
+import { BAND_ORDER, BAND_WIDTH, CHAINS, ENDURANCE, ENDURANCE_BAND_ENDS, EXERCISES, levelOf, POINT_METRICS, SCORE_METRICS } from '../../lib/levels';
 import { metricTitle } from '../classifiche/rankingView';
 import { recordText } from '../livello/levelView';
 import {
@@ -47,6 +47,29 @@ it('level_band nel database ha le soglie del livello generale del motore', () =>
   const ends = [...body!.matchAll(/<= (\d+) then (\d+)/g)].map((m) => [Number(m[2]), Number(m[1])]);
   expect(ends).toEqual(BAND_ORDER.slice(0, -1).map((_, i) => [i, (i + 1) * BAND_WIDTH.total]));
   expect(body).toMatch(new RegExp(`else ${BAND_ORDER.length - 1}\\b`));
+});
+
+/**
+ * Dal ticket 53 (migration 0032) la fascia di una scheda è quella della categoria principale: `section_band` per le
+ * sezioni a punti (100 punti a livello, come `levelOf`) ed `endurance_band` per l'Endurance (`ENDURANCE_BAND_ENDS`).
+ */
+it('section_band ed endurance_band nel database hanno le soglie del motore', () => {
+  const files = import.meta.glob<string>('../../../supabase/migrations/*.sql', { query: '?raw', import: 'default', eager: true });
+  const sql = Object.keys(files)
+    .sort()
+    .map((f) => files[f])
+    .join('\n');
+  const section = [...sql.matchAll(/function public\.section_band\(p_points integer\)[\s\S]*?\$\$;/g)].at(-1)?.[0];
+  expect(section, 'funzione section_band').toContain(`least(${BAND_ORDER.length - 1}, greatest(0, (coalesce(p_points, 0) + ${BAND_WIDTH.exercise - 1}) / ${BAND_WIDTH.exercise} - 1))`);
+  // la stessa formula, provata sui bordi contro il motore
+  const sqlBand = (p: number) => Math.min(BAND_ORDER.length - 1, Math.max(0, Math.trunc((p + BAND_WIDTH.exercise - 1) / BAND_WIDTH.exercise) - 1));
+  for (const p of [1, 100, 101, 200, 201, 500, 501, 600]) expect(BAND_ORDER[sqlBand(p)], String(p)).toBe(levelOf(p).band);
+  expect(sqlBand(0)).toBe(0);
+  const endurance = [...sql.matchAll(/function public\.endurance_band\(p_percent integer\)[\s\S]*?\$\$;/g)].at(-1)?.[0];
+  expect(endurance, 'funzione endurance_band').toBeTruthy();
+  const ends = [...endurance!.matchAll(/<= (\d+) then (\d+)/g)].map((m) => [Number(m[2]), Number(m[1])]);
+  expect(ends).toEqual(ENDURANCE_BAND_ENDS.slice(0, -1).map((end, i) => [i, end]));
+  expect(endurance).toMatch(new RegExp(`else ${BAND_ORDER.length - 1}\\b`));
 });
 
 /** Ticket 46: nell'ultima versione di follow_user() un "Segui" nuovo nasce sempre come richiesta. */
@@ -172,7 +195,10 @@ describe('novità', () => {
   it('allenamento condiviso e sorpasso', () => {
     expect(newsLine(event('workout', { name: 'Push day', exercises: 5 }, 'w1'))).toEqual({ text: "ha condiviso l'allenamento «Push day»", action: 'Vedi' });
     expect(newsLine(event('workout', {}, null))).toEqual({ text: "ha condiviso l'allenamento «Allenamento»", action: null });
-    expect(newsLine(event('overtake', { metric: 'generale' }))).toEqual({ text: 'ti ha superato in classifica: Generale', action: 'Classifica' });
+    // un sorpasso nel generale nato prima del ticket 53: quella classifica non c'è più, resta la frase senza nome
+    expect(newsLine(event('overtake', { metric: 'generale' }))).toEqual({ text: 'ti ha superato in classifica', action: null });
+    expect(overtakeMetric(event('overtake', { metric: 'generale' }))).toBeNull();
+    expect(newsLine(event('overtake', { metric: 'skill' }))).toEqual({ text: 'ti ha superato in classifica: Skill', action: 'Classifica' });
     expect(newsLine(event('overtake', { metric: 'tirata-statica' })).text).toBe('ti ha superato in classifica: Skill · Tirata statica');
     expect(newsLine(event('overtake', { metric: 'oap' })).text).toBe('ti ha superato in classifica: Fondamentali · OAP');
     expect(newsLine(event('overtake', { metric: 'zavorre' })).text).toBe('ti ha superato in classifica: Fondamentali');
@@ -183,8 +209,8 @@ describe('novità', () => {
   });
 
   it('sorpassi: ogni metrica che il database può mandare si legge col nome delle pastiglie e apre la classifica', () => {
-    // le metriche dei sorpassi sono quelle di score_metrics() (migration 0025): generale, sezioni, i 14 esercizi
-    for (const m of POINT_METRICS) expect(newsLine(event('overtake', { metric: m })), m).toEqual({ text: `ti ha superato in classifica: ${metricTitle(m)}`, action: 'Classifica' });
+    // le metriche dei sorpassi sono quelle di score_metrics() senza il generale, che non dà più sorpassi (migration 0032)
+    for (const m of POINT_METRICS) if (m !== 'generale') expect(newsLine(event('overtake', { metric: m })), m).toEqual({ text: `ti ha superato in classifica: ${metricTitle(m)}`, action: 'Classifica' });
     // l'Endurance non dà sorpassi, ma se arrivasse si leggerebbe lo stesso
     for (const m of SCORE_METRICS) expect(overtakeMetric(event('overtake', { metric: m }))).toBe(m);
     // nessun nome si ripete
@@ -223,8 +249,6 @@ describe('profilo di una persona', () => {
       exercises,
       endurance: { trazioni: { percent: 97, position: 2, participants: 40 }, 'muscle-up': null, dip: null, 'push-up': null },
     });
-    expect(s.general).toBe(450);
-    expect(s.name).toBe(bandName(2));
     expect(s.skill).toMatchObject({ points: 200, name: 'Intermedio', percent: 100 });
     expect(s.exercises.find((e) => e.exerciseId === 'trazioni')).toMatchObject({ points: 350, name: 'Elite', percent: 50, label: 'Trazioni zavorrate', section: 'zavorre' });
     expect(s.exercises.find((e) => e.exerciseId === 'dip')).toMatchObject({ points: 0, name: 'Nessuno' });
@@ -244,10 +268,16 @@ describe('profilo di una persona', () => {
     });
   };
 
-  it('testata: busto e livello generale della persona, dai suoi punti', () => {
-    expect(personHero({ band: 0 }, someone())).toEqual({ band: 'avanzato', level: 'Avanzato', points: 450 });
+  it('testata: busto e livello della persona nella sua categoria principale, dai suoi punti (ticket 53)', () => {
+    // senza categoria nella scheda (database di prima) vale Skill: 74 punti, Base
+    expect(personHero({ band: 0 }, someone())).toEqual({ band: 'base', level: 'Base', category: 'Skill', value: 74, unit: 'pt' });
+    // Street lifting: (350 + 0 + 0 + 420) / 4 = 192, Intermedio; Power lifting 140
+    expect(personHero({ band: 1, mainCategory: 'street-lifting' }, someone())).toEqual({ band: 'intermedio', level: 'Intermedio', category: 'Street lifting', value: 192, unit: 'pt' });
+    expect(personHero({ band: 1, mainCategory: 'altro' }, someone())).toMatchObject({ category: 'Power lifting', value: 140 });
+    // Endurance: la media delle percentuali, (97 + 0 + 30 + 0) / 4 = 31
+    expect(personHero({ band: 1, mainCategory: 'endurance' }, someone())).toEqual({ band: 'intermedio', level: 'Intermedio', category: 'Endurance', value: 31, unit: '%' });
     // senza punti: la fascia della sua scheda, nessun numero
-    expect(personHero({ band: 3 }, null)).toEqual({ band: 'elite', level: 'Elite', points: null });
+    expect(personHero({ band: 3, mainCategory: 'zavorre' }, null)).toEqual({ band: 'elite', level: 'Elite', category: 'Fondamentali', value: null, unit: 'pt' });
     expect(personHero({ band: 42 }, null).band).toBe('leggenda');
   });
 

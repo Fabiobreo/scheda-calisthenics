@@ -1,5 +1,5 @@
 import { DATA_TEXT } from './text';
-import type { EnduranceId, ExerciseId, ScoreMetric } from '../lib/levels';
+import type { EnduranceId, ExerciseId, MainCategory, ScoreMetric } from '../lib/levels';
 
 export interface Profile {
   /** nome mostrato agli altri (es. al trainer); null = non ancora scelto */
@@ -14,6 +14,11 @@ export interface Profile {
   region: string | null;
   /** true (valore di partenza) = un record che migliora il punteggio diventa una novità per chi mi segue (ticket 39) */
   shareRecords: boolean;
+  /**
+   * Categoria principale (ticket 53): la sezione da cui vengono il livello e il busto che si vedono di me. null = non
+   * ancora scelta (account nati prima): vale Skill (`mainCategoryOf`) e la Home invita a sceglierla.
+   */
+  mainCategory: MainCategory | null;
 }
 
 /** Ciò che l'utente può cambiare del profilo: la regione la decide la provincia. */
@@ -24,8 +29,8 @@ export type RankingScope = 'amici' | 'provincia' | 'regione' | 'nazione' | 'mond
 export const RANKING_SCOPES: readonly RankingScope[] = ['amici', 'provincia', 'regione', 'nazione', 'mondo'];
 
 /**
- * Metrica di una classifica (ticket 42): generale, Skill, Zavorre, i 14 esercizi, i 4 di Endurance
- * (`SCORE_METRICS` in src/lib/levels/scores.ts). Nelle metriche di Endurance il punteggio è la percentuale.
+ * Metrica di una classifica (ticket 42; senza il generale dal 53): le cinque sezioni, i 14 esercizi a punti, i 4 di
+ * Endurance (`SCORE_METRICS` in src/lib/levels/scores.ts). Nelle metriche di Endurance il punteggio è la percentuale.
  */
 export type RankingMetric = ScoreMetric;
 
@@ -247,8 +252,10 @@ export type FollowState = 'none' | 'pending' | 'accepted';
 export interface PersonCard {
   userId: string;
   name: string | null;
-  /** fascia del livello generale v3: 0 = Base … 5 = Leggenda (chi ha solo punti v2: 0) */
+  /** fascia del livello nella sua categoria principale: 0 = Base … 5 = Leggenda (senza punti: 0) */
   band: number;
+  /** la sua categoria principale (senza scelta: Skill); manca solo da un database di prima della 0032 */
+  mainCategory?: MainCategory;
   /** io verso di lei */
   relation: FollowState;
   /** lei verso di me */
@@ -265,7 +272,7 @@ export interface EndurancePlace {
   participants: number;
 }
 
-/** Punti v3 di una persona (migration 0025): generale, sezioni, i 14 esercizi e l'Endurance. */
+/** Punti v3 di una persona (migration 0025): generale (dal ticket 53 l'app non lo mostra più), sezioni, i 14 esercizi e l'Endurance. */
 export interface PersonScores {
   general: number;
   skill: number;

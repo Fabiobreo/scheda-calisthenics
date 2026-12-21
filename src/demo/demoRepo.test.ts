@@ -29,7 +29,7 @@ describe('demo: dati di partenza', () => {
   it('nelle classifiche ci sono pari merito, e chi non ha nome ha la sua riga senza nome (ticket 50)', async () => {
     const w = seedWorld('atleta');
     const repo = createDemoRepo(w, USER.me);
-    const r = await repo.ranking('mondo', 'generale');
+    const r = await repo.ranking('mondo', 'skill');
     expect(r.available).toBe(true);
     const all = await Promise.all(EXERCISES.map((e) => repo.ranking('mondo', e.id)));
     const tie = all.some((x) => new Set(x.rows.map((row) => row.position)).size < x.rows.length);
@@ -44,7 +44,7 @@ describe('demo: dati di partenza', () => {
     const empty = createDemoRepo(seedWorld('vuoto'), USER.me);
     expect((await empty.getProfile()).displayName).toBeNull();
     expect(await empty.listLevelRecords()).toEqual([]);
-    expect(await empty.ranking('provincia', 'generale')).toMatchObject({ available: false });
+    expect(await empty.ranking('provincia', 'skill')).toMatchObject({ available: false });
 
     const w = seedWorld('trainer');
     const coach = createDemoRepo(w, w.me);

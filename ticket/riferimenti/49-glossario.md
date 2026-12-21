@@ -93,7 +93,8 @@ Restano come sono, in tutte e due le lingue: i nomi delle persone, le province, 
 | C7 | Leggenda | **Legend** | |
 | C8 | punti | points | |
 | C9 | % nel livello | % of the level | "Avanzato 45%" → "Advanced 45%" |
-| C10 | Generale | Overall | il livello complessivo, il cerchio in alto |
+| C10 | ~~Generale~~ | ~~Overall~~ | tolto col ticket 53 (21/12/2026): il livello complessivo non c'è più, al suo posto la categoria principale (C10b) |
+| C10b | Categoria principale | Main category | la sezione scelta dall'utente (registrazione, Account): da lì livello, busto e cerchio in alto |
 | C11 | Totale | Total | |
 | C12 | Skill (sezione) | **Skills** | al plurale perché è un gruppo; la categoria del catalogo (B11) resta "Skill" |
 | C13 | Fondamentali (sezione; "Zavorre" fino al ticket 51) | Fundamentals | rinominata il 21/12/2026 (Michael): "zavorre" confondeva, ci sono zavorre anche in Power lifting. Prima: Weighted |

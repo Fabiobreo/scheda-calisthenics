@@ -6,7 +6,7 @@
 import type { EndurancePlace, FeedEvent, FollowState, PersonCard, PersonScores, RankingMetric } from '../../data/types';
 import { shortDate } from '../../lib/dates';
 import { lang, locale } from '../../lib/lang';
-import { BAND_NAMES, BAND_ORDER, CHAINS, ENDURANCE, enduranceLevelOf, EXERCISES, chainRule, levelOf, NO_BAND_NAME, sectionExercises, sectionPoints, totalLevelOf, type BandId, type EnduranceId, type SectionId } from '../../lib/levels';
+import { BAND_NAMES, BAND_ORDER, CHAINS, ENDURANCE, enduranceLevelOf, EXERCISES, chainRule, levelOf, NO_BAND_NAME, sectionExercises, sectionPoints, categoryLevel, mainCategoryOf, type BandId, type EnduranceId, type SectionId } from '../../lib/levels';
 import { countryName, province } from '../../lib/places';
 import { METRICS, metricTitle } from '../classifiche/rankingView';
 import {
@@ -24,7 +24,7 @@ import {
 } from '../livello/levelView';
 import { HOME_TEXT as T } from './text';
 
-/** Nome del livello dalla fascia che dà il database (0 = Base … 5 = Leggenda, livello generale v3). */
+/** Nome del livello dalla fascia che dà il database (0 = Base … 5 = Leggenda, nella categoria principale della persona). */
 export function bandName(band: number): string {
   return BAND_NAMES[BAND_ORDER[Math.min(Math.max(Math.trunc(band) || 0, 0), BAND_ORDER.length - 1)]];
 }
@@ -150,13 +150,13 @@ export function recordLabel(r: Pick<RecordNews, 'subId' | 'stage' | 'value'>): s
 }
 
 /**
- * Il livello di una persona dai suoi punti (profilo, migration 0025): generale, Skill, Fondamentali e Power lifting
- * (quest'ultimo dalla media di panca, stacco e squat, come nel motore), i 14 esercizi con nome e % nel livello; l'Endurance con percentuale e posizione su tutti gli utenti. Un
+ * Il livello di una persona dai suoi punti (profilo, migration 0025): Skill, Fondamentali, Street lifting e Power
+ * lifting (gli ultimi due dalla media dei loro esercizi, come nel motore; il generale che arriva ancora dal database
+ * non si usa più, ticket 53), i 14 esercizi con nome e % nel livello; l'Endurance con percentuale e posizione su tutti gli utenti. Un
  * valore che manca (risposta inattesa) vale 0.
  */
 export function scoresSummary(scores: PersonScores) {
   const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
-  const general = n(scores.general);
   const exercises = EXERCISES.map((e) => {
     const points = n(scores.exercises?.[e.id]);
     return { exerciseId: e.id, section: e.section, outside: !!e.outside, label: e.name, points, ...levelOf(points) };
@@ -169,8 +169,6 @@ export function scoresSummary(scores: PersonScores) {
     return { id: e.id, label: e.name, place, ...(place ? enduranceLevelOf(place.percent) : { band: null, name: NO_BAND_NAME, percent: 0 }) };
   });
   return {
-    general,
-    ...totalLevelOf(general),
     skill: { points: n(scores.skill), ...levelOf(n(scores.skill)) },
     zavorre: { points: n(scores.zavorre), ...levelOf(n(scores.zavorre)) },
     'street-lifting': { points: street, ...levelOf(street) },
@@ -183,13 +181,23 @@ export function scoresSummary(scores: PersonScores) {
 export type ScoresSummary = ReturnType<typeof scoresSummary>;
 
 /**
- * Testata del profilo: il busto e il livello generale della persona (non il mio). Dai punti se arrivano, altrimenti
- * dalla fascia della sua scheda; `points` null quando non ha ancora punti.
+ * Testata del profilo: il busto e il livello della persona (non il mio) nella sua categoria principale (ticket 53),
+ * col nome della categoria e il valore: i punti della sezione, o la media in percentuale nell'Endurance. Dai punti se
+ * arrivano, altrimenti dalla fascia della sua scheda; `value` null quando non ha ancora punti.
  */
-export function personHero(card: Pick<PersonCard, 'band'>, summary: ScoresSummary | null): { band: BandId; level: string; points: number | null } {
-  if (summary) return { band: summary.band ?? 'base', level: summary.name, points: summary.general };
+export function personHero(
+  card: Pick<PersonCard, 'band' | 'mainCategory'>,
+  summary: ScoresSummary | null,
+): { band: BandId; level: string; category: string; value: number | null; unit: 'pt' | '%' } {
+  const main = mainCategoryOf(card.mainCategory);
+  const category = PROFILE_SECTIONS.find((s) => s.id === main)!.label;
+  const unit = main === 'endurance' ? '%' : 'pt';
+  if (summary) {
+    const l = categoryLevel(main, summary, placesOf(summary));
+    return { band: l.band ?? 'base', level: l.name, category, value: main === 'endurance' && !l.band ? null : l.value, unit };
+  }
   const band = BAND_ORDER[Math.min(Math.max(Math.trunc(card.band) || 0, 0), BAND_ORDER.length - 1)];
-  return { band, level: BAND_NAMES[band], points: null };
+  return { band, level: BAND_NAMES[band], category, value: null, unit };
 }
 
 export type ProfileSectionId = SectionId;
@@ -234,7 +242,7 @@ export interface ProfileSection {
   note: string | null;
 }
 
-const placesOf = (summary: ScoresSummary) => Object.fromEntries(summary.endurance.map((e) => [e.id, e.place])) as Record<EnduranceId, EndurancePlace | null>;
+export const placesOf = (summary: ScoresSummary) => Object.fromEntries(summary.endurance.map((e) => [e.id, e.place])) as Record<EnduranceId, EndurancePlace | null>;
 
 /**
  * Il selettore delle sezioni del profilo, quello della pagina Livello: sotto ogni nome il livello della persona in
@@ -356,7 +364,8 @@ export function newsLine(e: Pick<FeedEvent, 'kind' | 'payload' | 'workoutId'>): 
   }
   if (e.kind === 'workout') return { text: T.sharedWorkout(workoutName(e)), action: e.workoutId ? T.actionView : null };
   if (e.kind === 'overtake') {
-    // il nome della classifica come nelle pastiglie: "Generale", "Skill · Tirata statica", "Fondamentali · OAP"
+    // il nome della classifica come nelle pastiglie: "Skill", "Skill · Tirata statica", "Fondamentali · OAP"; un
+    // sorpasso nel generale di prima del ticket 53 resta senza nome, come ogni classifica che l'app non conosce
     const m = overtakeMetric(e);
     return m ? { text: T.overtook(metricTitle(m)), action: T.actionLeaderboard } : { text: T.overtookSome, action: null };
   }

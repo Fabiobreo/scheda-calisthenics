@@ -50,7 +50,7 @@ describe('Home social in inglese', () => {
     const { newsLine } = await boot();
     expect(newsLine(event('workout', { name: 'Push day' }, 'w1'))).toEqual({ text: 'shared the workout “Push day”', action: 'View' });
     expect(newsLine(event('workout', {}, null))).toEqual({ text: 'shared the workout “Workout”', action: null });
-    expect(newsLine(event('overtake', { metric: 'generale' }))).toEqual({ text: 'overtook you on the leaderboard: Overall', action: 'Leaderboard' });
+    expect(newsLine(event('overtake', { metric: 'skill' }))).toEqual({ text: 'overtook you on the leaderboard: Skills', action: 'Leaderboard' });
     expect(newsLine(event('overtake', { metric: 'tirata-statica' })).text).toBe('overtook you on the leaderboard: Skills · Static pull');
     expect(newsLine(event('overtake', { metric: 'oap' })).text).toBe('overtook you on the leaderboard: Fundamentals · OAP');
     expect(newsLine(event('overtake', { metric: 'handbalance' }))).toEqual({ text: 'overtook you on the leaderboard', action: null });

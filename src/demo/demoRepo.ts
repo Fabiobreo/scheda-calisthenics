@@ -34,7 +34,11 @@ import type {
 import { DATA_TEXT } from '../data/text';
 import { RANKING_SCOPES } from '../data/types';
 import {
+  BAND_ORDER,
+  categoryLevel,
   ENDURANCE,
+  enduranceMean,
+  mainCategoryOf,
   enduranceBestRows,
   enduranceOfMetric,
   enduranceRanking,
@@ -69,8 +73,11 @@ const scoresOf = (u: DemoUser): LevelScores => levelScores(levelSummary(engineRe
 
 const regionOf = (u: Pick<DemoUser, 'province'>) => provinceOf(u.province)?.region ?? null;
 
-/** Band del livello generale v3 come `level_band` del database: 0 = Base … 5 = Leggenda. */
-const bandOf = (general: number) => (general <= 200 ? 0 : general <= 400 ? 1 : general <= 600 ? 2 : general <= 800 ? 3 : general <= 1000 ? 4 : 5);
+/** Fascia nella categoria principale, come `main_band` del database: 0 = Base … 5 = Leggenda (senza punti: 0). */
+function bandOf(w: DemoWorld, u: DemoUser): number {
+  const level = categoryLevel(mainCategoryOf(u.mainCategory), levelSummary(engineRecords(u)), enduranceOf(w, u.id));
+  return level.band ? BAND_ORDER.indexOf(level.band) : 0;
+}
 
 function userOf(w: DemoWorld, id: string): DemoUser {
   return w.users.find((u) => u.id === id) ?? fail(DEMO_TEXT.userNotFound);
@@ -85,7 +92,8 @@ function card(w: DemoWorld, viewer: string, id: string): PersonCard {
   return {
     userId: u.id,
     name: u.displayName,
-    band: bandOf(scoresOf(u).general),
+    band: bandOf(w, u),
+    mainCategory: mainCategoryOf(u.mainCategory),
     relation: followOf(w, viewer, id)?.status ?? 'none',
     followsMe: followOf(w, id, viewer)?.status ?? 'none',
     country: u.country,
@@ -137,7 +145,13 @@ function ranking(w: DemoWorld, me: string, scope: RankingScope, metric: RankingM
 
   // (utente, punteggio, k): k crescente = più in alto
   const end = enduranceOfMetric(metric);
-  const src = end
+  const src = metric === 'endurance'
+    ? // tutta l'Endurance: la media per difetto delle 4 percentuali, a pari media stessa posizione (migration 0032)
+      w.users.map((u) => {
+        const score = enduranceMean(enduranceOf(w, u.id))?.percent ?? 0;
+        return { u, score, k: -score };
+      }).filter((x) => x.score > 0)
+    : end
     ? enduranceStandings(w, end).map((s) => ({ u: userOf(w, s.key), score: s.percent, k: s.rank }))
     : w.users.map((u) => {
         const score = metricValue(scoresOf(u), metric as PointMetric);
@@ -222,7 +236,7 @@ export function createDemoRepo(w: DemoWorld, userId: string): Repo {
   const repo: Repo = {
     async getProfile() {
       const x = u();
-      return { displayName: x.displayName, isTrainer: x.isTrainer, country: x.country, province: x.province, region: regionOf(x), shareRecords: x.shareRecords } satisfies Profile;
+      return { displayName: x.displayName, isTrainer: x.isTrainer, country: x.country, province: x.province, region: regionOf(x), shareRecords: x.shareRecords, mainCategory: x.mainCategory } satisfies Profile;
     },
     async updateProfile(patch) {
       const x = u();
@@ -233,6 +247,7 @@ export function createDemoRepo(w: DemoWorld, userId: string): Repo {
       // fuori dall'Italia la provincia non esiste (la svuota il database)
       if (x.country !== 'IT') x.province = null;
       if (patch.shareRecords !== undefined) x.shareRecords = patch.shareRecords;
+      if (patch.mainCategory !== undefined) x.mainCategory = patch.mainCategory;
     },
     async deleteAccount() {
       fail(DEMO_TEXT.noDelete);

@@ -4,7 +4,7 @@ import { ConfirmButton, Field, Select } from '../../components/ui';
 import { useCreateLevelRecord, useDeleteLevelRecord, useProfile, useUpdateLevelRecord, type LevelRow } from '../../data/hooks';
 import { shortDate, todayStr } from '../../lib/dates';
 import { numInput, parseNum } from '../../lib/format';
-import { ENDURANCE, enduranceBest, entryOptions, levelSummary, validateRecord, type ChainId, type LevelRecord, type LevelSummary } from '../../lib/levels';
+import { ENDURANCE, enduranceBest, entryOptions, levelSummary, mainCategoryOf, validateRecord, type ChainId, type LevelRecord, type LevelSummary } from '../../lib/levels';
 import { TERM } from '../../lib/terms';
 import {
   allChains,
@@ -83,7 +83,8 @@ export function RecordSheet({
   const [err, setErr] = useState<string | null>(null);
   const [dateErr, setDateErr] = useState<string | null>(null);
   const [noShare, setNoShare] = useState(false);
-  const sharing = useProfile().data?.shareRecords ?? false;
+  const profile = useProfile().data;
+  const sharing = profile?.shareRecords ?? false;
   const create = useCreateLevelRecord();
   const update = useUpdateLevelRecord();
   const del = useDeleteLevelRecord();
@@ -156,7 +157,7 @@ export function RecordSheet({
     }
     const after = levelSummary([...records.filter((r) => r.id !== editing?.id), rec]);
     const done = () => {
-      onCelebrate(celebrations(summary, after));
+      onCelebrate(celebrations(summary, after, mainCategoryOf(profile?.mainCategory)));
       onClose();
     };
     if (editing) update.mutate({ id: editing.id, patch: { stage: opt.entryId, value: rec.value, bodyweightKg, date, shared: !noShare } }, { onSuccess: done });

@@ -7,11 +7,11 @@ import { Pentagon } from '../../components/Pentagon';
 import { SectionTabs } from '../../components/SectionTabs';
 import { UI_TEXT } from '../../components/text';
 import { EmptyState, PageTitle, Sparks, useNested } from '../../components/ui';
-import { useEndurancePlaces, useLevel, type LevelRow } from '../../data/hooks';
+import { useEndurancePlaces, useLevel, useProfile, type LevelRow } from '../../data/hooks';
 import { netDown } from '../../data/offline';
 import { shortDate } from '../../lib/dates';
 import { whenIdle } from '../../lib/idle';
-import { ENDURANCE, EXERCISES, enduranceBest, sectionExercises, type ChainId, type ChainScore, type EnduranceId, type ExerciseScore, type SectionId } from '../../lib/levels';
+import { ENDURANCE, EXERCISES, enduranceBest, mainCategoryOf, sectionExercises, type ChainId, type ChainScore, type EnduranceId, type ExerciseScore, type SectionId } from '../../lib/levels';
 import { TERM } from '../../lib/terms';
 import { LevelsSheet } from './LevelsSheet';
 import {
@@ -64,7 +64,10 @@ export function LivelloView() {
   const { readOnly } = useScope();
   const down = useSyncExternalStore(netDown.subscribe, netDown.get);
   const qc = useQueryClient();
-  const [section, setSection] = useState<SectionId>('skill');
+  // si apre sulla categoria principale (ticket 53); poi vale la scheda toccata
+  const main = mainCategoryOf(useProfile().data?.mainCategory);
+  const [picked, setSection] = useState<SectionId | null>(null);
+  const section = picked ?? main;
   // sul telefono la pagina è alta quanto lo schermo sotto la testata e non scorre: dove comincia lo dice lei al CSS
   const fitScreen = (el: HTMLDivElement | null) => el?.style.setProperty('--lv-top', `${Math.round(el.getBoundingClientRect().top + window.scrollY)}px`);
   const [open, setOpen] = useState<string | null>(null);
@@ -80,7 +83,7 @@ export function LivelloView() {
     return () => clearTimeout(id);
   }, [party]);
 
-  // grado e percentuale della sezione scelta vanno nella testata dell'app; uscendo dalla pagina torna il generale
+  // grado e percentuale della sezione scelta vanno nella testata dell'app; uscendo dalla pagina torna la categoria principale
   const focus = sectionFocus(section, level.summary, places.data);
   const ready = !nested && !level.isLoading && !level.error;
   useEffect(() => {

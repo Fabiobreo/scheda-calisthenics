@@ -8,11 +8,11 @@
  * avanti io, giù se è avanti lei), niente freccia a parità; e ogni riga ha la sua frase per il lettore di schermo.
  */
 import type { EndurancePlace, PersonScores } from '../../data/types';
-import { ENDURANCE, enduranceAverage, EXERCISE_MAX, scoredExercises, sectionExercises, type EnduranceId, type ExerciseId, type LevelSummary, type PointSectionId } from '../../lib/levels';
+import { categoryLevel, ENDURANCE, enduranceAverage, EXERCISE_MAX, scoredExercises, sectionExercises, type EnduranceId, type MainCategory, type ExerciseId, type LevelSummary, type PointSectionId } from '../../lib/levels';
 import { ENDURANCE_SHORT, EXERCISE_SHORT, fmtInt } from '../classifiche/rankingView';
 import { barOrder, enduranceScale, exerciseShort, pentagonScale, type PentagonScale } from '../livello/levelView';
 import { COMPARE_TEXT as T } from './compare.text';
-import { PROFILE_SECTIONS, scoresSummary, type ProfileSectionId, type ScoresSummary } from './socialView';
+import { placesOf, PROFILE_SECTIONS, scoresSummary, type ProfileSectionId, type ScoresSummary } from './socialView';
 import { HOME_TEXT } from './text';
 
 /** Chi è avanti: io, lei, nessuno dei due. */
@@ -69,39 +69,34 @@ export const NO_SCORES: ScoresSummary = scoresSummary({ general: 0, skill: 0, za
 
 /** true se c'è almeno un punto o un record di Endurance da confrontare. */
 export function hasScores(s: ScoresSummary): boolean {
-  return s.general > 0 || s.exercises.some((e) => e.points > 0) || s.endurance.some((e) => e.place !== null);
+  return s.exercises.some((e) => e.points > 0) || s.endurance.some((e) => e.place !== null);
 }
 
 // ---------------------------------------------------------------------------------------------------------
-// Testata: punteggio generale
+// Testata: il livello di ognuno nella sua categoria principale (ticket 53: il valore generale non c'è più)
 
 export interface CompareSide {
   /** livello ("Avanzato", "Nessuno") */
   level: string;
-  /** "640" */
-  points: string;
+  /** la categoria principale a cui si riferisce ("Skill") */
+  category: string;
 }
 
 export interface CompareHead {
   mine: CompareSide;
   theirs: CompareSide;
-  lead: Lead;
-  /** "+180", "−20", "0" */
-  diff: string;
   speech: string;
 }
 
-/** In cima al confronto: livello e punteggio generale di tutti e due, e la differenza. */
-export function compareHead(mine: ScoresSummary, theirs: ScoresSummary, name: string): CompareHead {
-  const who = firstName(name);
-  const d = mine.general - theirs.general;
-  return {
-    mine: { level: mine.name, points: fmtInt(mine.general) },
-    theirs: { level: theirs.name, points: fmtInt(theirs.general) },
-    lead: leadOf(d),
-    diff: signed(d),
-    speech: T.headSpeech(mine.name, pts(mine.general), who, theirs.name, fmtInt(theirs.general), diffWords(d, 'points')),
-  };
+/** In cima al confronto: io e lei, ognuno col livello nella propria categoria principale. Il confronto vero è per sezione. */
+export function compareHead(mine: ScoresSummary, theirs: ScoresSummary, name: string, myMain: MainCategory, theirMain: MainCategory): CompareHead {
+  const side = (s: ScoresSummary, main: MainCategory): CompareSide => ({
+    level: categoryLevel(main, s, placesOf(s)).name,
+    category: PROFILE_SECTIONS.find((x) => x.id === main)!.label,
+  });
+  const a = side(mine, myMain);
+  const b = side(theirs, theirMain);
+  return { mine: a, theirs: b, speech: T.headSpeech(a.category, a.level, firstName(name), b.category, b.level) };
 }
 
 // ---------------------------------------------------------------------------------------------------------

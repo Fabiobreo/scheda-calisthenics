@@ -18,6 +18,7 @@ import {
   useData,
   useEndLink,
   useLevel,
+  useMainLevel,
   useLevelRecords,
   useLinks,
   useRemovePlanItem,
@@ -181,22 +182,23 @@ function AthletesCard({ selected }: { selected?: string }) {
 }
 
 /**
- * Atleta in elenco: busto (ritagliato sul viso), nome, livello generale v3 (Skill + Zavorre: nome e punti su 1200) e
- * data del collegamento. Va dentro il suo `AthleteScope`: il livello usa la stessa cache della sua scheda Livello.
+ * Atleta in elenco: busto (ritagliato sul viso), nome, livello nella sua categoria principale (ticket 53: nome del
+ * livello, categoria e punti, o la media in percentuale nell'Endurance) e data del collegamento. Va dentro il suo `AthleteScope`: il livello usa la stessa cache della sua scheda Livello.
  */
 function AthleteHead({ name, since }: { name: string | null; since: string }) {
-  const { summary, records, isLoading, error } = useLevel();
+  const { records, isLoading, error } = useLevel();
+  const main = useMainLevel();
   const data = useData();
   const today = todayStr();
   const adh = adherence(data.plan, data.entries, today);
   const last = lastTrainingDate(data.entries, today);
   return (
     <div className="ath">
-      <Bust band={summary.band} small />
+      <Bust band={main.level.band} small />
       <div>
         <b>{nameOf(name)}</b>
         <div className="ath-level">
-          {isLoading ? (
+          {isLoading || main.isLoading ? (
             T.levelLoading
           ) : error ? (
             T.levelUnavailable
@@ -204,7 +206,7 @@ function AthleteHead({ name, since }: { name: string | null; since: string }) {
             T.noRecords
           ) : (
             <>
-              <b>{summary.name}</b> · {fmtInt(summary.total)} {T.pt(summary.total)}
+              <b>{main.level.name}</b> · {main.label} · {main.main === 'endurance' ? `${main.level.value}%` : `${fmtInt(main.level.value)} ${T.pt(main.level.value)}`}
             </>
           )}
         </div>

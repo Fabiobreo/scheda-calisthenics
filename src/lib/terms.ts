@@ -62,7 +62,7 @@ export const TERM = texts({
 
     // Livello (C)
     points: 'punti',
-    overall: 'Generale',
+    mainCategory: 'Categoria principale',
     total: 'Totale',
     skills: 'Skill',
     fundamentals: 'Fondamentali',
@@ -156,7 +156,7 @@ export const TERM = texts({
     catalog: 'Catalog',
 
     points: 'points',
-    overall: 'Overall',
+    mainCategory: 'Main category',
     total: 'Total',
     skills: 'Skills',
     fundamentals: 'Fundamentals',

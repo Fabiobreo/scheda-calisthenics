@@ -8,6 +8,7 @@ import { Skeleton } from '../../components/ui';
 import { useFollow, usePersonProfile, useUnfollow } from '../../data/hooks';
 import type { FollowState } from '../../data/types';
 import { shortDate } from '../../lib/dates';
+import { mainCategoryOf } from '../../lib/levels';
 import { LIB_TEXT } from '../../lib/text';
 import { fmtInt } from '../classifiche/rankingView';
 import { chainName, recordText } from '../livello/levelView';
@@ -48,7 +49,7 @@ export interface PersonRef {
 /**
  * Profilo di una persona (27 novembre 2026), dal suo nome in classifica, tra le persone o nelle novità. Dal feedback
  * di Michael del 14 dicembre 2026 è disposto come la pagina Livello, e come lei sta fermo: sotto il nome il livello
- * generale, i punti e il luogo; il busto del SUO livello generale (ticket 45) accanto al grafico della sezione scelta;
+ * nella sua categoria principale (ticket 53), i punti e il luogo; il busto del SUO livello (ticket 45) accanto al grafico della sezione scelta;
  * «Segui» e «Confronta» affiancati; il selettore delle 5 sezioni (il livello di ognuna lo legge il lettore di schermo); una barra per esercizio. Solo
  * le barre scorrono, quando non ci stanno (una tendina aperta, uno schermo basso).
  *
@@ -135,7 +136,8 @@ export function PersonSheet({ person, onClose }: { person: PersonRef; onClose: (
     p && hero && !comparing ? (
       <>
         <b className="ps-sub-lvl">{hero.level}</b>
-        {hero.points !== null && ` · ${fmtInt(hero.points)} ${LIB_TEXT.pt(hero.points)}`}
+        {` · ${hero.category}`}
+        {hero.value !== null && (hero.unit === '%' ? ` · ${hero.value}%` : ` · ${fmtInt(hero.value)} ${LIB_TEXT.pt(hero.value)}`)}
         {place && ` · ${place}`}
       </>
     ) : undefined;
@@ -159,7 +161,7 @@ export function PersonSheet({ person, onClose }: { person: PersonRef; onClose: (
       {profile.isSuccess && !p && <p className="empty">{T.profileGone}</p>}
       {p && level && comparing && (
         <Suspense fallback={<Skeleton inline />}>
-          <CompareView theirs={level} name={name} section={section} onSection={pick} />
+          <CompareView theirs={level} theirMain={mainCategoryOf(p.card.mainCategory)} name={name} section={section} onSection={pick} />
         </Suspense>
       )}
       {p && hero && !comparing && (

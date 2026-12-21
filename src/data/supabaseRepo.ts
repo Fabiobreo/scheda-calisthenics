@@ -1,6 +1,6 @@
 import { catalogName, localCatalog } from '../lib/catalog';
 import type { Db } from '../lib/supabase';
-import { EXERCISES, scoreColumn, STORED_METRICS, type EnduranceBestRow, type EnduranceId, type ExerciseId, type LevelScores } from '../lib/levels';
+import { EXERCISES, isMainCategory, scoreColumn, STORED_METRICS, type EnduranceBestRow, type EnduranceId, type ExerciseId, type LevelScores } from '../lib/levels';
 import type { Repo } from './repo';
 import { dbError } from './dbErrors';
 import { DATA_TEXT } from './text';
@@ -341,7 +341,7 @@ function must(res: { data: unknown; error: { message: string; code?: string } | 
 type Table = 'exercises' | 'entries' | 'plan_items' | 'level_records';
 
 // `is_private` resta nel database per le app installate prima del ticket 46, sempre false: qui non si legge più
-const PROFILE_COLS = 'display_name, is_trainer, country, province, region, share_records';
+const PROFILE_COLS = 'display_name, is_trainer, country, province, region, share_records, main_category';
 
 interface ProfileRow {
   display_name: string | null;
@@ -350,6 +350,7 @@ interface ProfileRow {
   province: string | null;
   region: string | null;
   share_records: boolean;
+  main_category: string | null;
 }
 
 /**
@@ -403,6 +404,7 @@ export function createSupabaseRepo(sb: Db, userId: string): Repo {
         province: row.province,
         region: row.region,
         shareRecords: row.share_records,
+        mainCategory: isMainCategory(row.main_category) ? row.main_category : null,
       } satisfies Profile;
     },
     async updateProfile(patch: ProfilePatch) {
@@ -413,6 +415,7 @@ export function createSupabaseRepo(sb: Db, userId: string): Repo {
       // fuori dall'Italia la provincia non esiste (la svuota comunque il database)
       if (patch.province !== undefined) row.province = patch.province;
       if (patch.shareRecords !== undefined) row.share_records = patch.shareRecords;
+      if (patch.mainCategory !== undefined) row.main_category = patch.mainCategory;
       must(await sb.from('profiles').update(row).eq('id', userId));
     },
 

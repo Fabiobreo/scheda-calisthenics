@@ -1115,6 +1115,8 @@ input[type='search']::-webkit-search-cancel-button { filter: grayscale(1) bright
   flex: none; min-width: 22px; height: 22px; padding: 0 6px; margin-left: 8px; border-radius: 999px; display: inline-grid; place-items: center;
   background: var(--metal); color: var(--on-gold); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1;
 }
+/* scelta della categoria principale in Home (ticket 53): cinque bottoni che vanno a capo */
+.main-cat { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .home-req { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--fg); border-color: color-mix(in srgb, var(--gold) 45%, var(--line)); }
 .home-req-t { flex: 1; min-width: 0; font-weight: 600; }
 .home-req-go { flex: none; color: var(--gold); font-weight: 600; font-size: 13px; }
@@ -1180,9 +1182,10 @@ input[type='search']::-webkit-search-cancel-button { filter: grayscale(1) bright
 .total b i { font-size: 10px; }
 .total small { font-size: 9.5px; margin-top: 2px; }
 .total .tot-fg { filter: none; }
-.total small.long { font-size: 8px; letter-spacing: 0; }
-/* "Fondamentali", "Power lifting": ancora più piccola, e su due righe se ha uno spazio */
-.total small.xlong { max-width: 42px; font-size: 7px; line-height: 1.05; letter-spacing: 0; text-align: center; }
+.total small.long { font-size: 7.5px; letter-spacing: 0; }
+/* "Fondamentali", "Street lifting", "Power lifting": ancora più piccola e sempre su due righe (in una toccano il
+   cerchio: dal ticket 53 il nome della categoria principale sta qui in ogni pagina) */
+.total small.xlong { max-width: 36px; font-size: 7px; line-height: 1.05; letter-spacing: 0; text-align: center; }
 .tabbar { padding: 5px; }
 .tabbar a { min-height: 50px; gap: 2px; font-size: 10px; font-weight: 500; }
 .tabbar a svg { width: 20px; height: 20px; }
@@ -1620,6 +1623,10 @@ input[type='checkbox'] { min-height: 0; padding: 0; }
 .cmp-score > span { display: flex; flex-wrap: wrap; align-items: baseline; margin-left: -.9em; }
 .cmp-score > span > * { margin-left: .9em; white-space: nowrap; }
 .cmp-score > span > em::before { content: '·'; display: inline-block; width: .9em; margin-left: -.9em; text-align: center; font-weight: 400; color: var(--muted); }
+/* testata (ticket 53): livello e, sotto, la categoria principale; mai sulla stessa riga, così le due colonne sono uguali */
+.cmp-score.stack > span { display: block; margin-left: 0; }
+.cmp-score.stack > span > * { display: block; margin-left: 0; white-space: normal; }
+.cmp-score.stack > span > em::before { content: none; }
 .cmp-score b { font-family: var(--f-display); font-size: 22px; font-weight: 700; letter-spacing: -.02em; color: var(--fg); font-variant-numeric: tabular-nums; }
 .cmp-score em { font-style: normal; font-weight: 600; color: var(--gold); }
 /* chi è avanti: verde se io, rosso se lei, solo sulla differenza; a parità il grigio dei testi */

@@ -44,6 +44,7 @@ export const AUTH_TEXT = texts({
     name: 'Nome',
     nameHint: `Quello che vedono gli altri, anche in classifica. Non serve il nome vero, e lo cambi quando vuoi da ${TERM.account}.`,
     enterName: 'Scegli un nome.',
+    enterMainCategory: 'Scegli la tua categoria principale.',
     placeHint:
       'Il luogo serve per le classifiche. Nome, luogo, livello e punti li vedono tutti gli iscritti; record, novità e allenamenti condivisi solo gli amici che accetti. Il peso corporeo non lo vede nessuno.',
     createAccount: 'Crea account',
@@ -89,6 +90,7 @@ export const AUTH_TEXT = texts({
     name: 'Name',
     nameHint: `What others see, including on the leaderboards. It doesn’t have to be your real name, and you can change it anytime in ${TERM.account}.`,
     enterName: 'Choose a name.',
+    enterMainCategory: 'Choose your main category.',
     placeHint:
       'Your location is for the leaderboards. Everyone on the app sees your name, location, level and points; records, activity and shared workouts are seen only by friends you accept. No one sees your bodyweight.',
     createAccount: 'Create account',

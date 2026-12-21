@@ -5,10 +5,11 @@ import { GROUNDS, METALS, metalUnlocked, setLook, useLook } from '../../app/look
 import { useRepo, useSession } from '../../app/session';
 import { useToast } from '../../app/toast';
 import { applyUpdate, builtText, fetchLatest, versionState, versionText, type VersionState } from '../../app/version';
+import { MainCategoryForm } from '../../components/MainCategoryFields';
 import { PlaceForm } from '../../components/PlaceFields';
 import { UI_TEXT } from '../../components/text';
 import { CardHead, Field, PageTitle, PasswordField, Seg } from '../../components/ui';
-import { useData, useDeleteAccount, useLevel, useProfile, useUpdateProfile } from '../../data/hooks';
+import { useData, useDeleteAccount, useMainLevel, useProfile, useUpdateProfile } from '../../data/hooks';
 import { BAND_NAMES } from '../../lib/levels';
 import { todayStr } from '../../lib/dates';
 import { langChoiceVisible } from '../../lib/lang';
@@ -89,6 +90,8 @@ function ProfileCard() {
           </button>
         </div>
       </div>
+      {/* categoria principale (ticket 53): da lì vengono livello e busto */}
+      <MainCategoryForm />
     </section>
   );
 }
@@ -101,9 +104,10 @@ function ProfileCard() {
  */
 function LookCard() {
   const look = useLook();
-  const { summary, isLoading } = useLevel();
+  // i metalli si aprono col livello della categoria principale (ticket 53)
+  const { level, isLoading } = useMainLevel();
   const toast = useToast();
-  const locked = METALS.filter((m) => m.from && m.v !== look.metal && (isLoading || !metalUnlocked(m.v, summary.band ?? 'base')));
+  const locked = METALS.filter((m) => m.from && m.v !== look.metal && (isLoading || !metalUnlocked(m.v, level.band ?? 'base')));
   const name = (list: readonly { v: string; l: string }[], v: string) => list.find((o) => o.v === v)?.l ?? '';
   return (
     <section className="card look">

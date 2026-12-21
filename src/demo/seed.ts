@@ -18,6 +18,7 @@ import type {
   SharedWorkout,
   WorkSet,
 } from '../data/types';
+import type { MainCategory } from '../lib/levels';
 
 /** Le varianti, scelte con `?demo=` nell'indirizzo. */
 export type DemoVariant = 'atleta' | 'vuoto' | 'trainer' | 'errore';
@@ -31,6 +32,7 @@ export interface DemoUser {
   country: string | null;
   province: string | null;
   shareRecords: boolean;
+  mainCategory: MainCategory | null;
   records: LevelRecordRow[];
   exercises: Exercise[];
   entries: Entry[];
@@ -132,6 +134,7 @@ function user(id: string, displayName: string | null, place: [country: string | 
     country: place[0],
     province: place[1],
     shareRecords: true,
+    mainCategory: 'skill',
     records,
     exercises: [],
     entries: [],
@@ -499,7 +502,8 @@ export function seedWorld(variant: DemoVariant): DemoWorld {
 
   if (variant === 'vuoto') {
     // appena iscritto: niente nome, niente luogo, niente record né esercizi; gli altri ci sono (per la ricerca)
-    w.users.push(user(USER.me, null, [null, null], [], { email: 'nuovo@kalos.demo' }), trainer(false));
+    // chi è nuovo nella demo non ha ancora scelto la categoria principale: la Home lo invita a farlo
+    w.users.push(user(USER.me, null, [null, null], [], { email: 'nuovo@kalos.demo', mainCategory: null }), trainer(false));
     return w;
   }
 
@@ -601,7 +605,7 @@ export function seedWorld(variant: DemoVariant): DemoWorld {
   ev('workout', USER.me, { name: myPull.name }, 4, 21, { workoutId: myPull.id });
   // le più recenti: non ancora lette
   recordEvent(marco, 'military', 'massimale', 8);
-  ev('overtake', USER.giulia, { metric: 'generale' }, 2, 9, { target: USER.me });
+  ev('overtake', USER.giulia, { metric: 'skill' }, 2, 9, { target: USER.me });
   ev('overtake', USER.marco, { metric: 'panca-piana' }, 2, 11, { target: USER.me });
   recordEvent(andrea, 'squat', 'corpo-libero', 6);
   ev('workout', USER.giulia, { name: giuliaPush.name }, 1, 20, { workoutId: giuliaPush.id });

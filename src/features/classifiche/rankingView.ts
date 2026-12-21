@@ -3,28 +3,27 @@
  * salti. Nessun conto di punti o posizioni: arrivano dal database (`ranking`), i livelli dal motore.
  */
 import type { Profile, Ranking, RankingMetric, RankingPlace, RankingRow, RankingScope } from '../../data/types';
-import { ENDURANCE, enduranceOfMetric, EXERCISES, isSectionMetric, metricLevel, SCORE_METRICS, sectionExercises, type EnduranceId, type ExerciseId } from '../../lib/levels';
+import { ENDURANCE, enduranceOfMetric, EXERCISES, isEnduranceMetric, isSectionMetric, metricLevel, SCORE_METRICS, sectionExercises, type EnduranceId, type ExerciseId, type SectionId } from '../../lib/levels';
 import { locale } from '../../lib/lang';
 import { countryName, province } from '../../lib/places';
 import { LIB_TEXT } from '../../lib/text';
 import { RANKING_TEXT as T } from './text';
 
 /**
- * Metriche delle classifiche (ticket 42, Power lifting dal 51, Street lifting dal 52): Generale, Skill, Fondamentali, Street lifting, Power lifting, i 14
- * esercizi, i 4 di Endurance. "Generale" è Skill + Fondamentali (0–1200); "Power lifting" è la media di panca,
- * stacco e squat (0–600).
+ * Metriche delle classifiche (ticket 42, Power lifting dal 51, Street lifting dal 52): le cinque sezioni, i 14
+ * esercizi a punti, i 4 di Endurance. Dal ticket 53 il Generale (Skill + Fondamentali) non c'è più: ogni sezione ha
+ * la sua classifica generale, la media dei suoi esercizi (nell'Endurance la media delle 4 percentuali).
  */
 export const METRICS: readonly RankingMetric[] = SCORE_METRICS;
 
 // ---------------------------------------------------------------------------------------------------------
 // Scelta della metrica in due passi (ticket 42, fase C): prima la sezione, poi dentro la sezione "tutta la sezione"
-// (Skill, Fondamentali e Power lifting hanno un punteggio di sezione) o un esercizio. Il Generale non ha il secondo passo.
+// o un esercizio.
 
-export type MetricSection = 'generale' | 'skill' | 'zavorre' | 'endurance' | 'street-lifting' | 'altro';
+export type MetricSection = SectionId;
 
 /** Le sezioni del primo passo, nell'ordine delle pastiglie. */
 export const METRIC_SECTIONS: readonly { id: MetricSection; label: string }[] = [
-  { id: 'generale', label: T.sectionOverall },
   { id: 'skill', label: T.sectionSkill },
   { id: 'zavorre', label: T.sectionFundamentals },
   { id: 'endurance', label: T.sectionEndurance },
@@ -46,9 +45,9 @@ export const WHOLE_SECTION = T.wholeSection;
  * pure nello Street lifting: chi lo sceglie da lì resta nello Street lifting (`sectionShown`).
  */
 export function sectionOf(m: RankingMetric): MetricSection {
-  if (m === 'generale' || isSectionMetric(m)) return m;
-  if (enduranceOfMetric(m)) return 'endurance';
-  return EXERCISES.find((e) => e.id === m)?.section ?? 'generale';
+  if (isSectionMetric(m)) return m;
+  if (isEnduranceMetric(m)) return 'endurance';
+  return EXERCISES.find((e) => e.id === m)?.section ?? 'skill';
 }
 
 export interface MetricOption {
@@ -57,12 +56,10 @@ export interface MetricOption {
 }
 
 /**
- * Le voci del secondo passo: "Tutta la sezione" (Skill, Fondamentali, Street lifting, Power lifting) e gli esercizi, nell'ordine dei grafici della
- * pagina Livello. Il Generale non ne ha.
+ * Le voci del secondo passo: "Tutta la sezione" e gli esercizi, nell'ordine dei grafici della pagina Livello.
  */
 export function sectionOptions(s: MetricSection): MetricOption[] {
-  if (s === 'generale') return [];
-  if (s === 'endurance') return ENDURANCE.map((e) => ({ metric: `endurance-${e.id}` as const, label: ENDURANCE_SHORT[e.id] }));
+  if (s === 'endurance') return [{ metric: 'endurance', label: WHOLE_SECTION }, ...ENDURANCE.map((e): MetricOption => ({ metric: `endurance-${e.id}` as const, label: ENDURANCE_SHORT[e.id] }))];
   const exercises = sectionExercises(s).map((e): MetricOption => ({ metric: e.id, label: EXERCISE_SHORT[e.id] }));
   return [{ metric: s, label: WHOLE_SECTION }, ...exercises];
 }
@@ -73,28 +70,28 @@ export function sectionOptions(s: MetricSection): MetricOption[] {
  * lì non si salta a Fondamentali.
  */
 export function sectionShown(metric: RankingMetric, chosen: MetricSection | null): MetricSection {
-  if (chosen && chosen !== 'generale' && sectionOptions(chosen).some((o) => o.metric === metric)) return chosen;
+  if (chosen && sectionOptions(chosen).some((o) => o.metric === metric)) return chosen;
   return sectionOf(metric);
 }
 
 /**
  * La metrica da mostrare quando si tocca una sezione: quella scelta l'ultima volta in quella sezione, se c'è,
- * altrimenti la prima voce (tutta la sezione, o il primo esercizio).
+ * altrimenti tutta la sezione.
  */
 export function metricForSection(s: MetricSection, remembered?: RankingMetric | null): RankingMetric {
   if (remembered && sectionOptions(s).some((o) => o.metric === remembered)) return remembered;
-  return sectionOptions(s)[0]?.metric ?? 'generale';
+  return s;
 }
 
 /** Nome corto di una metrica, senza la sezione: "Tirata statica", "Push up", "Skill". */
 export function metricShort(m: RankingMetric): string {
   const e = enduranceOfMetric(m);
   if (e) return ENDURANCE_SHORT[e];
-  if (m === 'generale' || isSectionMetric(m)) return METRIC_SECTIONS.find((s) => s.id === m)!.label;
+  if (m === 'endurance' || isSectionMetric(m)) return METRIC_SECTIONS.find((s) => s.id === m)!.label;
   return EXERCISE_SHORT[m as ExerciseId] ?? m;
 }
 
-/** Nome intero di una metrica, come si legge nelle pastiglie: "Generale", "Skill", "Fondamentali · OAP", "Endurance · Dip". */
+/** Nome intero di una metrica, come si legge nelle pastiglie: "Skill", "Endurance", "Fondamentali · OAP", "Endurance · Dip". */
 export function metricTitle(m: RankingMetric): string {
   const s = sectionOf(m);
   if (m === s) return metricShort(m);
@@ -106,12 +103,13 @@ export const metricName = (m: RankingMetric): string => metricTitle(m);
 
 /** Una riga sotto le pastiglie, solo dove serve a capire il numero. */
 export function metricNote(m: RankingMetric): string | null {
+  if (m === 'endurance') return T.enduranceAverageNote;
   if (enduranceOfMetric(m)) return T.enduranceNote;
   return null;
 }
 
 /** Unità del punteggio di una riga: punti, o la percentuale nell'Endurance. */
-export const scoreUnit = (m: RankingMetric, score = 0): string => (enduranceOfMetric(m) ? '%' : LIB_TEXT.pt(score));
+export const scoreUnit = (m: RankingMetric, score = 0): string => (isEnduranceMetric(m) ? '%' : LIB_TEXT.pt(score));
 
 const SCOPE_KIND: Record<RankingScope, string> = T.scope;
 
@@ -161,8 +159,8 @@ export function unavailableText(s: RankingScope, profile: Place | undefined): st
 }
 
 /**
- * Livello con nome del punteggio di una riga ("Avanzato"), come lo legge il motore: il generale a fasce da 200,
- * sezioni ed esercizi da 100, l'Endurance sulla percentuale.
+ * Livello con nome del punteggio di una riga ("Avanzato"), come lo legge il motore: sezioni ed esercizi a fasce da
+ * 100, l'Endurance sulla percentuale.
  */
 export const rowLevel = (metric: RankingMetric, score: number): string => metricLevel(metric, score).name;
 
@@ -194,7 +192,7 @@ const PERSONE = { to: '/persone', label: T.findPeople };
 
 /** "Non hai ancora punti qui": nell'Endurance conta il record, altrove i punti dei test in Livello. */
 function noPlaceNote(metric: RankingMetric): RankingNote {
-  return enduranceOfMetric(metric)
+  return isEnduranceMetric(metric)
     ? { text: T.noEnduranceRecord(metricShort(metric)), link: LIVELLO }
     : { text: T.noPointsHere, link: LIVELLO };
 }
@@ -207,7 +205,7 @@ function noPlaceNote(metric: RankingMetric): RankingNote {
  */
 export function rankingNotes(scope: RankingScope, metric: RankingMetric, r: Pick<Ranking, 'rows' | 'participants' | 'position'>): { empty: string | null; notes: RankingNote[] } {
   let empty: string | null = null;
-  if (r.rows.length === 0 && r.participants === 0) empty = enduranceOfMetric(metric) ? T.nobodyEnduranceRecord(metricShort(metric)) : T.nobodyHere;
+  if (r.rows.length === 0 && r.participants === 0) empty = isEnduranceMetric(metric) ? T.nobodyEnduranceRecord(metricShort(metric)) : T.nobodyHere;
   const notes: RankingNote[] = [];
   if (r.position === null) notes.push(noPlaceNote(metric));
   if (scope === 'amici') {

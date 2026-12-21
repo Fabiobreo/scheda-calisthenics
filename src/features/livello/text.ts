@@ -28,9 +28,8 @@ export const LIVELLO_TEXT = texts({
     // LevelsSheet.tsx
     levels: 'I livelli',
     levelsSub: (first: string, last: string) =>
-      `Da ${first} a ${last}. Generale: 200 punti a livello. Sezioni ed esercizi: 100 punti a livello. Endurance: la tua percentuale su tutti gli utenti.`,
+      `Da ${first} a ${last}. Sezioni ed esercizi: 100 punti a livello. Endurance: la tua percentuale su tutti gli utenti.`,
     scale: 'Scala',
-    overallScope: `${TERM.overall} (${TERM.skills} + ${TERM.fundamentals})`,
     enduranceAverage: `${TERM.endurance} (media)`,
     points: (n: number) => `${n.toLocaleString(locale)} punti`,
     pointsRange: (from: number, to: number) => `${from.toLocaleString(locale)}–${to.toLocaleString(locale)} punti`,
@@ -81,9 +80,8 @@ export const LIVELLO_TEXT = texts({
     tapToAdd: 'tap to add one',
 
     levels: 'Levels',
-    levelsSub: (first, last) => `From ${first} to ${last}. Overall: 200 points per level. Sections and exercises: 100 points per level. Endurance: your percentage among all users.`,
+    levelsSub: (first, last) => `From ${first} to ${last}. Sections and exercises: 100 points per level. Endurance: your percentage among all users.`,
     scale: 'Scale',
-    overallScope: `${TERM.overall} (${TERM.skills} + ${TERM.fundamentals})`,
     enduranceAverage: `${TERM.endurance} (average)`,
     points: (n) => `${n.toLocaleString(locale)} ${pick(n, 'point', 'points')}`,
     pointsRange: (from, to) => `${from.toLocaleString(locale)}–${to.toLocaleString(locale)} points`,

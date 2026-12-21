@@ -13,12 +13,16 @@
  */
 import { TERM } from '../terms';
 import { CHAINS, ENDURANCE, EXERCISES, RULES_VERSION, SECTIONS, type EnduranceId, type ExerciseId, type PointSectionId } from './v3/rules';
-import { enduranceAverage, enduranceBest, entryOptions, levelOf, sectionPoints, totalLevelOf, type LevelPosition, type LevelRecord, type LevelSummary } from './v3/engine';
+import { enduranceAverage, enduranceBest, entryOptions, levelOf, sectionPoints, type LevelPosition, type LevelRecord, type LevelSummary } from './v3/engine';
 
 // ---------------------------------------------------------------------------------------------------------
 // Metriche
 
-/** Metriche a punti: generale (0–1200), le quattro sezioni (0–600), i 14 esercizi (0–600). */
+/**
+ * Punteggi a punti salvati o calcolati: generale (0–1200), le quattro sezioni (0–600), i 14 esercizi (0–600). Il
+ * generale (Skill + Fondamentali) dal ticket 53 non si mostra più e non ha una classifica nell'app: resta qui perché
+ * l'app continua a scriverlo in `level_scores`, per le app non aggiornate.
+ */
 export type PointMetric = 'generale' | PointSectionId | ExerciseId;
 /** Le metriche che sono una sezione intera. */
 export type SectionMetric = PointSectionId;
@@ -27,7 +31,10 @@ export const isSectionMetric = (m: unknown): m is SectionMetric => m === 'skill'
 const COMPUTED: readonly PointMetric[] = ['street-lifting', 'altro'];
 /** Metriche di Endurance: il punteggio è la percentuale (1–100), calcolata dal server su tutti gli utenti. */
 export type EnduranceMetric = `endurance-${EnduranceId}`;
-export type ScoreMetric = PointMetric | EnduranceMetric;
+/** Tutta l'Endurance: la media per difetto delle 4 percentuali (ticket 53, migration 0032). */
+export type EnduranceSectionMetric = 'endurance';
+/** Le metriche delle classifiche: sezioni, esercizi ed Endurance. Il generale non c'è più (ticket 53). */
+export type ScoreMetric = Exclude<PointMetric, 'generale'> | EnduranceSectionMetric | EnduranceMetric;
 
 /** Nell'ordine delle pastiglie e dei sorpassi: generale, sezioni, poi gli esercizi nell'ordine delle regole. */
 export const POINT_METRICS: readonly PointMetric[] = ['generale', 'skill', 'zavorre', 'street-lifting', 'altro', ...EXERCISES.map((e) => e.id)];
@@ -37,11 +44,14 @@ export const POINT_METRICS: readonly PointMetric[] = ['generale', 'skill', 'zavo
  */
 export const STORED_METRICS: readonly PointMetric[] = POINT_METRICS.filter((m) => !COMPUTED.includes(m));
 export const ENDURANCE_METRICS: readonly EnduranceMetric[] = ENDURANCE.map((e) => `endurance-${e.id}` as const);
-export const SCORE_METRICS: readonly ScoreMetric[] = [...POINT_METRICS, ...ENDURANCE_METRICS];
+export const SCORE_METRICS: readonly ScoreMetric[] = [...POINT_METRICS.filter((m): m is Exclude<PointMetric, 'generale'> => m !== 'generale'), 'endurance', ...ENDURANCE_METRICS];
 
 export const isScoreMetric = (m: unknown): m is ScoreMetric => typeof m === 'string' && (SCORE_METRICS as readonly string[]).includes(m);
 
-/** L'esercizio di Endurance di una metrica; null se la metrica è a punti. */
+/** Metrica di Endurance (tutta la sezione o un esercizio): il punteggio è una percentuale. */
+export const isEnduranceMetric = (m: ScoreMetric): m is EnduranceSectionMetric | EnduranceMetric => m === 'endurance' || m.startsWith('endurance-');
+
+/** L'esercizio di Endurance di una metrica; null se la metrica è a punti o è tutta l'Endurance. */
 export function enduranceOfMetric(m: ScoreMetric): EnduranceId | null {
   return m.startsWith('endurance-') ? (m.slice('endurance-'.length) as EnduranceId) : null;
 }
@@ -49,9 +59,9 @@ export function enduranceOfMetric(m: ScoreMetric): EnduranceId | null {
 /** Colonna di `level_scores` di una metrica a punti: l'identificativo con `_` al posto di `-` ("tirata_statica"). */
 export const scoreColumn = (m: PointMetric): string => m.replace(/-/g, '_');
 
-/** Nome di una metrica: "Generale", "Skill", "Skill tirata statica", "Endurance · Trazioni" (nella lingua dell'app). */
+/** Nome di una metrica: "Skill", "Endurance", "Skill tirata statica", "Endurance · Trazioni" (nella lingua dell'app). */
 export function metricLabel(m: ScoreMetric): string {
-  if (m === 'generale') return TERM.overall;
+  if (m === 'endurance') return TERM.endurance;
   if (isSectionMetric(m)) return SECTIONS.find((s) => s.id === m)!.name;
   const e = enduranceOfMetric(m);
   if (e) return `${TERM.endurance} · ${ENDURANCE.find((x) => x.id === e)?.name ?? e}`;
@@ -65,12 +75,11 @@ export function enduranceLevelOf(percent: number): LevelPosition {
 }
 
 /**
- * Livello di un punteggio in una metrica, come lo legge il motore: il generale a fasce da 200, sezioni ed esercizi a
- * fasce da 100, l'Endurance sulla percentuale.
+ * Livello di un punteggio in una metrica, come lo legge il motore: sezioni ed esercizi a fasce da 100, l'Endurance
+ * sulla percentuale.
  */
 export function metricLevel(m: ScoreMetric, score: number): LevelPosition {
-  if (m === 'generale') return totalLevelOf(score);
-  if (enduranceOfMetric(m)) return enduranceLevelOf(score);
+  if (isEnduranceMetric(m)) return enduranceLevelOf(score);
   return levelOf(score);
 }
 

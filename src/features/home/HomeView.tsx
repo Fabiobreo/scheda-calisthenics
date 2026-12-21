@@ -1,11 +1,13 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { IconSearch } from '../../components/icons';
+import { MainCategoryChoice } from '../../components/MainCategoryFields';
 import { PlaceForm } from '../../components/PlaceFields';
 import { EmptyPeople, EmptyState, PageTitle, Skeleton } from '../../components/ui';
 import { useFeed, useMarkFeedEventRead, usePeople, useProfile } from '../../data/hooks';
 import type { FeedEvent, RankingMetric, RankingScope } from '../../data/types';
 import { whenIdle } from '../../lib/idle';
+import { mainCategoryOf } from '../../lib/levels';
 import { RankingBoard, RankingSheet } from '../classifiche/ClassificheView';
 import { FirstStepsGuide } from '../livello/FirstStepsCard';
 import type { PersonRef } from './PersonSheet';
@@ -41,7 +43,9 @@ export function HomeView() {
   const profile = useProfile();
   const people = usePeople();
   const navigate = useNavigate();
-  const [metric, setMetric] = useState<RankingMetric>('generale');
+  // la classifica parte dalla categoria principale (ticket 53); poi vale quella scelta qui
+  const [picked, setMetric] = useState<RankingMetric | null>(null);
+  const metric: RankingMetric = picked ?? mainCategoryOf(profile.data?.mainCategory);
   const [sheet, setSheet] = useState<HomeSheet | null>(null);
   const markRead = useMarkFeedEventRead();
   useEffect(() => whenIdle(() => void loadSheets()), []);
@@ -78,6 +82,8 @@ export function HomeView() {
           <PlaceForm />
         </section>
       )}
+
+      {profile.data && profile.data.mainCategory === null && <MainCategoryChoice />}
 
       {requests.length > 0 && (
         <Link className="card home-req" to="/persone">

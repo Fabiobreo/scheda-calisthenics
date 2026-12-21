@@ -7,7 +7,7 @@ import { enqueue, netDown, newId, pendingFor, queue, QUEUE_FORMAT, type QueueOp 
 import { enduranceToSave, scoreToSave } from './scoreSync';
 import { DATA_TEXT } from './text';
 import { todayStr } from '../lib/dates';
-import { enduranceBestRows, levelScores, levelSummary, type LevelRecord } from '../lib/levels';
+import { categoryLevel, enduranceBestRows, levelScores, levelSummary, mainCategoryOf, SECTIONS, type LevelRecord } from '../lib/levels';
 import { schemeOf, type CopyStep } from '../lib/share';
 import type {
   CatalogExercise,
@@ -451,9 +451,28 @@ export function useScoreSync() {
  * le calcola il server su tutti gli utenti. Cambiano anche quando sono gli altri a migliorare: si rileggono come le
  * classifiche.
  */
-export function useEndurancePlaces() {
+export function useEndurancePlaces(enabled = true) {
   const { repo, userId } = useScope();
-  return useQuery({ queryKey: [...K.endurance, userId], queryFn: () => repo.endurancePlaces(userId), staleTime: RANKING_STALE });
+  return useQuery({ queryKey: [...K.endurance, userId], queryFn: () => repo.endurancePlaces(userId), staleTime: RANKING_STALE, enabled });
+}
+
+/**
+ * Il livello nella categoria principale (ticket 53): quello che la testata, l'elenco degli atleti e i metalli di
+ * Account mostrano come "il livello" dell'utente (nella vista del trainer: dell'atleta). Senza scelta vale Skill.
+ * Le percentuali di Endurance si chiedono solo a chi l'ha scelta.
+ */
+export function useMainLevel() {
+  const profile = useProfile();
+  const level = useLevel();
+  const main = mainCategoryOf(profile.data?.mainCategory);
+  const places = useEndurancePlaces(main === 'endurance');
+  return {
+    main,
+    label: SECTIONS.find((s) => s.id === main)!.name,
+    // senza le percentuali (in arrivo, o non lette: errore, niente rete) il livello di Endurance non si sa: non è "Nessuno"
+    isLoading: level.isLoading || profile.isLoading || (main === 'endurance' && places.data === undefined),
+    level: categoryLevel(main, level.summary, places.data),
+  };
 }
 
 // Classifiche (ticket 38): cambiano quando qualcun altro migliora, quindi si rileggono spesso ma non a ogni tocco.

@@ -22,12 +22,12 @@ afterEach(() => {
 });
 
 const MILANO = { country: 'IT', province: 'MI', region: 'Lombardia' };
-const place = (p: Partial<RankingPlace>): RankingPlace => ({ scope: 'mondo', metric: 'generale', available: true, position: 1, participants: 1, score: 100, ...p });
+const place = (p: Partial<RankingPlace>): RankingPlace => ({ scope: 'mondo', metric: 'skill', available: true, position: 1, participants: 1, score: 100, ...p });
 
 describe('classifiche in inglese', () => {
   it('sezioni ed esercizi coi nomi del glossario', async () => {
     const { METRIC_SECTIONS, metricTitle, sectionOptions } = await boot();
-    expect(METRIC_SECTIONS.map((s) => s.label)).toEqual(['Overall', 'Skills', 'Fundamentals', 'Endurance', 'Street lifting', 'Powerlifting']);
+    expect(METRIC_SECTIONS.map((s) => s.label)).toEqual(['Skills', 'Fundamentals', 'Endurance', 'Street lifting', 'Powerlifting']);
     expect(metricTitle('oap')).toBe('Fundamentals · OAP');
     expect(metricTitle('military')).toBe('Powerlifting · Overhead press');
     expect(metricTitle('endurance-push-up')).toBe('Endurance · Push-ups');
@@ -49,9 +49,9 @@ describe('classifiche in inglese', () => {
     const { rowView, rowLevel } = await boot();
     const one = rowView('trazioni', { position: 1, userId: 'a', name: 'Anna', score: 1, me: false });
     expect(one.label).toBe(`Rank 1, Anna, ${rowLevel('trazioni', 1)}, 1 point`);
-    const me = rowView('generale', { position: 41214, userId: 'c', name: null, score: 1150, me: true });
-    expect(me).toMatchObject({ name: 'Unnamed athlete', value: '1,150', unit: 'pts' });
-    expect(me.label).toBe(`Rank 41,214, Unnamed athlete (you), ${rowLevel('generale', 1150)}, 1,150 points`);
+    const me = rowView('skill', { position: 41214, userId: 'c', name: null, score: 550, me: true });
+    expect(me).toMatchObject({ name: 'Unnamed athlete', value: '550', unit: 'pts' });
+    expect(me.label).toBe(`Rank 41,214, Unnamed athlete (you), ${rowLevel('skill', 550)}, 550 points`);
     expect(rowView('endurance-dip', { position: 3, userId: 'b', name: 'Bruno', score: 97, me: false }).label).toMatch(/, 97 percent$/);
   });
 

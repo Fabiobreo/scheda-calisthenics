@@ -23,8 +23,8 @@ export const COMPARE_TEXT = texts({
     ordinal: LIB_TEXT.ordinal,
 
     // compareView.ts: frasi per il lettore di schermo
-    headSpeech: (myLevel: string, myPoints: string, who: string, theirLevel: string, theirPoints: string, diff: string) =>
-      `Punteggio generale: tu ${myLevel}, ${myPoints}; ${who} ${theirLevel}, ${theirPoints}; ${diff}.`,
+    headSpeech: (myCategory: string, myLevel: string, who: string, theirCategory: string, theirLevel: string) =>
+      `${TERM.mainCategory}: tu ${myCategory}, ${myLevel}; ${who} ${theirCategory}, ${theirLevel}.`,
     speech: (label: string, mine: string, who: string, theirs: string, diff: string | null) => `${label}: tu ${mine}, ${who} ${theirs}${diff ? `, ${diff}` : ''}.`,
     enduranceSpeech: (label: string, mine: string, who: string, theirs: string, tail: string) => `${label}: tu ${mine}; ${who} ${theirs}; ${tail}.`,
     place: (percent: string, position: string, participants: string) => `${percent}%, ${position} su ${participants}`,
@@ -68,7 +68,7 @@ export const COMPARE_TEXT = texts({
     percentPoints: (shown, n) => `${shown} percentage ${n === 1 ? 'point' : 'points'}`,
     ordinal: LIB_TEXT.ordinal,
 
-    headSpeech: (myLevel, myPoints, who, theirLevel, theirPoints, diff) => `Overall score: you ${myLevel}, ${myPoints}; ${who} ${theirLevel}, ${theirPoints}; ${diff}.`,
+    headSpeech: (myCategory, myLevel, who, theirCategory, theirLevel) => `${TERM.mainCategory}: you ${myCategory}, ${myLevel}; ${who} ${theirCategory}, ${theirLevel}.`,
     speech: (label, mine, who, theirs, diff) => `${label}: you ${mine}, ${who} ${theirs}${diff ? `, ${diff}` : ''}.`,
     enduranceSpeech: (label, mine, who, theirs, tail) => `${label}: you ${mine}; ${who} ${theirs}; ${tail}.`,
     place: (percent, position, participants) => `${percent}%, ${position} of ${participants}`,

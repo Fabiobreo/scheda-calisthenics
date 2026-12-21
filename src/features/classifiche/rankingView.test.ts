@@ -29,28 +29,30 @@ const MILANO = { country: 'IT', province: 'MI', region: 'Lombardia' };
 const PARIGI = { country: 'FR', province: null, region: null };
 const NESSUNO = { country: null, province: null, region: null };
 
-const place = (p: Partial<RankingPlace>): RankingPlace => ({ scope: 'mondo', metric: 'generale', available: true, position: 1, participants: 1, score: 100, ...p });
+const place = (p: Partial<RankingPlace>): RankingPlace => ({ scope: 'mondo', metric: 'skill', available: true, position: 1, participants: 1, score: 100, ...p });
 const row = (position: number, name: string, me = false): RankingRow => ({ position, userId: name, name, score: 1000 - position, me });
 
 describe('metriche', () => {
-  it('Generale, Skill, Fondamentali, Street lifting, Power lifting, i 14 esercizi e i 4 di Endurance, coi loro nomi', () => {
-    // lo stesso ordine di score_metrics() sul database (migration 0031)
-    expect(METRICS.slice(0, 5)).toEqual(['generale', 'skill', 'zavorre', 'street-lifting', 'altro']);
-    expect(METRICS.slice(5, 19)).toEqual(EXERCISES.map((e) => e.id));
+  it('le sezioni, i 14 esercizi, tutta l\'Endurance e i suoi 4 esercizi, coi loro nomi; il Generale non c\'è più (ticket 53)', () => {
+    // le metriche a punti nello stesso ordine di score_metrics() sul database (migration 0031), senza il generale
+    expect(METRICS.slice(0, 4)).toEqual(['skill', 'zavorre', 'street-lifting', 'altro']);
+    expect(METRICS.slice(4, 18)).toEqual(EXERCISES.map((e) => e.id));
+    expect(METRICS as readonly string[]).not.toContain('generale');
+    expect(METRICS[18]).toBe('endurance');
     expect(METRICS.slice(19)).toEqual(['endurance-trazioni', 'endurance-muscle-up', 'endurance-dip', 'endurance-push-up']);
-    expect(metricName('generale')).toBe('Generale');
+    expect(metricName('endurance')).toBe('Endurance');
     expect(metricName('spinta-statica')).toBe('Skill · Spinta statica');
     expect(metricName('endurance-push-up')).toBe('Endurance · Push up');
-    expect(scoreUnit('generale')).toBe('pt');
+    expect(scoreUnit('skill')).toBe('pt');
+    expect(scoreUnit('endurance')).toBe('%');
     expect(scoreUnit('endurance-dip')).toBe('%');
   });
 
   it('il livello di una riga usa le fasce della sua metrica', () => {
-    // generale: 200 punti a livello, Base da 0
-    expect(rowLevel('generale', 0)).toBe('Base');
-    expect(rowLevel('generale', 200)).toBe('Base');
-    expect(rowLevel('generale', 201)).toBe('Intermedio');
-    expect(rowLevel('generale', 1200)).toBe('Leggenda');
+    // tutta l'Endurance: la media in percentuale, sulle fasce dell'Endurance
+    expect(rowLevel('endurance', 20)).toBe('Base');
+    expect(rowLevel('endurance', 21)).toBe('Intermedio');
+    expect(rowLevel('endurance', 96)).toBe('Leggenda');
     // sezioni ed esercizi: 100 punti a livello, 0 = Nessuno
     expect(rowLevel('trazioni', 0)).toBe('Nessuno');
     expect(rowLevel('trazioni', 100)).toBe('Base');
@@ -66,12 +68,11 @@ describe('metriche', () => {
 describe('scelta della metrica in due passi', () => {
   const opts = (s: Parameters<typeof sectionOptions>[0]) => sectionOptions(s).map((o) => `${o.metric}=${o.label}`);
 
-  it('prima la sezione: Generale, Skill, Fondamentali, Endurance, Street lifting, Power lifting', () => {
-    expect(METRIC_SECTIONS.map((s) => s.label)).toEqual(['Generale', 'Skill', 'Fondamentali', 'Endurance', 'Street lifting', 'Power lifting']);
+  it('prima la sezione: Skill, Fondamentali, Endurance, Street lifting, Power lifting', () => {
+    expect(METRIC_SECTIONS.map((s) => s.label)).toEqual(['Skill', 'Fondamentali', 'Endurance', 'Street lifting', 'Power lifting']);
   });
 
   it('poi "tutta la sezione" o un esercizio, nell\'ordine dei grafici; nel Power lifting il Military per ultimo', () => {
-    expect(opts('generale')).toEqual([]);
     expect(opts('skill')).toEqual([
       'skill=Tutta la sezione',
       'verticale=Verticale',
@@ -82,27 +83,28 @@ describe('scelta della metrica in due passi', () => {
     ]);
     // l'OAP sta in Fondamentali (le Zavorre di prima) dal 7/12
     expect(opts('zavorre')).toEqual(['zavorre=Tutta la sezione', 'trazioni=Trazioni', 'muscle-up=Muscle up', 'oap=OAP', 'dip=Dip', 'hspu=HSPU']);
-    expect(opts('endurance')).toEqual(['endurance-trazioni=Trazioni', 'endurance-muscle-up=Muscle up', 'endurance-dip=Dip', 'endurance-push-up=Push up']);
+    // Endurance: tutta la sezione è la media delle 4 percentuali (ticket 53)
+    expect(opts('endurance')).toEqual(['endurance=Tutta la sezione', 'endurance-trazioni=Trazioni', 'endurance-muscle-up=Muscle up', 'endurance-dip=Dip', 'endurance-push-up=Push up']);
     // Street lifting: esercizi di Fondamentali e lo squat del Power lifting, le stesse classifiche
     expect(opts('street-lifting')).toEqual(['street-lifting=Tutta la sezione', 'trazioni=Trazioni', 'muscle-up=Muscle up', 'dip=Dip', 'squat=Squat']);
     expect(opts('altro')).toEqual(['altro=Tutta la sezione', 'panca-piana=Panca piana', 'stacco=Stacco da terra', 'squat=Squat', 'military=Military']);
   });
 
   it('ogni metrica si sceglie in due passi; solo quelle dello Street lifting stanno in due sezioni', () => {
-    const reachable = METRIC_SECTIONS.flatMap((s) => (s.id === 'generale' ? ['generale'] : sectionOptions(s.id).map((o) => o.metric)));
+    const reachable = METRIC_SECTIONS.flatMap((s) => sectionOptions(s.id).map((o) => o.metric));
     expect([...new Set(reachable)].sort()).toEqual([...METRICS].sort());
     expect(reachable.filter((m, i) => reachable.indexOf(m) !== i).sort()).toEqual(['dip', 'muscle-up', 'squat', 'trazioni']);
     for (const m of METRICS) {
       const s = sectionOf(m);
-      expect(s === 'generale' ? m === 'generale' : sectionOptions(s).some((o) => o.metric === m), m).toBe(true);
+      expect(sectionOptions(s).some((o) => o.metric === m), m).toBe(true);
     }
   });
 
   it('toccando una sezione: l\'ultima scelta lì, altrimenti la prima voce', () => {
-    expect(metricForSection('generale')).toBe('generale');
     expect(metricForSection('skill')).toBe('skill');
     expect(metricForSection('zavorre')).toBe('zavorre');
-    expect(metricForSection('endurance')).toBe('endurance-trazioni');
+    expect(metricForSection('endurance')).toBe('endurance');
+    expect(metricForSection('endurance', 'endurance-dip')).toBe('endurance-dip');
     expect(metricForSection('altro')).toBe('altro');
     expect(metricForSection('altro', 'military')).toBe('military');
     expect(metricForSection('skill', 'tirata-dinamica')).toBe('tirata-dinamica');
@@ -123,11 +125,11 @@ describe('scelta della metrica in due passi', () => {
     expect(sectionShown('street-lifting', null)).toBe('street-lifting');
     // la metrica è cambiata da fuori (un collegamento): la sezione toccata non vale più
     expect(sectionShown('oap', 'street-lifting')).toBe('zavorre');
-    expect(sectionShown('generale', 'street-lifting')).toBe('generale');
+    expect(sectionShown('endurance', 'street-lifting')).toBe('endurance');
   });
 
   it('il nome intero ripete la sezione, ed è diverso per ogni metrica', () => {
-    expect(metricTitle('generale')).toBe('Generale');
+    expect(metricTitle('endurance')).toBe('Endurance');
     expect(metricTitle('skill')).toBe('Skill');
     expect(metricTitle('zavorre')).toBe('Fondamentali');
     expect(metricTitle('oap')).toBe('Fondamentali · OAP');
@@ -141,7 +143,8 @@ describe('scelta della metrica in due passi', () => {
   });
 
   it('una riga sotto le pastiglie solo per Endurance', () => {
-    expect(metricNote('generale')).toBeNull();
+    expect(metricNote('skill')).toBeNull();
+    expect(metricNote('endurance')).toBe('Media delle quattro percentuali di Endurance: un esercizio senza record vale 0.');
     expect(metricNote('skill')).toBeNull();
     expect(metricNote('hspu')).toBeNull();
     expect(metricNote('endurance-push-up')).toMatch(/Percentuale/);
@@ -152,19 +155,21 @@ describe('scelta della metrica in due passi', () => {
 
 describe('righe della classifica', () => {
   it('posizione, nome, livello nella metrica e valore con l\'unità', () => {
-    expect(rowView('generale', { position: 2, userId: 'a', name: 'Anna', score: 512, me: false })).toEqual({
+    expect(rowView('skill', { position: 2, userId: 'a', name: 'Anna', score: 212, me: false })).toEqual({
       name: 'Anna',
       named: true,
       level: 'Avanzato',
-      value: '512',
+      value: '212',
       unit: 'pt',
-      label: 'Posizione 2, Anna, Avanzato, 512 punti',
+      label: 'Posizione 2, Anna, Avanzato, 212 punti',
     });
     expect(rowView('trazioni', { position: 1, userId: 'a', name: 'Anna', score: 1, me: false }).label).toBe('Posizione 1, Anna, Base, 1 punto');
     // Endurance: la percentuale, e il livello sulle fasce dell'Endurance
     expect(rowView('endurance-dip', { position: 3, userId: 'b', name: 'Bruno', score: 97, me: false })).toMatchObject({ level: 'Leggenda', value: '97', unit: '%', label: 'Posizione 3, Bruno, Leggenda, 97 per cento' });
     // la mia riga lo dice a parole, non solo col colore; chi non ha un nome
-    expect(rowView('generale', { position: 41214, userId: 'c', name: null, score: 1150, me: true })).toMatchObject({ name: 'Atleta senza nome', named: false, value: '1150', label: 'Posizione 41.214, Atleta senza nome (tu), Leggenda, 1150 punti' });
+    expect(rowView('skill', { position: 41214, userId: 'c', name: null, score: 550, me: true })).toMatchObject({ name: 'Atleta senza nome', named: false, value: '550', label: 'Posizione 41.214, Atleta senza nome (tu), Leggenda, 550 punti' });
+    // tutta l'Endurance: la media in percentuale
+    expect(rowView('endurance', { position: 4, userId: 'd', name: 'Dora', score: 62, me: false })).toMatchObject({ level: 'Elite', value: '62', unit: '%', label: 'Posizione 4, Dora, Elite, 62 per cento' });
   });
 
   it('chi non ha un nome (ticket 50): "Atleta senza nome", e il profilo non si apre', () => {
@@ -180,7 +185,7 @@ describe('classifiche vuote o quasi', () => {
   const texts = (n: ReturnType<typeof rankingNotes>) => n.notes.map((x) => x.text);
 
   it('nessuno: lo dice in modo semplice, e dove si fanno i punti', () => {
-    const n = rankingNotes('mondo', 'generale', ranking({}));
+    const n = rankingNotes('mondo', 'skill', ranking({}));
     expect(n.empty).toBe('Ancora nessuno in questa classifica.');
     expect(texts(n)[0]).toBe('Non hai ancora punti qui: nascono dai test che inserisci in Livello.');
     expect(n.notes[0].link?.to).toBe('/livello');
@@ -201,16 +206,16 @@ describe('classifiche vuote o quasi', () => {
 
   it('pochi partecipanti: la nota sparisce quando sono abbastanza', () => {
     const rows = [row(1, 'Io', true)];
-    expect(texts(rankingNotes('provincia', 'generale', ranking({ rows, participants: FEW - 1, position: 1 })))).toContain("Per ora sono in pochi: gli altri compaiono quando riaprono l'app.");
-    const many = rankingNotes('provincia', 'generale', ranking({ rows, participants: FEW, position: 1 }));
+    expect(texts(rankingNotes('provincia', 'skill', ranking({ rows, participants: FEW - 1, position: 1 })))).toContain("Per ora sono in pochi: gli altri compaiono quando riaprono l'app.");
+    const many = rankingNotes('provincia', 'skill', ranking({ rows, participants: FEW, position: 1 }));
     expect(many.empty).toBeNull();
     expect(texts(many)).toEqual([]);
   });
 
   it('tra amici: da soli l\'invito a cercarli, altrimenti quando compaiono', () => {
-    const alone = rankingNotes('amici', 'generale', ranking({ rows: [row(1, 'Io', true)], participants: 1, position: 1 }));
+    const alone = rankingNotes('amici', 'skill', ranking({ rows: [row(1, 'Io', true)], participants: 1, position: 1 }));
     expect(alone.notes).toEqual([{ text: 'Qui compaiono le persone che segui, quando hanno punti.', link: { to: '/persone', label: 'Cerca persone' } }]);
-    expect(texts(rankingNotes('amici', 'generale', ranking({ rows: [row(1, 'A'), row(2, 'Io', true)], participants: 2, position: 2 })))).toEqual(['Chi segui compare qui quando ha punti in questa classifica.']);
+    expect(texts(rankingNotes('amici', 'skill', ranking({ rows: [row(1, 'A'), row(2, 'Io', true)], participants: 2, position: 2 })))).toEqual(['Chi segui compare qui quando ha punti in questa classifica.']);
   });
 });
 

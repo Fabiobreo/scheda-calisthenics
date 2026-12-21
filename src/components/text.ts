@@ -43,11 +43,18 @@ export const UI_TEXT = texts({
 
     // TopBar.tsx
     yourProfile: 'Il tuo profilo',
-    total: 'Totale',
-    totalAria: (percent: number, level: string) => `Totale: ${percent}% del livello ${level}`,
+    // la testata mostra il livello della categoria principale (ticket 53)
+    categoryAria: (category: string, percent: number, level: string) => `${category}: ${percent}% del livello ${level}`,
+    categoryAverageAria: (category: string, level: string, percent: number) => `${category}: ${level}, media ${percent}%`,
+    categoryNoLevel: (category: string) => `${category}: nessun livello`,
+    // MainCategoryFields.tsx
+    choose: 'Scegli…',
+    chooseMainCategory: 'Scegli la tua categoria principale',
+    mainCategoryHint: 'Il tuo livello e il tuo busto vengono da questa categoria, anche per chi guarda il tuo profilo. La cambi quando vuoi da Account.',
+    mainCategoryAccountHint: 'Il tuo livello e il tuo busto vengono da questa categoria, anche per chi guarda il tuo profilo.',
+    mainCategorySaved: 'Categoria principale salvata',
     openAccount: (name: string, level: string | null) => `${name}${level ? `, livello ${level}` : ''}: apri l'account`,
     level: TERM.level,
-    totalOpenLevel: 'Totale: apri Livello',
     openLevel: (aria: string) => `${aria}. Apri Livello`,
   },
   en: {
@@ -85,11 +92,16 @@ export const UI_TEXT = texts({
       `Your followers see ${n === 1 ? '1 exercise' : `${n} exercises`} with sets and values, and can copy them into their program. Notes and difficulty stay private.`,
 
     yourProfile: 'Your profile',
-    total: 'Total',
-    totalAria: (percent, level) => `Total: ${percent}% of the ${level} level`,
+    categoryAria: (category, percent, level) => `${category}: ${percent}% of the ${level} level`,
+    categoryAverageAria: (category, level, percent) => `${category}: ${level}, average ${percent}%`,
+    categoryNoLevel: (category) => `${category}: no level`,
+    choose: 'Choose…',
+    chooseMainCategory: 'Choose your main category',
+    mainCategoryHint: 'Your level and your bust come from this category, also for anyone viewing your profile. You can change it anytime in Account.',
+    mainCategoryAccountHint: 'Your level and your bust come from this category, also for anyone viewing your profile.',
+    mainCategorySaved: 'Main category saved',
     openAccount: (name, level) => `${name}${level ? `, level ${level}` : ''}: open your account`,
     level: TERM.level,
-    totalOpenLevel: 'Total: open Level',
     openLevel: (aria) => `${aria}. Open Level`,
   },
 });

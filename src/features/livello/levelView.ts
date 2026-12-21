@@ -6,6 +6,8 @@
  */
 import {
   BAND_NAMES,
+  DEFAULT_MAIN_CATEGORY,
+  enduranceMean,
   BAND_ORDER,
   BAND_WIDTH,
   ENDURANCE,
@@ -267,13 +269,14 @@ export function lastBodyweight(records: readonly { bodyweightKg: number | null; 
 // Celebrazioni
 
 /**
- * Cosa festeggiare passando da `before` a `after` (record nuovo o corretto): nuovo livello generale ("Livello
- * generale: Elite") e nuovo livello di un esercizio ("Sei Avanzato in Trazioni zavorrate"). Vuoto se nessun livello
- * è salito. L'Endurance non si festeggia qui: la percentuale la calcola il server.
+ * Cosa festeggiare passando da `before` a `after` (record nuovo o corretto): nuovo livello nella categoria principale
+ * ("Livello Skill: Elite"; dal ticket 53 al posto del livello generale) e nuovo livello di un esercizio ("Sei Avanzato
+ * in Trazioni zavorrate"). Vuoto se nessun livello è salito. L'Endurance non si festeggia qui: la percentuale la
+ * calcola il server.
  */
-export function celebrations(before: LevelSummary, after: LevelSummary): string[] {
+export function celebrations(before: LevelSummary, after: LevelSummary, main: SectionId = DEFAULT_MAIN_CATEGORY): string[] {
   const out: string[] = [];
-  if (rank(after.band) > rank(before.band)) out.push(T.overallLevel(after.name));
+  if (main !== 'endurance' && rank(after[main].band) > rank(before[main].band)) out.push(T.sectionLevel(sectionName(main), after[main].name));
   const prev = new Map([before.skill, before.zavorre, before.altro].flatMap((s) => s.exercises).map((e) => [e.exerciseId, e]));
   for (const e of [after.skill, after.zavorre, after.altro].flatMap((s) => s.exercises)) {
     const p = prev.get(e.exerciseId);
@@ -286,10 +289,10 @@ export function celebrations(before: LevelSummary, after: LevelSummary): string[
 // Scala dei livelli (foglio "I livelli")
 
 /**
- * Il generale (fasce da 200), una scala da 100 (Skill, Zavorre, un esercizio) o una in percentuale (la media di
- * Endurance, un esercizio di Endurance).
+ * Una scala da 100 punti a livello (una sezione a punti, un esercizio) o una in percentuale (la media di Endurance, un
+ * esercizio di Endurance).
  */
-export type LadderScope = 'generale' | SectionId | ExerciseId | EnduranceMetric;
+export type LadderScope = SectionId | ExerciseId | EnduranceMetric;
 
 export const isEnduranceScope = (s: LadderScope): s is 'endurance' | EnduranceMetric => s === 'endurance' || s.startsWith('endurance-');
 
@@ -297,7 +300,7 @@ export interface LadderRow {
   id: BandId;
   name: string;
   /**
-   * Inizio e fine della fascia: 0–200, 201–400… nel generale; 1–100, 101–200… negli esercizi; 0–20, 21–40… 96–100
+   * Inizio e fine della fascia: 1–100, 101–200… nelle sezioni e negli esercizi; 0–20, 21–40… 96–100
    * (in %) nell'Endurance.
    */
   from: number;
@@ -325,12 +328,12 @@ export function ladder(scope: LadderScope, band: BandId | null, points: number):
   const cur = rank(band);
   const state = (i: number): LadderRow['state'] => (i < cur ? 'done' : i === cur ? 'current' : 'todo');
   const endurance = isEnduranceScope(scope);
-  const w = scope === 'generale' ? BAND_WIDTH.total : BAND_WIDTH.exercise;
+  const w = BAND_WIDTH.exercise;
   const rows = BAND_ORDER.map(
     (id, i): LadderRow =>
       endurance
         ? { id, name: BAND_NAMES[id], from: i === 0 ? 0 : ENDURANCE_BAND_ENDS[i - 1] + 1, to: ENDURANCE_BAND_ENDS[i], state: state(i) }
-        : { id, name: BAND_NAMES[id], from: i === 0 ? (scope === 'generale' ? 0 : 1) : i * w + 1, to: (i + 1) * w, state: state(i) },
+        : { id, name: BAND_NAMES[id], from: i * w + 1, to: (i + 1) * w, state: state(i) },
   );
   const nb = rows[cur + 1];
   return { rows, points, unit: endurance ? '%' : 'punti', next: nb ? { name: nb.name, missing: Math.max(1, nb.from - points), from: nb.from } : null };
@@ -357,11 +360,6 @@ export function nextText(l: Pick<Ladder, 'next' | 'unit'>): string {
 /** Percentuali di Endurance dal server (null = nessun record). */
 export type Places = Partial<Record<EnduranceId, EndurancePlace | null>> | null | undefined;
 
-/** Media di Endurance da mostrare; null finché non c'è nessun record nei 4 esercizi. */
-function enduranceMean(places: Places): { percent: number; band: BandId; name: string } | null {
-  if (!ENDURANCE.some((e) => places?.[e.id])) return null;
-  return enduranceAverage(ENDURANCE.map((e) => places?.[e.id]?.percent ?? 0));
-}
 
 export interface SectionTab {
   id: SectionId;
