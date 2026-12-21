@@ -51,7 +51,8 @@ describe('grafico di una sezione a punti', () => {
     expect(s.band).toBe('base');
     expect(s.axes.map((a) => a.id)).toEqual(['verticale', 'tirata-statica', 'tirata-dinamica', 'spinta-dinamica', 'spinta-statica']);
     expect(s.axes.every((a) => a.at === 0 && a.percent === 0 && a.rings.length === 0 && a.level === 'Nessuno')).toBe(true);
-    expect(pentagonScale(levelSummary([]).altro).axes).toHaveLength(4);
+    // Power lifting: un triangolo, panca in alto poi stacco e squat in senso orario; il Military non c'è
+    expect(pentagonScale(levelSummary([]).altro).axes.map((a) => a.id)).toEqual(['panca-piana', 'stacco', 'squat']);
   });
 
   it('il contorno è la fine del livello più alto tra gli esercizi, a 100 punti a livello', () => {
@@ -243,36 +244,39 @@ describe('testata e selettore', () => {
     expect(nextText({ unit: 'punti', next: { name: 'Elite', missing: 1, from: 601 } })).toBe('Manca 1 punto per Elite');
   });
 
-  it('quattro sezioni, col livello dove esiste', () => {
+  it('quattro sezioni, ognuna col suo livello', () => {
     const summary = levelSummary([TRAZIONI_10, ZAVORRA_40]);
     const tabs = sectionTabs(summary, { trazioni: { percent: 80, position: 2, participants: 5 }, dip: { percent: 40, position: 3, participants: 4 } });
     expect(tabs.map((t) => [t.id, t.name, t.sub])).toEqual([
       ['skill', 'Skill', 'Nessuno'],
-      ['zavorre', 'Zavorre', summary.zavorre.name],
+      ['zavorre', 'Fondamentali', summary.zavorre.name],
       // media (80 + 0 + 40 + 0) / 4 = 30: Intermedio
       ['endurance', 'Endurance', 'Intermedio'],
-      ['altro', 'Altro', '–'],
+      ['altro', 'Power lifting', 'Nessuno'],
     ]);
-    expect(tabs[1].aria).toBe(`Zavorre: ${summary.zavorre.name}, ${summary.zavorre.points} punti su 600`);
+    expect(tabs[1].aria).toBe(`Fondamentali: ${summary.zavorre.name}, ${summary.zavorre.points} punti su 600`);
     expect(tabs[2].aria).toBe('Endurance: Intermedio, media 30%');
     expect(sectionTabs(summary, null)[2]).toMatchObject({ sub: 'Nessuno', aria: 'Endurance: nessun record' });
   });
 
-  it('busto e testata seguono la sezione scelta; Altro resta sul generale', () => {
+  it('busto e testata seguono la sezione scelta, Power lifting compreso', () => {
     const summary = levelSummary([TRAZIONI_10, ZAVORRA_40]);
     expect(sectionFocus('zavorre', summary, null)).toEqual({
-      label: 'Zavorre',
+      label: 'Fondamentali',
       band: summary.zavorre.band,
       name: summary.zavorre.name,
       percent: summary.zavorre.percent,
       scope: 'zavorre',
-      aria: `Zavorre: ${summary.zavorre.percent}% del livello ${summary.zavorre.name}`,
+      aria: `Fondamentali: ${summary.zavorre.percent}% del livello ${summary.zavorre.name}`,
     });
     expect(sectionFocus('skill', summary, null)).toMatchObject({ label: 'Skill', band: null, name: 'Nessuno', percent: 0, aria: 'Skill: nessun livello' });
     // media (80 + 0 + 0 + 0) / 4 = 20: Base
     expect(sectionFocus('endurance', summary, { trazioni: { percent: 80, position: 1, participants: 3 } })).toMatchObject({ label: 'Endurance', band: 'base', name: 'Base', percent: 20, scope: 'endurance' });
     expect(sectionFocus('endurance', summary, null)).toMatchObject({ band: null, name: 'Nessuno', percent: 0, aria: 'Endurance: nessun record' });
-    expect(sectionFocus('altro', summary, null)).toMatchObject({ label: 'Totale', band: summary.band, name: summary.name, percent: summary.percent, scope: 'generale' });
+    expect(sectionFocus('altro', summary, null)).toMatchObject({ label: 'Power lifting', band: null, name: 'Nessuno', percent: 0, scope: 'altro', aria: 'Power lifting: nessun livello' });
+    const pl = levelSummary([{ chainId: 'stacco', entry: 'massimale', value: 100, bodyweightKg: 75 }]);
+    expect(sectionFocus('altro', pl, null)).toMatchObject({ band: pl.altro.band, name: pl.altro.name, percent: pl.altro.percent, scope: 'altro' });
+    expect(pl.altro.points).toBeGreaterThan(0);
   });
 });
 

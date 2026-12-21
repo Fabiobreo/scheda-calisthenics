@@ -99,11 +99,11 @@ punteggio nello storico in fondo ad AUDIT.md.
 | A17 | Ricerca nel catalogo (i gruppi c'erano già) | E7 | +1,5 | S | [18](18-audit-rapidi-2.md) | fatto 9/11 |
 | A18 | Storico del peso con mini-grafico | E10 | +1,5 | S | [18](18-audit-rapidi-2.md) | fatto 9/11 |
 | A19 | Notifiche push | E6 | +1,5 | L | — | da fare |
-| A20 | Accesso con magic link | E9 | +1,5 | S | — | rimandato il 9/11: prima serve un SMTP in produzione (il limite dell'email di Supabase bloccherebbe anche conferme e reset) |
+| A20 | Accesso con magic link | E9 | +1,5 | S | — | da fare: sbloccato il 19/12, in produzione c'è un SMTP (Gmail dedicato, ponte finché non c'è un dominio) al posto dell'email di Supabase e del suo limite di 2 all'ora |
 | A21 | Risposta del trainer alla nota della sessione | F5 | +1 | M | — | da fare |
 | A22 | Libreria di schede pronte | F7 | +1 | M | — | da fare |
 | A23 | Pulizia stile (`style={{}}` in classi, regola CSS duplicata) | D2, D3 | +2 | S | [17](17-audit-rapidi.md), [18](18-audit-rapidi-2.md) | fatto 9/11 (restano 8 `style` con valori calcolati) |
-| A24 | Email di accesso (conferma, reset, cambio email) in italiano: oggi sono i testi inglesi di Supabase | — (nuova, da misurare nel prossimo audit) | — | S | — | da fare (si fa insieme all'SMTP di A20) |
+| A24 | Email di accesso (conferma, reset, cambio email) in italiano: oggi sono i testi inglesi di Supabase | — (nuova, da misurare nel prossimo audit) | — | S | — | modelli pronti il 19/12 in `supabase/templates/` (conferma, reset, cambio email; lingua dell'account, tutte e due se non è scelta), collegati al locale in `config.toml`. Resta: (Fabio) incollarli in dashboard, Authentication → Emails → Templates, e provarli con un invio vero |
 
 ### Dalla valutazione da coach (G)
 
@@ -191,6 +191,16 @@ Il numero 43 è l'aspetto in Account (Notte/Marmo, metalli), fatto senza file di
 | # | Ticket | Figura principale | Stima | Stato |
 |---|--------|-------------------|-------|-------|
 | 50 | [Nome alla registrazione e righe senza nome in classifica](50-nome-alla-registrazione.md) | Full-stack | S | pubblicato il 20/12; migration `0029` provata su PGlite; informativa da rileggere (Fabio) |
+
+### Cinque categorie (richiesta di Michael del 21 dicembre 2026)
+
+Skill, Fondamentali (ex Zavorre), Endurance, Street lifting, Power lifting (ex Altro). Vanno fatti in ordine.
+
+| # | Ticket | Figura principale | Stima | Stato |
+|---|--------|-------------------|-------|-------|
+| 51 | [Power lifting (ex Altro) e Fondamentali (ex Zavorre)](51-power-lifting-e-fondamentali.md) | Full-stack | M | fatto il 21/12 sul ramo `ticket-51-power-lifting`, da pubblicare; migration `0030` provata su PGlite; informativa da rileggere (Fabio) |
+| 52 | [Categoria Street lifting](52-street-lifting.md) | Full-stack | M | da fare, dopo il 51 |
+| 53 | [Via il Generale: categoria principale e classifica generale per categoria](53-categoria-principale.md) | Full-stack + PO | L | da fare, dopo 51 e 52; domande chiuse il 21/12 |
 
 ### Ordine e rilasci
 

@@ -52,7 +52,7 @@ describe('Home social in inglese', () => {
     expect(newsLine(event('workout', {}, null))).toEqual({ text: 'shared the workout “Workout”', action: null });
     expect(newsLine(event('overtake', { metric: 'generale' }))).toEqual({ text: 'overtook you on the leaderboard: Overall', action: 'Leaderboard' });
     expect(newsLine(event('overtake', { metric: 'tirata-statica' })).text).toBe('overtook you on the leaderboard: Skills · Static pull');
-    expect(newsLine(event('overtake', { metric: 'oap' })).text).toBe('overtook you on the leaderboard: Weighted · OAP');
+    expect(newsLine(event('overtake', { metric: 'oap' })).text).toBe('overtook you on the leaderboard: Fundamentals · OAP');
     expect(newsLine(event('overtake', { metric: 'handbalance' }))).toEqual({ text: 'overtook you on the leaderboard', action: null });
     // "Straddle" sta in più catene: in inglese la voce va davanti al nome della catena, come nel glossario (0.5)
     expect(newsLine(event('record', { subId: 'planche', stage: 'straddle', value: 8 }))).toEqual({ text: 'set a new record: Straddle planche · 8 s', action: 'Record' });
@@ -68,6 +68,6 @@ describe('Home social in inglese', () => {
     expect(personName('  ')).toBe('No name');
     expect(recordsLockedText('Anna', 'pending', false)).toBe('You’ll see Anna’s records once they accept.');
     expect(recordsLockedText('Anna', 'none', false)).toBe('To see Anna’s records, tap “Follow”.');
-    expect(PROFILE_SECTIONS.map((s) => s.label)).toEqual(['Skills', 'Weighted', 'Endurance', 'Other']);
+    expect(PROFILE_SECTIONS.map((s) => s.label)).toEqual(['Skills', 'Fundamentals', 'Endurance', 'Powerlifting']);
   });
 });

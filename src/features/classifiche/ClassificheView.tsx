@@ -93,7 +93,7 @@ export function RankingBoard({ metric, onMetric, onOpen, profile }: {
 }
 
 /**
- * La metrica in due passi: le 5 sezioni (Generale · Skill · Zavorre · Endurance · Altro) e, dentro la sezione scelta,
+ * La metrica in due passi: le 5 sezioni (Generale · Skill · Fondamentali · Endurance · Power lifting) e, dentro la sezione scelta,
  * "Tutta la sezione" (Skill e Zavorre) o un esercizio. Tornando su una sezione si ritrova l'ultimo esercizio scelto lì.
  * Sono due gruppi di bottoni con lo stato premuto: si usano col Tab e si leggono col lettore di schermo.
  */

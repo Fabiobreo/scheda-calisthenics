@@ -2,27 +2,38 @@
  * Il contratto tra il motore v3 e il database (ticket 42, migration 0025). Nessuna regola nuova: punti, livelli e
  * percentuali vengono tutti dal motore (`v3/`); qui si decide solo come si scrivono e come si chiamano sul server.
  *
- * - `level_scores`: generale, Skill, Zavorre e i 14 esercizi a punti, una colonna ciascuno (`scoreColumn`);
+ * - `level_scores`: generale, Skill, Fondamentali (`zavorre`) e i 14 esercizi a punti, una colonna ciascuno
+ *   (`scoreColumn`); il Power lifting (`altro`, media di panca, stacco e squat) lo calcola il database da solo
+ *   (colonna generata, migration 0030): l'app non lo scrive e non lo legge;
  * - `endurance_bests`: il miglior record di ognuno dei 4 esercizi di Endurance, con le ripetizioni equivalenti che
  *   il server usa per percentuale e posizione (gli stessi conti di `enduranceRanking`);
- * - le metriche delle classifiche (`SCORE_METRICS`): generale, Skill, Zavorre, i 14 esercizi, i 4 di Endurance;
+ * - le metriche delle classifiche (`SCORE_METRICS`): generale, Skill, Fondamentali, Power lifting, i 14 esercizi, i 4
+ *   di Endurance;
  * - i limiti di `level_stages` (`stageLimits`), che un test confronta con l'ultima migration.
  */
 import { TERM } from '../terms';
 import { CHAINS, ENDURANCE, EXERCISES, RULES_VERSION, SECTIONS, type EnduranceId, type ExerciseId } from './v3/rules';
-import { enduranceAverage, enduranceBest, entryOptions, levelOf, totalLevelOf, type LevelPosition, type LevelRecord, type LevelSummary } from './v3/engine';
+import { enduranceAverage, enduranceBest, entryOptions, levelOf, sectionPoints, totalLevelOf, type LevelPosition, type LevelRecord, type LevelSummary } from './v3/engine';
 
 // ---------------------------------------------------------------------------------------------------------
 // Metriche
 
-/** Metriche a punti: generale (0–1200), le due sezioni (0–600), i 14 esercizi (0–600). */
-export type PointMetric = 'generale' | 'skill' | 'zavorre' | ExerciseId;
+/** Metriche a punti: generale (0–1200), le tre sezioni (0–600), i 14 esercizi (0–600). */
+export type PointMetric = 'generale' | 'skill' | 'zavorre' | 'altro' | ExerciseId;
+/** Le metriche che sono una sezione intera. */
+export type SectionMetric = 'skill' | 'zavorre' | 'altro';
+export const isSectionMetric = (m: unknown): m is SectionMetric => m === 'skill' || m === 'zavorre' || m === 'altro';
 /** Metriche di Endurance: il punteggio è la percentuale (1–100), calcolata dal server su tutti gli utenti. */
 export type EnduranceMetric = `endurance-${EnduranceId}`;
 export type ScoreMetric = PointMetric | EnduranceMetric;
 
 /** Nell'ordine delle pastiglie e dei sorpassi: generale, sezioni, poi gli esercizi nell'ordine delle regole. */
-export const POINT_METRICS: readonly PointMetric[] = ['generale', 'skill', 'zavorre', ...EXERCISES.map((e) => e.id)];
+export const POINT_METRICS: readonly PointMetric[] = ['generale', 'skill', 'zavorre', 'altro', ...EXERCISES.map((e) => e.id)];
+/**
+ * Le metriche che l'app scrive e legge in `level_scores`: tutte tranne il Power lifting, che il database calcola dai
+ * tre esercizi (così anche chi ha ancora l'app di prima entra nella sua classifica).
+ */
+export const STORED_METRICS: readonly PointMetric[] = POINT_METRICS.filter((m) => m !== 'altro');
 export const ENDURANCE_METRICS: readonly EnduranceMetric[] = ENDURANCE.map((e) => `endurance-${e.id}` as const);
 export const SCORE_METRICS: readonly ScoreMetric[] = [...POINT_METRICS, ...ENDURANCE_METRICS];
 
@@ -39,7 +50,7 @@ export const scoreColumn = (m: PointMetric): string => m.replace(/-/g, '_');
 /** Nome di una metrica: "Generale", "Skill", "Skill tirata statica", "Endurance · Trazioni" (nella lingua dell'app). */
 export function metricLabel(m: ScoreMetric): string {
   if (m === 'generale') return TERM.overall;
-  if (m === 'skill' || m === 'zavorre') return SECTIONS.find((s) => s.id === m)!.name;
+  if (isSectionMetric(m)) return SECTIONS.find((s) => s.id === m)!.name;
   const e = enduranceOfMetric(m);
   if (e) return `${TERM.endurance} · ${ENDURANCE.find((x) => x.id === e)?.name ?? e}`;
   return EXERCISES.find((x) => x.id === m)?.name ?? m;
@@ -70,9 +81,9 @@ export interface LevelScores {
   general: number;
   /** Media dei 5 esercizi di Skill, per difetto (0–600). */
   skill: number;
-  /** Media dei 5 esercizi di Zavorre, per difetto (0–600). */
+  /** Media dei 5 esercizi di Fondamentali, per difetto (0–600). */
   zavorre: number;
-  /** I 14 esercizi a punti (Skill, Zavorre, Altro), 0–600 l'uno. */
+  /** I 14 esercizi a punti (Skill, Fondamentali, Power lifting), 0–600 l'uno. */
   exercises: Record<ExerciseId, number>;
   rulesVersion: number;
 }
@@ -81,18 +92,19 @@ export interface LevelScores {
 export function levelScores(summary: Pick<LevelSummary, 'skill' | 'zavorre' | 'altro' | 'total'>): LevelScores {
   const exercises = {} as Record<ExerciseId, number>;
   for (const s of [summary.skill, summary.zavorre, summary.altro]) for (const e of s.exercises) exercises[e.exerciseId] = e.points;
-  return { general: summary.total, skill: summary.skill.points ?? 0, zavorre: summary.zavorre.points ?? 0, exercises, rulesVersion: RULES_VERSION };
+  return { general: summary.total, skill: summary.skill.points, zavorre: summary.zavorre.points, exercises, rulesVersion: RULES_VERSION };
 }
 
-/** Punti di una metrica. */
+/** Punti di una metrica. Il Power lifting non è salvato: è la media di panca, stacco e squat, come sul database. */
 export function metricValue(s: LevelScores, m: PointMetric): number {
   if (m === 'generale') return s.general;
+  if (m === 'altro') return sectionPoints('altro', s.exercises);
   if (m === 'skill' || m === 'zavorre') return s[m];
   return s.exercises[m] ?? 0;
 }
 
 export const sameScores = (a: LevelScores, b: LevelScores): boolean =>
-  a.rulesVersion === b.rulesVersion && POINT_METRICS.every((m) => metricValue(a, m) === metricValue(b, m));
+  a.rulesVersion === b.rulesVersion && STORED_METRICS.every((m) => metricValue(a, m) === metricValue(b, m));
 
 /** Tutto a zero, con le regole di questa app. */
 export function zeroScores(): LevelScores {
@@ -100,7 +112,7 @@ export function zeroScores(): LevelScores {
 }
 
 /** Almeno un punto in una metrica a punti: c'è qualcosa da salvare. */
-export const hasPoints = (s: LevelScores): boolean => POINT_METRICS.some((m) => metricValue(s, m) > 0);
+export const hasPoints = (s: LevelScores): boolean => STORED_METRICS.some((m) => metricValue(s, m) > 0);
 
 // ---------------------------------------------------------------------------------------------------------
 // Endurance (`endurance_bests`)

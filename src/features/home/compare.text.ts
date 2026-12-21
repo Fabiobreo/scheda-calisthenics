@@ -58,7 +58,6 @@ export const COMPARE_TEXT = texts({
     noPointsAfter: '.',
     you: 'Tu',
     sections: 'Sezioni del confronto',
-    notInOverall: 'Non conta nel generale',
     enduranceFailed: 'Non riesco a leggere la tua Endurance: le tue righe restano senza record finché non torna la rete.',
   },
   en: {
@@ -100,7 +99,6 @@ export const COMPARE_TEXT = texts({
     noPointsAfter: '.',
     you: 'You',
     sections: 'Comparison sections',
-    notInOverall: 'Doesn’t count toward overall',
     enduranceFailed: 'Couldn’t load your Endurance: your rows stay without a record until you’re back online.',
   },
 });

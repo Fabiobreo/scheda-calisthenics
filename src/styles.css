@@ -1181,6 +1181,8 @@ input[type='search']::-webkit-search-cancel-button { filter: grayscale(1) bright
 .total small { font-size: 9.5px; margin-top: 2px; }
 .total .tot-fg { filter: none; }
 .total small.long { font-size: 8px; letter-spacing: 0; }
+/* "Fondamentali", "Power lifting": ancora più piccola, e su due righe se ha uno spazio */
+.total small.xlong { max-width: 42px; font-size: 7px; line-height: 1.05; letter-spacing: 0; text-align: center; }
 .tabbar { padding: 5px; }
 .tabbar a { min-height: 50px; gap: 2px; font-size: 10px; font-weight: 500; }
 .tabbar a svg { width: 20px; height: 20px; }
@@ -1438,6 +1440,9 @@ body:not(:has(.timer)) .sheet.ps-fixed { padding-bottom: calc(12px + env(safe-ar
   .lv:not(.nested) {
     --lv-gap: 8px; --lv-five: calc(5 * 65px + 4 * var(--lv-gap) + 6px);
     height: calc(100dvh - var(--lv-top, 120px) - var(--tabbar) - env(safe-area-inset-bottom, 0px)); overflow: hidden;
+    /* `clip` dove c'è: con `hidden` la pagina si può ancora far scorrere di lato dei 6 px che schede e barre prendono
+       fuori dal bordo, e il fuoco sull'ultima scheda lo faceva (ticket 51: le schede non sono più larghe uguali) */
+    overflow: clip;
   }
   .lv:not(.nested) > .lv-hero { flex: 1 1 0; height: auto; min-height: 120px; max-height: 250px; }
   .lv:not(.nested) > .lv-tabs { flex: none; position: static; padding-block: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
@@ -1461,17 +1466,19 @@ body:has(.lv:not(.nested)):not(:has(.timer)) { padding-bottom: calc(var(--tabbar
 /* selettore delle sezioni: resta in alto mentre la pagina scorre. La scelta ha bordo, fondo e una lineetta sotto: non
    solo il colore. */
 .lv-tabs {
-  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 6; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px;
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 6; display: flex; gap: 6px;
   margin: 0 -6px; padding: 6px;
   background: color-mix(in srgb, var(--bg) 94%, transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
 }
 .lv.nested .lv-tabs { position: static; background: none; padding-top: 0; }
 .lv-tabs button {
-  position: relative; min-width: 0; min-height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  /* larghe quanto il loro nome, più una parte uguale dello spazio che resta: "Fondamentali" e "Power lifting" non
+     stanno in un quarto dello schermo (ticket 51) */
+  position: relative; flex: 1 1 auto; min-width: 0; min-height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
   padding: 5px 2px 8px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); cursor: pointer;
 }
 .lv-tab-n, .lv-tabs small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.2; }
-.lv-tab-n { font-size: 13px; font-weight: 600; }
+.lv-tab-n { font-size: 12px; font-weight: 600; }
 .lv-tabs small { font-size: 11px; font-weight: 500; color: var(--muted); }
 .lv-tabs .on { border-color: color-mix(in srgb, var(--gold) 55%, transparent); background: color-mix(in srgb, var(--gold) 13%, var(--surface)); }
 .lv-tabs .on .lv-tab-n { color: var(--gold); font-weight: 700; }

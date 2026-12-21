@@ -146,9 +146,7 @@ function Body({
                 </p>
               )}
             </>
-          ) : (
-            s.id === 'altro' && <p className="cmp-sec-n">{T.notInOverall}</p>
-          )}
+          ) : null}
           {/* chi è avanti in quanti esercizi: a vista lo dicono già le righe (Michael, 14/12: «toglierei le scritte») */}
           <p className="sr-only">{s.summary}</p>
         </div>
@@ -183,8 +181,8 @@ function Body({
           ))}
         </ul>
         {/* la nota (Endurance: come si legge la percentuale) solo per il lettore di schermo: a vista il confronto deve
-            stare in una schermata, e in Livello e nel profilo la nota c'è già. Di Altro lo dice il riquadro accanto al grafico */}
-        {s.note && section !== 'altro' && <p className="sr-only">{s.note}</p>}
+            stare in una schermata, e in Livello e nel profilo la nota c'è già */}
+        {s.note && <p className="sr-only">{s.note}</p>}
       </div>
     </>
   );

@@ -22,6 +22,8 @@ import {
   NO_BAND_NAME,
   REF_KG,
   TOTAL_MAX,
+  countsInSection,
+  scoredExercises,
   type BandId,
   type ChainId,
   type ChainRule,
@@ -34,7 +36,7 @@ import {
   type LoadStep,
   type Measure,
   type RangeStep,
-  type SectionId,
+  type PointSectionId,
 } from './rules';
 
 /** Record di livello: lo stesso formato della v2, così i record già salvati restano validi. */
@@ -76,17 +78,20 @@ export interface ExerciseScore<R extends LevelRecord = LevelRecord> extends Leve
 }
 
 export interface SectionScore<R extends LevelRecord = LevelRecord> extends LevelPosition {
-  sectionId: Exclude<SectionId, 'endurance'>;
-  /** Media degli esercizi, per difetto (0–600). Per Altro è null: non ha un punteggio di sezione. */
-  points: number | null;
+  sectionId: PointSectionId;
+  /** Media degli esercizi che contano (`scored`), per difetto (0–600). */
+  points: number;
+  /** Tutte le barre della sezione. */
   exercises: ExerciseScore<R>[];
+  /** Gli esercizi della media e del grafico: tutti, tranne nel Power lifting (panca, stacco, squat: non il Military). */
+  scored: ExerciseScore<R>[];
 }
 
 export interface LevelSummary<R extends LevelRecord = LevelRecord> extends LevelPosition {
   skill: SectionScore<R>;
   zavorre: SectionScore<R>;
   altro: SectionScore<R>;
-  /** Punteggio generale: Skill + Zavorre, 0–1200. */
+  /** Punteggio generale: Skill + Fondamentali (`zavorre`), 0–1200. Il Power lifting (`altro`) non ci entra. */
   total: number;
   max: number;
 }
@@ -313,22 +318,28 @@ export function scoreExercise<R extends LevelRecord>(exerciseId: ExerciseId, rec
 }
 
 /**
- * Punteggio di una sezione a punti: media degli esercizi, sempre per difetto. Altro non ha un punteggio di sezione
- * (gli esercizi sono slegati tra loro): `points` è null e il livello è "Nessuno".
+ * Punteggio di una sezione dai punti dei suoi esercizi: la media, sempre per difetto, degli esercizi che contano
+ * (`scoredExercises`: nel Power lifting panca, stacco e squat, non il Military). Un esercizio che manca vale 0.
  */
-export function scoreSection<R extends LevelRecord>(sectionId: Exclude<SectionId, 'endurance'>, records: readonly R[]): SectionScore<R> {
-  const exercises = EXERCISES.filter((e) => e.section === sectionId).map((e) => scoreExercise(e.id, records));
-  if (sectionId === 'altro') return { sectionId, points: null, exercises, ...levelOf(0) };
-  const points = Math.floor(exercises.reduce((t, e) => t + e.points, 0) / exercises.length + EPS);
-  return { sectionId, points, exercises, ...levelOf(points) };
+export function sectionPoints(sectionId: PointSectionId, points: Partial<Record<ExerciseId, number>>): number {
+  const scored = scoredExercises(sectionId);
+  return Math.floor(scored.reduce((t, e) => t + (points[e.id] ?? 0), 0) / scored.length + EPS);
 }
 
-/** Tutto il riepilogo a punti: le tre sezioni e il punteggio generale (Skill + Zavorre, 0–1200). */
+/** Punteggio di una sezione a punti: tutte le sue barre, e la media di quelle che contano (`sectionPoints`). */
+export function scoreSection<R extends LevelRecord>(sectionId: PointSectionId, records: readonly R[]): SectionScore<R> {
+  const exercises = EXERCISES.filter((e) => e.section === sectionId).map((e) => scoreExercise(e.id, records));
+  const scored = exercises.filter((e) => countsInSection(e.exerciseId));
+  const points = sectionPoints(sectionId, Object.fromEntries(scored.map((e) => [e.exerciseId, e.points])));
+  return { sectionId, points, exercises, scored, ...levelOf(points) };
+}
+
+/** Tutto il riepilogo a punti: le tre sezioni e il punteggio generale (Skill + Fondamentali, 0–1200). */
 export function levelSummary<R extends LevelRecord>(records: readonly R[]): LevelSummary<R> {
   const skill = scoreSection('skill', records);
   const zavorre = scoreSection('zavorre', records);
   const altro = scoreSection('altro', records);
-  const total = (skill.points ?? 0) + (zavorre.points ?? 0);
+  const total = skill.points + zavorre.points;
   return { skill, zavorre, altro, total, max: TOTAL_MAX, ...totalLevelOf(total) };
 }
 

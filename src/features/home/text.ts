@@ -1,6 +1,5 @@
 import { texts } from '../../lib/lang';
 import { TERM } from '../../lib/terms';
-import { RANKING_TEXT } from '../classifiche/text';
 
 /**
  * Testi della Home (ticket 49), nelle due lingue: `HomeView.tsx` e `socialView.ts`, che si caricano subito. I fogli
@@ -37,12 +36,11 @@ export const HOME_TEXT = texts({
 
     // socialView.ts: sezioni del profilo
     sectionSkill: TERM.skills,
-    sectionWeighted: TERM.weighted,
+    sectionFundamentals: TERM.fundamentals,
     sectionEndurance: TERM.endurance,
-    sectionOther: TERM.other,
+    sectionPowerlifting: TERM.powerlifting,
     enduranceNote: 'Percentuale sul migliore di tutti gli iscritti, e posizione. La sezione è la media dei 4.',
     noEndurance: 'Nessun record di Endurance finora.',
-    otherNote: RANKING_TEXT.otherNote,
 
     // socialView.ts: novità
     /** una voce che sta in più catene, col nome della catena: "Planche straddle · 8 s" */
@@ -96,12 +94,11 @@ export const HOME_TEXT = texts({
     recordsLocked: (name) => `To see ${name}’s records, tap “Follow”.`,
 
     sectionSkill: TERM.skills,
-    sectionWeighted: TERM.weighted,
+    sectionFundamentals: TERM.fundamentals,
     sectionEndurance: TERM.endurance,
-    sectionOther: TERM.other,
+    sectionPowerlifting: TERM.powerlifting,
     enduranceNote: 'Percentage of the best result among all users, and rank. The section is the average of the 4.',
     noEndurance: 'No Endurance records so far.',
-    otherNote: RANKING_TEXT.otherNote,
 
     recordWithChain: (chain, entry, value, lower) => `${entry} ${lower(chain)}${value}`,
     workout: TERM.workout,

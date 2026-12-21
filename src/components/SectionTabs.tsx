@@ -10,7 +10,7 @@ export interface SectionTabItem<T extends string> {
 }
 
 /**
- * Selettore delle 4 sezioni (Skill, Zavorre, Endurance, Altro) della pagina Livello, usato anche nel profilo di una
+ * Selettore delle 4 sezioni (Skill, Fondamentali, Endurance, Power lifting) della pagina Livello, usato anche nel profilo di una
  * persona e nel confronto (feedback di Michael del 14 dicembre 2026: "raggruppati come per la pagina livello"). Schede
  * ARIA: frecce, Inizio e Fine passano dall'una all'altra. `idPrefix` dà gli id delle schede (`<idPrefix>-<id>`),
  * `panelId` il pannello che comandano: due selettori nella stessa pagina devono averli diversi.

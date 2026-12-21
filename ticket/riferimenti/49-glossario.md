@@ -96,9 +96,9 @@ Restano come sono, in tutte e due le lingue: i nomi delle persone, le province, 
 | C10 | Generale | Overall | il livello complessivo, il cerchio in alto |
 | C11 | Totale | Total | |
 | C12 | Skill (sezione) | **Skills** | al plurale perché è un gruppo; la categoria del catalogo (B11) resta "Skill" |
-| C13 | Zavorre (sezione) | Weighted | |
+| C13 | Fondamentali (sezione; "Zavorre" fino al ticket 51) | Fundamentals | rinominata il 21/12/2026 (Michael): "zavorre" confondeva, ci sono zavorre anche in Power lifting. Prima: Weighted |
 | C14 | Endurance | Endurance | |
-| C15 | Altro (sezione) | **Other** | dentro ci sono military, panca, stacco e squat; "Barbell" non va bene perché ci sono anche push up e squat a corpo libero |
+| C15 | Power lifting (sezione; "Altro" fino al ticket 51) | **Powerlifting** | rinominata il 21/12/2026 (Michael): panca, stacco e squat fanno la media, il Military resta fuori. Prima: Other |
 | C16 | Record | Record | |
 | C17 | Si sblocca al livello Elite | Unlocks at Elite | per i colori dell'aspetto (H3) |
 

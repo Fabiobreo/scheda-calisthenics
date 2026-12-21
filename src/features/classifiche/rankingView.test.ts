@@ -32,10 +32,10 @@ const place = (p: Partial<RankingPlace>): RankingPlace => ({ scope: 'mondo', met
 const row = (position: number, name: string, me = false): RankingRow => ({ position, userId: name, name, score: 1000 - position, me });
 
 describe('metriche', () => {
-  it('Generale, Skill, Zavorre, i 14 esercizi e i 4 di Endurance, coi loro nomi', () => {
-    expect(METRICS.slice(0, 3)).toEqual(['generale', 'skill', 'zavorre']);
-    expect(METRICS.slice(3, 17)).toEqual(EXERCISES.map((e) => e.id));
-    expect(METRICS.slice(17)).toEqual(['endurance-trazioni', 'endurance-muscle-up', 'endurance-dip', 'endurance-push-up']);
+  it('Generale, Skill, Fondamentali, Power lifting, i 14 esercizi e i 4 di Endurance, coi loro nomi', () => {
+    expect(METRICS.slice(0, 4)).toEqual(['generale', 'skill', 'zavorre', 'altro']);
+    expect(METRICS.slice(4, 18)).toEqual(EXERCISES.map((e) => e.id));
+    expect(METRICS.slice(18)).toEqual(['endurance-trazioni', 'endurance-muscle-up', 'endurance-dip', 'endurance-push-up']);
     expect(metricName('generale')).toBe('Generale');
     expect(metricName('spinta-statica')).toBe('Skill · Spinta statica');
     expect(metricName('endurance-push-up')).toBe('Endurance · Push up');
@@ -64,11 +64,11 @@ describe('metriche', () => {
 describe('scelta della metrica in due passi', () => {
   const opts = (s: Parameters<typeof sectionOptions>[0]) => sectionOptions(s).map((o) => `${o.metric}=${o.label}`);
 
-  it('prima la sezione: Generale, Skill, Zavorre, Endurance, Altro', () => {
-    expect(METRIC_SECTIONS.map((s) => s.label)).toEqual(['Generale', 'Skill', 'Zavorre', 'Endurance', 'Altro']);
+  it('prima la sezione: Generale, Skill, Fondamentali, Endurance, Power lifting', () => {
+    expect(METRIC_SECTIONS.map((s) => s.label)).toEqual(['Generale', 'Skill', 'Fondamentali', 'Endurance', 'Power lifting']);
   });
 
-  it('poi "tutta la sezione" (solo Skill e Zavorre) o un esercizio, nell\'ordine dei grafici', () => {
+  it('poi "tutta la sezione" o un esercizio, nell\'ordine dei grafici; nel Power lifting il Military per ultimo', () => {
     expect(opts('generale')).toEqual([]);
     expect(opts('skill')).toEqual([
       'skill=Tutta la sezione',
@@ -78,10 +78,10 @@ describe('scelta della metrica in due passi', () => {
       'spinta-dinamica=Spinta dinamica',
       'spinta-statica=Spinta statica',
     ]);
-    // l'OAP sta in Zavorre dal 7/12
+    // l'OAP sta in Fondamentali (le Zavorre di prima) dal 7/12
     expect(opts('zavorre')).toEqual(['zavorre=Tutta la sezione', 'trazioni=Trazioni', 'muscle-up=Muscle up', 'oap=OAP', 'dip=Dip', 'hspu=HSPU']);
     expect(opts('endurance')).toEqual(['endurance-trazioni=Trazioni', 'endurance-muscle-up=Muscle up', 'endurance-dip=Dip', 'endurance-push-up=Push up']);
-    expect(opts('altro')).toEqual(['military=Military', 'panca-piana=Panca piana', 'stacco=Stacco da terra', 'squat=Squat']);
+    expect(opts('altro')).toEqual(['altro=Tutta la sezione', 'panca-piana=Panca piana', 'stacco=Stacco da terra', 'squat=Squat', 'military=Military']);
   });
 
   it('ogni metrica sta in una sola sezione e si sceglie in due passi', () => {
@@ -98,7 +98,8 @@ describe('scelta della metrica in due passi', () => {
     expect(metricForSection('skill')).toBe('skill');
     expect(metricForSection('zavorre')).toBe('zavorre');
     expect(metricForSection('endurance')).toBe('endurance-trazioni');
-    expect(metricForSection('altro')).toBe('military');
+    expect(metricForSection('altro')).toBe('altro');
+    expect(metricForSection('altro', 'military')).toBe('military');
     expect(metricForSection('skill', 'tirata-dinamica')).toBe('tirata-dinamica');
     // una scelta di un'altra sezione non vale
     expect(metricForSection('skill', 'dip')).toBe('skill');
@@ -107,20 +108,23 @@ describe('scelta della metrica in due passi', () => {
   it('il nome intero ripete la sezione, ed è diverso per ogni metrica', () => {
     expect(metricTitle('generale')).toBe('Generale');
     expect(metricTitle('skill')).toBe('Skill');
-    expect(metricTitle('zavorre')).toBe('Zavorre');
-    expect(metricTitle('oap')).toBe('Zavorre · OAP');
+    expect(metricTitle('zavorre')).toBe('Fondamentali');
+    expect(metricTitle('oap')).toBe('Fondamentali · OAP');
     expect(metricTitle('verticale')).toBe('Skill · Verticale');
     expect(metricTitle('endurance-dip')).toBe('Endurance · Dip');
-    expect(metricTitle('panca-piana')).toBe('Altro · Panca piana');
+    expect(metricTitle('altro')).toBe('Power lifting');
+    expect(metricTitle('panca-piana')).toBe('Power lifting · Panca piana');
+    expect(metricTitle('military')).toBe('Power lifting · Military');
     expect(new Set(METRICS.map(metricTitle)).size).toBe(METRICS.length);
   });
 
-  it('una riga sotto le pastiglie solo per Endurance e Altro', () => {
+  it('una riga sotto le pastiglie solo per Endurance', () => {
     expect(metricNote('generale')).toBeNull();
     expect(metricNote('skill')).toBeNull();
     expect(metricNote('hspu')).toBeNull();
     expect(metricNote('endurance-push-up')).toMatch(/Percentuale/);
-    expect(metricNote('squat')).toMatch(/non conta nel punteggio generale/);
+    expect(metricNote('altro')).toBeNull();
+    expect(metricNote('squat')).toBeNull();
   });
 });
 

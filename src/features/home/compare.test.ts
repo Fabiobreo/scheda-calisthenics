@@ -115,14 +115,16 @@ describe('una sezione a punti', () => {
     expect(s.summary).toBe('Sei avanti in 1 esercizio su 5, Giulia in 2, pari in 2.');
   });
 
-  it('Altro entra nel confronto, sul rombo come in Livello, ma senza punteggio di sezione, e lo dice', () => {
+  it('Power lifting: i punti sono la media di panca, stacco e squat; il Military ha la sua riga ma resta fuori da media e triangolo', () => {
     const a = compareSection(me, giulia, 'altro', 'Giulia');
-    expect(a.rows.map((r) => r.key)).toEqual(['military', 'panca-piana', 'stacco', 'squat']);
-    expect(a.rows[0]).toMatchObject({ lead: 'even', diff: 'pari' });
-    expect(a.rows[3]).toMatchObject({ lead: 'them', diff: `${MINUS}200` });
-    expect(a).toMatchObject({ mine: null, theirs: null, speech: null, note: 'Altro non conta nel punteggio generale.' });
-    expect(a.chart.mine.axes.map((x) => x.id)).toEqual(['military', 'panca-piana', 'stacco', 'squat']);
-    expect(a.chartText).toMatch(/^Altro: la tua sagoma è piena, quella di Giulia a contorno/);
+    expect(a.rows.map((r) => r.key)).toEqual(['panca-piana', 'stacco', 'squat', 'military']);
+    expect(a.rows[3]).toMatchObject({ mine: '160', theirs: '160', lead: 'even', diff: 'pari' });
+    expect(a.rows[2]).toMatchObject({ lead: 'them', diff: `${MINUS}200` });
+    // io: solo Military (160), che non conta: 0. Giulia: squat 200 → 200 / 3 = 66
+    expect(a).toMatchObject({ mine: '0', theirs: '66', lead: 'them', diff: `${MINUS}66`, note: null });
+    expect(a.speech).toBe('Power lifting: tu 0 punti, Giulia 66, 66 in meno.');
+    expect(a.chart.mine.axes.map((x) => x.id)).toEqual(['panca-piana', 'stacco', 'squat']);
+    expect(a.chartText).toMatch(/^Power lifting: la tua sagoma è piena, quella di Giulia a contorno/);
   });
 });
 
@@ -193,7 +195,7 @@ describe('grafico a due sagome', () => {
     expect(compareScales(her, me, 'skill')!.mine.name).toBe('Elite');
   });
 
-  it('Endurance sul rombo 0–100%; Altro sul rombo dei suoi 4 esercizi, a punti', () => {
+  it('Endurance sul rombo 0–100%; Power lifting sul triangolo di panca, stacco e squat, a punti', () => {
     const pair = compareScales(scores({}, { trazioni: place(80, 3) }), scores({}, { dip: place(30, 9) }), 'endurance');
     expect(pair.mine.kind).toBe('endurance');
     expect(pair.mine.axes).toHaveLength(4);
@@ -201,11 +203,13 @@ describe('grafico a due sagome', () => {
     expect(pair.theirs.axes[2].at).toBeCloseTo(0.3);
     const altro = compareScales(scores({ squat: 250 }), scores({ stacco: 450 }), 'altro');
     expect(altro.mine.kind).toBe('points');
-    expect(altro.mine.axes).toHaveLength(4);
-    expect(altro.theirs.axes).toHaveLength(4);
+    expect(altro.mine.axes).toHaveLength(3);
+    expect(altro.theirs.axes).toHaveLength(3);
     // stessa scala anche qui: il contorno è il livello più alto di uno dei due (450, Titano: fino a 500)
     expect(altro.mine.name).toBe(altro.theirs.name);
-    expect(altro.theirs.axes[2].at).toBeCloseTo(450 / 500);
+    expect(altro.theirs.axes[1].at).toBeCloseTo(450 / 500);
+    // il Military non sposta la scala: non è nel triangolo
+    expect(compareScales(scores({ military: 600 }), scores({ squat: 50 }), 'altro').mine.band).toBe('base');
   });
 
   it('alternativa testuale completa: chi è pieno, chi a contorno, la scala e tutti i valori', () => {

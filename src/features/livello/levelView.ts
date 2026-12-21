@@ -30,6 +30,7 @@ import {
   type ExerciseScore,
   type LevelRecord,
   type LevelSummary,
+  type PointSectionId,
   type SectionId,
   type SectionScore,
   type ValidationError,
@@ -51,7 +52,7 @@ export const chainName = (chainId: string) => chainRule(chainId)?.name ?? chainI
 const rank = (band: BandId | null) => (band ? BAND_ORDER.indexOf(band) : -1);
 
 /** La sezione a punti di un riepilogo. */
-export function sectionScore<R extends LevelRecord>(summary: LevelSummary<R>, id: Exclude<SectionId, 'endurance'>): SectionScore<R> {
+export function sectionScore<R extends LevelRecord>(summary: LevelSummary<R>, id: PointSectionId): SectionScore<R> {
   return summary[id];
 }
 
@@ -61,7 +62,7 @@ export function allChains<R extends LevelRecord>(summary: LevelSummary<R>): Chai
 }
 
 // ---------------------------------------------------------------------------------------------------------
-// Grafici: pentagono delle sezioni a punti, rombo dell'Endurance
+// Grafici: pentagono di Skill e Fondamentali, triangolo del Power lifting, rombo dell'Endurance
 
 export interface PentagonAxis {
   id: string;
@@ -120,14 +121,15 @@ export function barOrder<T extends { exerciseId: ExerciseId }>(exercises: readon
 export const exerciseShort = (id: ExerciseId) => SHORT[id] ?? exerciseName(id);
 
 /**
- * Scala del grafico di una sezione a punti: un asse per esercizio nell'ordine del motore, il contorno è la fine del
- * livello più alto raggiunto tra gli esercizi (100 punti a livello), gli anelli interni le fini dei livelli sotto,
+ * Scala del grafico di una sezione a punti: un asse per ogni esercizio che conta nella sezione (`scored`: nel Power
+ * lifting panca, stacco e squat, un triangolo senza il Military) nell'ordine del motore, il contorno è la fine del
+ * livello più alto raggiunto tra quegli esercizi (100 punti a livello), gli anelli interni le fini dei livelli sotto,
  * uguali su ogni asse (la figura resta regolare). Senza punti il contorno è Base (100 punti).
  */
-export function pentagonScale(section: Pick<SectionScore, 'exercises'>): PentagonScale {
-  const top = Math.max(0, ...section.exercises.map((e) => rank(e.band)));
+export function pentagonScale(section: { scored: readonly Pick<ExerciseScore, 'exerciseId' | 'band' | 'name' | 'percent' | 'points'>[] }): PentagonScale {
+  const top = Math.max(0, ...section.scored.map((e) => rank(e.band)));
   const end = (top + 1) * BAND_WIDTH.exercise;
-  const axes = section.exercises.map(
+  const axes = section.scored.map(
     (e): PentagonAxis => ({
       id: e.exerciseId,
       code: CODE[e.exerciseId],
@@ -287,7 +289,7 @@ export function celebrations(before: LevelSummary, after: LevelSummary): string[
  * Il generale (fasce da 200), una scala da 100 (Skill, Zavorre, un esercizio) o una in percentuale (la media di
  * Endurance, un esercizio di Endurance).
  */
-export type LadderScope = 'generale' | 'skill' | 'zavorre' | 'endurance' | ExerciseId | EnduranceMetric;
+export type LadderScope = 'generale' | SectionId | ExerciseId | EnduranceMetric;
 
 export const isEnduranceScope = (s: LadderScope): s is 'endurance' | EnduranceMetric => s === 'endurance' || s.startsWith('endurance-');
 
@@ -364,34 +366,30 @@ function enduranceMean(places: Places): { percent: number; band: BandId; name: s
 export interface SectionTab {
   id: SectionId;
   name: string;
-  /** Riga piccola sotto il nome: il livello della sezione, "–" per Altro. */
+  /** Riga piccola sotto il nome: il livello della sezione. */
   sub: string;
   aria: string;
 }
 
-/** Il selettore delle 4 sezioni, ognuna col suo livello dove esiste. */
-export function sectionTabs(summary: Record<'skill' | 'zavorre', { name: string; points: number | null }>, places: Places): SectionTab[] {
+/** Il selettore delle 4 sezioni, ognuna col suo livello. */
+export function sectionTabs(summary: Record<PointSectionId, { name: string; points: number }>, places: Places): SectionTab[] {
   return SECTIONS.map((s): SectionTab => {
-    if (s.id === 'skill' || s.id === 'zavorre') {
-      const sec = summary[s.id];
-      return { id: s.id, name: s.name, sub: sec.name, aria: T.tabAria(s.name, sec.name, sec.points ?? 0) };
-    }
     if (s.id === 'endurance') {
       const m = enduranceMean(places);
       return { id: s.id, name: s.name, sub: m ? m.name : NO_BAND_NAME, aria: m ? T.averageAria(s.name, m.name, m.percent) : T.noRecordAria(s.name) };
     }
-    return { id: s.id, name: s.name, sub: '–', aria: T.otherAria(s.name) };
+    const sec = summary[s.id];
+    return { id: s.id, name: s.name, sub: sec.name, aria: T.tabAria(s.name, sec.name, sec.points) };
   });
 }
 
 /**
  * La sezione scelta nella pagina Livello, per busto e testata (feedback di Michael, 7 dicembre 2026): il grado sotto
- * il nome, la percentuale nel cerchio e il busto seguono la sezione. Skill e Zavorre: livello della sezione e % dentro
- * il livello; Endurance: livello e valore della media delle 4 percentuali; Altro non ha un livello di sezione e mostra
- * il generale.
+ * il nome, la percentuale nel cerchio e il busto seguono la sezione. Skill, Fondamentali e Power lifting: livello della
+ * sezione e % dentro il livello; Endurance: livello e valore della media delle 4 percentuali.
  */
 export interface SectionFocus {
-  /** Scritta piccola nel cerchio: "Skill", "Zavorre", "Endurance", "Totale". */
+  /** Scritta piccola nel cerchio: "Skill", "Fondamentali", "Endurance", "Power lifting". */
   label: string;
   band: BandId | null;
   /** Grado sotto il nome: "Elite", "Nessuno". */
@@ -399,22 +397,19 @@ export interface SectionFocus {
   /** Numero nel cerchio. */
   percent: number;
   /** Scala che apre la (i). */
-  scope: 'generale' | 'skill' | 'zavorre' | 'endurance';
+  scope: SectionId;
   aria: string;
 }
 
-export function sectionFocus(id: SectionId, summary: Pick<LevelSummary, 'skill' | 'zavorre' | 'band' | 'name' | 'percent'>, places: Places): SectionFocus {
-  if (id === 'skill' || id === 'zavorre') {
-    const sec = summary[id];
-    const label = sectionName(id);
-    return { label, band: sec.band, name: sec.name, percent: sec.percent, scope: id, aria: sec.band ? T.focusAria(label, sec.percent, sec.name) : T.noLevelAria(label) };
-  }
+export function sectionFocus(id: SectionId, summary: Pick<LevelSummary, PointSectionId>, places: Places): SectionFocus {
   if (id === 'endurance') {
     const m = enduranceMean(places);
     const label = TERM.endurance;
     return { label, band: m?.band ?? null, name: m?.name ?? NO_BAND_NAME, percent: m?.percent ?? 0, scope: 'endurance', aria: m ? T.averageAria(label, m.name, m.percent) : T.noRecordAria(label) };
   }
-  return { label: TERM.total, band: summary.band, name: summary.name, percent: summary.percent, scope: 'generale', aria: T.focusAria(TERM.total, summary.percent, summary.name) };
+  const sec = summary[id];
+  const label = sectionName(id);
+  return { label, band: sec.band, name: sec.name, percent: sec.percent, scope: id, aria: sec.band ? T.focusAria(label, sec.percent, sec.name) : T.noLevelAria(label) };
 }
 
 /** Barra di un esercizio a punti. */
@@ -505,7 +500,7 @@ export const legacyNoWeight = (r: LevelRecord): boolean => recordPoints(r) !== n
 export interface WeightNotice {
   notCounting: number;
   noWeight: number;
-  sections: Exclude<SectionId, 'endurance'>[];
+  sections: PointSectionId[];
   text: string;
 }
 

@@ -1,6 +1,6 @@
 import { catalogName, localCatalog } from '../lib/catalog';
 import type { Db } from '../lib/supabase';
-import { POINT_METRICS, scoreColumn, type EnduranceBestRow, type EnduranceId, type ExerciseId, type LevelScores } from '../lib/levels';
+import { EXERCISES, scoreColumn, STORED_METRICS, type EnduranceBestRow, type EnduranceId, type ExerciseId, type LevelScores } from '../lib/levels';
 import type { Repo } from './repo';
 import { dbError } from './dbErrors';
 import { DATA_TEXT } from './text';
@@ -358,12 +358,12 @@ interface ProfileRow {
  * 2", e al primo calcolo si riscrive.
  */
 type ScoreRow = Record<string, number | null> & { rules_version: number };
-const SCORE_COLS = [...POINT_METRICS.map(scoreColumn), 'rules_version'].join(', ');
+const SCORE_COLS = [...STORED_METRICS.map(scoreColumn), 'rules_version'].join(', ');
 
 function toScores(r: ScoreRow): LevelScores {
   const v = (col: string) => r[col] ?? 0;
   const exercises = {} as Record<ExerciseId, number>;
-  for (const m of POINT_METRICS) if (m !== 'generale' && m !== 'skill' && m !== 'zavorre') exercises[m] = v(scoreColumn(m));
+  for (const e of EXERCISES) exercises[e.id] = v(scoreColumn(e.id));
   return { general: v('generale'), skill: v('skill'), zavorre: v('zavorre'), exercises, rulesVersion: r.rules_version };
 }
 

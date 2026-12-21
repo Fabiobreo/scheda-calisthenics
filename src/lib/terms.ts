@@ -65,9 +65,9 @@ export const TERM = texts({
     overall: 'Generale',
     total: 'Totale',
     skills: 'Skill',
-    weighted: 'Zavorre',
+    fundamentals: 'Fondamentali',
     endurance: 'Endurance',
-    other: 'Altro',
+    powerlifting: 'Power lifting',
     record: 'Record',
 
     // social (F)
@@ -158,9 +158,9 @@ export const TERM = texts({
     overall: 'Overall',
     total: 'Total',
     skills: 'Skills',
-    weighted: 'Weighted',
+    fundamentals: 'Fundamentals',
     endurance: 'Endurance',
-    other: 'Other',
+    powerlifting: 'Powerlifting',
     record: 'Record',
 
     activity: 'Activity',

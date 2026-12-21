@@ -20,6 +20,8 @@ import {
   scoreChain,
   scoreExercise,
   scoreSection,
+  scoredExercises,
+  sectionPoints,
   totalLevelOf,
   validateRecord,
   type BandId,
@@ -254,7 +256,7 @@ const EXCEL_TABLE: Record<string, { cases: [string, number][]; points: Record<nu
   },
 };
 
-describe('Zavorre: le formule Excel di Michael', () => {
+describe('Fondamentali: le formule Excel di Michael', () => {
   for (const [chainId, { cases, points }] of Object.entries(EXCEL_TABLE))
     for (const [bw, expected] of Object.entries(points))
       it(`${chainId} a ${bw} kg`, () => {
@@ -481,11 +483,15 @@ describe('punti a 60 kg', () => {
 describe('forma delle regole', () => {
   it('versione 3', () => expect(RULES_VERSION).toBe(3));
 
-  it('18 esercizi: 5 Skill, 5 Zavorre, 4 Altro, 4 Endurance, nell’ordine dei grafici', () => {
+  it('18 esercizi: 5 Skill, 5 Fondamentali, 4 Power lifting, 4 Endurance, nell’ordine dei grafici', () => {
     const ids = (s: string) => EXERCISES.filter((e) => e.section === s).map((e) => e.id);
     expect(ids('skill')).toEqual(['verticale', 'tirata-statica', 'tirata-dinamica', 'spinta-dinamica', 'spinta-statica']);
     expect(ids('zavorre')).toEqual(['trazioni', 'muscle-up', 'oap', 'dip', 'hspu']);
-    expect(ids('altro')).toEqual(['military', 'panca-piana', 'stacco', 'squat']);
+    expect(ids('altro')).toEqual(['panca-piana', 'stacco', 'squat', 'military']);
+    // solo il Military resta fuori dalla media e dal grafico della sua sezione
+    expect(EXERCISES.filter((e) => e.outside).map((e) => e.id)).toEqual(['military']);
+    expect(scoredExercises('altro').map((e) => e.id)).toEqual(['panca-piana', 'stacco', 'squat']);
+    expect(scoredExercises('zavorre')).toHaveLength(5);
     expect(ENDURANCE.map((e) => e.id)).toEqual(['trazioni', 'muscle-up', 'dip', 'push-up']);
   });
 
@@ -721,21 +727,35 @@ describe('catene, esercizi e sezioni', () => {
     expect(totalLevelOf(1200)).toMatchObject({ band: 'leggenda', percent: 100 });
   });
 
-  it('la sezione è la media degli esercizi, per difetto; Altro non ha punteggio', () => {
+  it('la sezione è la media degli esercizi, per difetto', () => {
     const records = [rec('verticale', 'muro', 60), rec('planche', 'frog-stand', 1), rec('stacco', 'massimale', 100)];
     const skill = scoreSection('skill', records);
     expect(skill.points).toBe(28); // (100 + 41) / 5 = 28,2
-    expect(scoreSection('altro', records).points).toBeNull();
-    expect(scoreSection('altro', records).exercises.find((e) => e.exerciseId === 'stacco')!.points).toBeGreaterThan(200);
+    expect(skill.scored).toEqual(skill.exercises);
   });
 
-  it('Zavorre è la media dei 5 esercizi, OAP compreso', () => {
+  it('Power lifting è la media di panca, stacco e squat, per difetto: il Military ha la sua barra ma non conta', () => {
+    const records = [rec('stacco', 'massimale', 100), rec('panca-piana', 'massimale', 200), rec('military', 'massimale', 100)];
+    const pl = scoreSection('altro', records);
+    const of = (id: string) => pl.exercises.find((e) => e.exerciseId === id)!.points;
+    expect(of('military')).toBeGreaterThan(0);
+    expect(pl.exercises.map((e) => e.exerciseId)).toEqual(['panca-piana', 'stacco', 'squat', 'military']);
+    expect(pl.scored.map((e) => e.exerciseId)).toEqual(['panca-piana', 'stacco', 'squat']);
+    expect(pl.points).toBe(Math.floor((of('panca-piana') + of('stacco') + of('squat')) / 3));
+    expect(pl).toMatchObject(levelOf(pl.points));
+    // senza il Military il punteggio è lo stesso
+    expect(scoreSection('altro', records.slice(0, 2)).points).toBe(pl.points);
+    expect(sectionPoints('altro', { 'panca-piana': 600, stacco: 600, squat: 599, military: 0 })).toBe(599);
+    expect(sectionPoints('altro', { military: 600 })).toBe(0);
+  });
+
+  it('Fondamentali (zavorre) è la media dei 5 esercizi, OAP compreso', () => {
     const z = scoreSection('zavorre', [rec('oap', 'zavorra', 30), rec('trazioni', 'zavorra', 89)]);
     expect(z.exercises.map((e) => e.exerciseId)).toEqual(['trazioni', 'muscle-up', 'oap', 'dip', 'hspu']);
     expect(z.points).toBe(240); // (600 + 600) / 5
   });
 
-  it('il generale è Skill + Zavorre: Altro non conta', () => {
+  it('il generale è Skill + Fondamentali: il Power lifting non conta', () => {
     const records = [rec('verticale', 'oahs', 30), rec('trazioni', 'zavorra', 89), rec('panca-piana', 'massimale', 200), rec('military', 'massimale', 100)];
     const s = levelSummary(records);
     expect(s.skill.points).toBe(120);

@@ -8,7 +8,7 @@
  * avanti io, giù se è avanti lei), niente freccia a parità; e ogni riga ha la sua frase per il lettore di schermo.
  */
 import type { EndurancePlace, PersonScores } from '../../data/types';
-import { ENDURANCE, enduranceAverage, EXERCISE_MAX, EXERCISES, type EnduranceId, type ExerciseId, type LevelSummary } from '../../lib/levels';
+import { ENDURANCE, enduranceAverage, EXERCISE_MAX, EXERCISES, type EnduranceId, type ExerciseId, type LevelSummary, type PointSectionId } from '../../lib/levels';
 import { ENDURANCE_SHORT, EXERCISE_SHORT, fmtInt } from '../classifiche/rankingView';
 import { barOrder, enduranceScale, exerciseShort, pentagonScale, type PentagonScale } from '../livello/levelView';
 import { COMPARE_TEXT as T } from './compare.text';
@@ -51,14 +51,14 @@ export function firstName(name: string): string {
  * record) e dalle mie posizioni di Endurance, così i due lati del confronto si leggono con le stesse funzioni.
  */
 export function myScores(
-  summary: Pick<LevelSummary, 'total' | 'skill' | 'zavorre' | 'altro'>,
+  summary: Pick<LevelSummary, 'total' | PointSectionId>,
   places: Partial<Record<EnduranceId, EndurancePlace | null>> | null | undefined,
 ): PersonScores {
   const exercises = Object.fromEntries([summary.skill, summary.zavorre, summary.altro].flatMap((s) => s.exercises.map((e) => [e.exerciseId, e.points]))) as Record<ExerciseId, number>;
   return {
     general: summary.total,
-    skill: summary.skill.points ?? 0,
-    zavorre: summary.zavorre.points ?? 0,
+    skill: summary.skill.points,
+    zavorre: summary.zavorre.points,
     exercises,
     endurance: Object.fromEntries(ENDURANCE.map((e) => [e.id, places?.[e.id] ?? null])) as Record<EnduranceId, EndurancePlace | null>,
   };
@@ -132,19 +132,19 @@ export interface CompareRow {
 export interface CompareSection {
   id: ProfileSectionId;
   title: string;
-  /** punti della sezione ("320") o media delle percentuali ("55%"); null per Altro, o in Endurance senza record */
+  /** punti della sezione ("320") o media delle percentuali ("55%"); null in Endurance senza record */
   mine: string | null;
   theirs: string | null;
   lead: Lead | null;
   diff: string | null;
-  /** le due sagome sulla stessa scala (Altro sul rombo dei suoi 4 esercizi, come nella pagina Livello) */
+  /** le due sagome sulla stessa scala (il Power lifting sul triangolo di panca, stacco e squat, come nella pagina Livello) */
   chart: { mine: PentagonScale; theirs: PentagonScale };
   /** alternativa testuale completa del grafico */
   chartText: string;
   rows: CompareRow[];
   /** "Sei avanti in 3 esercizi su 5, Giulia in 1, pari in 1." */
   summary: string;
-  /** la testata della sezione letta come frase; null per Altro */
+  /** la testata della sezione letta come frase */
   speech: string | null;
   note: string | null;
 }
@@ -154,14 +154,14 @@ const places = (s: ScoresSummary) => Object.fromEntries(s.endurance.map((e) => [
 /**
  * Le due sagome di una sezione sulla stessa scala: il contorno è la fine del livello più alto raggiunto da UNO DEI DUE
  * in un esercizio della sezione, così nessuna delle due esce dal grafico (`pentagonScale` sugli esercizi di tutti e
- * due insieme, poi divisi). L'Endurance ha già una scala fissa, 0–100%. Altro, come nella pagina Livello, sta sul
- * rombo dei suoi 4 esercizi.
+ * due insieme, poi divisi). L'Endurance ha già una scala fissa, 0–100%. Il Power lifting, come nella pagina Livello,
+ * sta sul triangolo di panca, stacco e squat: il Military ha solo la sua riga.
  */
 export function compareScales(mine: ScoresSummary, theirs: ScoresSummary, id: ProfileSectionId): { mine: PentagonScale; theirs: PentagonScale } {
   if (id === 'endurance') return { mine: enduranceScale(places(mine)), theirs: enduranceScale(places(theirs)) };
-  const a = mine.exercises.filter((e) => e.section === id);
-  const b = theirs.exercises.filter((e) => e.section === id);
-  const both = pentagonScale({ exercises: [...a, ...b].map((e) => ({ ...e, chains: [] })) });
+  const a = mine.exercises.filter((e) => e.section === id && !e.outside);
+  const b = theirs.exercises.filter((e) => e.section === id && !e.outside);
+  const both = pentagonScale({ scored: [...a, ...b] });
   return { mine: { ...both, axes: both.axes.slice(0, a.length) }, theirs: { ...both, axes: both.axes.slice(a.length) } };
 }
 
@@ -241,7 +241,7 @@ export function compareSummary(rows: readonly Pick<CompareRow, 'lead'>[], name: 
 
 /**
  * Una sezione del confronto: punti della sezione di tutti e due, le due sagome sulla stessa scala, una riga per
- * esercizio e la sintesi. Altro entra, ma non conta nel generale (e non ha un punteggio di sezione).
+ * esercizio e la sintesi. Nel Power lifting il Military ha la sua riga ma non entra nei punti della sezione.
  */
 export function compareSection(mine: ScoresSummary, theirs: ScoresSummary, id: ProfileSectionId, name: string): CompareSection {
   const who = firstName(name);
@@ -277,7 +277,6 @@ export function compareSection(mine: ScoresSummary, theirs: ScoresSummary, id: P
     const t = theirs.exercises.find((e) => e.exerciseId === ex)?.points ?? 0;
     return pointsRow(ex, EXERCISE_SHORT[ex], m, t, who);
   });
-  if (id === 'altro') return { id, title, mine: null, theirs: null, lead: null, diff: null, chart, chartText, rows, summary: compareSummary(rows, name), speech: null, note: HOME_TEXT.otherNote };
   const d = mine[id].points - theirs[id].points;
   return {
     id,

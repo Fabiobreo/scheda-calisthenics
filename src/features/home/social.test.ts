@@ -174,8 +174,9 @@ describe('novità', () => {
     expect(newsLine(event('workout', {}, null))).toEqual({ text: "ha condiviso l'allenamento «Allenamento»", action: null });
     expect(newsLine(event('overtake', { metric: 'generale' }))).toEqual({ text: 'ti ha superato in classifica: Generale', action: 'Classifica' });
     expect(newsLine(event('overtake', { metric: 'tirata-statica' })).text).toBe('ti ha superato in classifica: Skill · Tirata statica');
-    expect(newsLine(event('overtake', { metric: 'oap' })).text).toBe('ti ha superato in classifica: Zavorre · OAP');
-    expect(newsLine(event('overtake', { metric: 'zavorre' })).text).toBe('ti ha superato in classifica: Zavorre');
+    expect(newsLine(event('overtake', { metric: 'oap' })).text).toBe('ti ha superato in classifica: Fondamentali · OAP');
+    expect(newsLine(event('overtake', { metric: 'zavorre' })).text).toBe('ti ha superato in classifica: Fondamentali');
+    expect(newsLine(event('overtake', { metric: 'altro' })).text).toBe('ti ha superato in classifica: Power lifting');
     expect(overtakeMetric(event('overtake', { metric: 'squat' }))).toBe('squat');
     // un sorpasso nato prima del ticket 42, in una categoria della v2: si legge, non si apre
     expect(newsLine(event('overtake', { metric: 'handbalance' }))).toEqual({ text: 'ti ha superato in classifica', action: null });
@@ -251,13 +252,14 @@ describe('profilo di una persona', () => {
   });
 
   it('le sezioni col selettore della pagina Livello: sotto ogni nome il livello della persona', () => {
-    expect(PROFILE_SECTIONS.map((s) => s.label)).toEqual(['Skill', 'Zavorre', 'Endurance', 'Altro']);
+    expect(PROFILE_SECTIONS.map((s) => s.label)).toEqual(['Skill', 'Fondamentali', 'Endurance', 'Power lifting']);
     // Endurance: media delle 4 percentuali, per difetto: (97 + 0 + 30 + 0) / 4 = 31, Intermedio
-    expect(profileTabs(someone()).map((t) => `${t.name} ${t.sub}`)).toEqual(['Skill Base', 'Zavorre Base', 'Endurance Intermedio', 'Altro –']);
+    // Power lifting: (0 + 0 + 420) / 3 = 140, Intermedio
+    expect(profileTabs(someone()).map((t) => `${t.name} ${t.sub}`)).toEqual(['Skill Base', 'Fondamentali Base', 'Endurance Intermedio', 'Power lifting Intermedio']);
     expect(profileTabs(someone())[0].aria).toBe('Skill: Base, 74 punti su 600');
   });
 
-  it('una sezione per volta, con le barre della pagina Livello: Skill e Zavorre col pentagono', () => {
+  it('una sezione per volta, con le barre della pagina Livello: Skill e Fondamentali col pentagono', () => {
     const skill = profileSection(someone(), 'skill');
     expect(skill.title).toBe('Skill');
     // stessi nomi, testi e ordine delle barre di Livello (spinta statica prima della dinamica); % dentro il livello
@@ -312,11 +314,12 @@ describe('profilo di una persona', () => {
     expect(bestRecords(all).find((x) => x.subId === 'trazioni')?.stage).toBe('zavorra');
   });
 
-  it('Altro sul rombo come in Livello, e la nota che non conta nel generale', () => {
+  it('Power lifting sul triangolo come in Livello: panca, stacco, squat; il Military solo tra le barre, senza note', () => {
     const a = profileSection(someone(), 'altro');
-    expect(a.note).toBe('Altro non conta nel punteggio generale.');
-    expect(a.chart.axes.map((x) => x.id)).toEqual(['military', 'panca-piana', 'stacco', 'squat']);
-    expect(a.bars.map((b) => `${b.name} | ${b.sub}`)).toEqual(['Military | Nessuno · 0 pt', 'Panca piana | Nessuno · 0 pt', 'Stacco da terra | Nessuno · 0 pt', 'Squat | Titano · 420 pt']);
+    expect(a.note).toBeNull();
+    expect(a.chart.axes.map((x) => x.id)).toEqual(['panca-piana', 'stacco', 'squat']);
+    expect(a.bars.map((b) => `${b.name} | ${b.sub}`)).toEqual(['Panca piana | Nessuno · 0 pt', 'Stacco da terra | Nessuno · 0 pt', 'Squat | Titano · 420 pt', 'Military | Nessuno · 0 pt']);
+    expect(someone().altro).toMatchObject({ points: 140, name: 'Intermedio', percent: 40 });
   });
 
   it('nella tendina il record condiviso di ogni catena; quelli di catene sconosciute restano a parte', () => {

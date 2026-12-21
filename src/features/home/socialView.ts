@@ -6,7 +6,7 @@
 import type { EndurancePlace, FeedEvent, FollowState, PersonCard, PersonScores, RankingMetric } from '../../data/types';
 import { shortDate } from '../../lib/dates';
 import { lang, locale } from '../../lib/lang';
-import { BAND_NAMES, BAND_ORDER, CHAINS, ENDURANCE, enduranceLevelOf, EXERCISES, chainRule, levelOf, NO_BAND_NAME, totalLevelOf, type BandId, type EnduranceId } from '../../lib/levels';
+import { BAND_NAMES, BAND_ORDER, CHAINS, ENDURANCE, enduranceLevelOf, EXERCISES, chainRule, levelOf, NO_BAND_NAME, sectionPoints, totalLevelOf, type BandId, type EnduranceId } from '../../lib/levels';
 import { countryName, province } from '../../lib/places';
 import { METRICS, metricTitle } from '../classifiche/rankingView';
 import {
@@ -150,8 +150,8 @@ export function recordLabel(r: Pick<RecordNews, 'subId' | 'stage' | 'value'>): s
 }
 
 /**
- * Il livello di una persona dai suoi punti (profilo, migration 0025): generale, Skill e Zavorre, i 14 esercizi con
- * nome e % nel livello, come li legge il motore; l'Endurance con percentuale e posizione su tutti gli utenti. Un
+ * Il livello di una persona dai suoi punti (profilo, migration 0025): generale, Skill, Fondamentali e Power lifting
+ * (quest'ultimo dalla media di panca, stacco e squat, come nel motore), i 14 esercizi con nome e % nel livello; l'Endurance con percentuale e posizione su tutti gli utenti. Un
  * valore che manca (risposta inattesa) vale 0.
  */
 export function scoresSummary(scores: PersonScores) {
@@ -159,8 +159,9 @@ export function scoresSummary(scores: PersonScores) {
   const general = n(scores.general);
   const exercises = EXERCISES.map((e) => {
     const points = n(scores.exercises?.[e.id]);
-    return { exerciseId: e.id, section: e.section, label: e.name, points, ...levelOf(points) };
+    return { exerciseId: e.id, section: e.section, outside: !!e.outside, label: e.name, points, ...levelOf(points) };
   });
+  const altro = sectionPoints('altro', Object.fromEntries(exercises.map((e) => [e.exerciseId, e.points])));
   const endurance = ENDURANCE.map((e) => {
     const place = scores.endurance?.[e.id] ?? null;
     return { id: e.id, label: e.name, place, ...(place ? enduranceLevelOf(place.percent) : { band: null, name: NO_BAND_NAME, percent: 0 }) };
@@ -170,6 +171,7 @@ export function scoresSummary(scores: PersonScores) {
     ...totalLevelOf(general),
     skill: { points: n(scores.skill), ...levelOf(n(scores.skill)) },
     zavorre: { points: n(scores.zavorre), ...levelOf(n(scores.zavorre)) },
+    altro: { points: altro, ...levelOf(altro) },
     exercises,
     endurance,
   };
@@ -192,9 +194,9 @@ export type ProfileSectionId = 'skill' | 'zavorre' | 'endurance' | 'altro';
 /** Le sezioni del profilo, come nella pagina Livello. */
 export const PROFILE_SECTIONS: readonly { id: ProfileSectionId; label: string }[] = [
   { id: 'skill', label: T.sectionSkill },
-  { id: 'zavorre', label: T.sectionWeighted },
+  { id: 'zavorre', label: T.sectionFundamentals },
   { id: 'endurance', label: T.sectionEndurance },
-  { id: 'altro', label: T.sectionOther },
+  { id: 'altro', label: T.sectionPowerlifting },
 ];
 
 /** Una barra del profilo, come quelle della pagina Livello (stesse funzioni: `exerciseBar`, `enduranceBar`). */
@@ -221,7 +223,7 @@ export interface ProfileBar {
 export interface ProfileSection {
   id: ProfileSectionId;
   title: string;
-  /** pentagono (Skill, Zavorre), rombo (Endurance, Altro): come nella pagina Livello */
+  /** pentagono (Skill, Fondamentali), rombo (Endurance), triangolo (Power lifting): come nella pagina Livello */
   chart: PentagonScale;
   bars: ProfileBar[];
   /** una riga sotto le barre, dove serve */
@@ -232,7 +234,7 @@ const placesOf = (summary: ScoresSummary) => Object.fromEntries(summary.enduranc
 
 /**
  * Il selettore delle sezioni del profilo, quello della pagina Livello: sotto ogni nome il livello della persona in
- * quella sezione (Altro non ne ha).
+ * quella sezione.
  */
 export const profileTabs = (summary: ScoresSummary): SectionTab[] => sectionTabs(summary, placesOf(summary));
 
@@ -277,9 +279,9 @@ export function profileSection(summary: ScoresSummary, id: ProfileSectionId): Pr
   return {
     id,
     title,
-    chart: pentagonScale({ exercises: exercises.map((e) => ({ ...e, chains: [] })) }),
+    chart: pentagonScale({ scored: exercises.filter((e) => !e.outside) }),
     bars,
-    note: id === 'altro' ? T.otherNote : null,
+    note: null,
   };
 }
 
@@ -350,7 +352,7 @@ export function newsLine(e: Pick<FeedEvent, 'kind' | 'payload' | 'workoutId'>): 
   }
   if (e.kind === 'workout') return { text: T.sharedWorkout(workoutName(e)), action: e.workoutId ? T.actionView : null };
   if (e.kind === 'overtake') {
-    // il nome della classifica come nelle pastiglie: "Generale", "Skill · Tirata statica", "Zavorre · OAP"
+    // il nome della classifica come nelle pastiglie: "Generale", "Skill · Tirata statica", "Fondamentali · OAP"
     const m = overtakeMetric(e);
     return m ? { text: T.overtook(metricTitle(m)), action: T.actionLeaderboard } : { text: T.overtookSome, action: null };
   }

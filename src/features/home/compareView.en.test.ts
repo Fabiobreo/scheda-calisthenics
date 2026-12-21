@@ -50,7 +50,7 @@ describe('confronto in inglese', () => {
     const me = scores({ verticale: 250, 'tirata-statica': 120, trazioni: 250 }, {}, 400, 94, 50);
     const marco = scores({ verticale: 310, 'tirata-statica': 120, trazioni: 310 }, {}, 620, 176, 62);
     const z = compareSection(me, marco, 'zavorre', 'Marco Bianchi');
-    expect(z.title).toBe('Weighted');
+    expect(z.title).toBe('Fundamentals');
     expect(z.rows[0].speech).toBe('Pull-ups: you 250 points, Marco 310, 60 behind.');
     const s = compareSection(me, marco, 'skill', 'Marco');
     expect(s.rows[1]).toMatchObject({ label: 'Static pull', diff: 'tied' });

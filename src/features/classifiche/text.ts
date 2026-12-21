@@ -10,9 +10,9 @@ export const RANKING_TEXT = texts({
     // rankingView.ts: sezioni ed esercizi delle pastiglie
     sectionOverall: TERM.overall,
     sectionSkill: TERM.skills,
-    sectionWeighted: TERM.weighted,
+    sectionFundamentals: TERM.fundamentals,
     sectionEndurance: TERM.endurance,
-    sectionOther: TERM.other,
+    sectionPowerlifting: TERM.powerlifting,
     exerciseShort: {
       verticale: 'Verticale',
       'tirata-statica': 'Tirata statica',
@@ -32,7 +32,6 @@ export const RANKING_TEXT = texts({
     enduranceShort: { trazioni: 'Trazioni', 'muscle-up': 'Muscle up', dip: 'Dip', 'push-up': 'Push up' },
     wholeSection: 'Tutta la sezione',
     enduranceNote: 'Percentuale sul migliore di tutti gli iscritti: nessun pari merito.',
-    otherNote: 'Altro non conta nel punteggio generale.',
 
     // rankingView.ts: ambiti e riquadri
     scope: { amici: TERM.friends, provincia: 'Provincia', regione: 'Regione', nazione: 'Nazione', mondo: 'Mondo' },
@@ -85,9 +84,9 @@ export const RANKING_TEXT = texts({
   en: {
     sectionOverall: TERM.overall,
     sectionSkill: TERM.skills,
-    sectionWeighted: TERM.weighted,
+    sectionFundamentals: TERM.fundamentals,
     sectionEndurance: TERM.endurance,
-    sectionOther: TERM.other,
+    sectionPowerlifting: TERM.powerlifting,
     exerciseShort: {
       verticale: 'Handstand',
       'tirata-statica': 'Static pull',
@@ -107,7 +106,6 @@ export const RANKING_TEXT = texts({
     enduranceShort: { trazioni: 'Pull-ups', 'muscle-up': 'Muscle-ups', dip: 'Dips', 'push-up': 'Push-ups' },
     wholeSection: 'Whole section',
     enduranceNote: 'Percentage of the best result among all users: no ties.',
-    otherNote: 'The Other section doesn’t count toward the overall score.',
 
     scope: { amici: TERM.friends, provincia: 'Province', regione: 'Region', nazione: 'Country', mondo: 'World' },
     unavailable: 'not available',

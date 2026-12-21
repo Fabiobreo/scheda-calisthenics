@@ -3,21 +3,22 @@
  * salti. Nessun conto di punti o posizioni: arrivano dal database (`ranking`), i livelli dal motore.
  */
 import type { Profile, Ranking, RankingMetric, RankingPlace, RankingRow, RankingScope } from '../../data/types';
-import { ENDURANCE, enduranceOfMetric, EXERCISES, metricLevel, SCORE_METRICS, type EnduranceId, type ExerciseId } from '../../lib/levels';
+import { ENDURANCE, enduranceOfMetric, EXERCISES, isSectionMetric, metricLevel, SCORE_METRICS, type EnduranceId, type ExerciseId } from '../../lib/levels';
 import { locale } from '../../lib/lang';
 import { countryName, province } from '../../lib/places';
 import { LIB_TEXT } from '../../lib/text';
 import { RANKING_TEXT as T } from './text';
 
 /**
- * Metriche delle classifiche (ticket 42): Generale, Skill, Zavorre, i 14 esercizi, i 4 di Endurance. "Generale" è
- * Skill + Zavorre (0–1200).
+ * Metriche delle classifiche (ticket 42, Power lifting dal 51): Generale, Skill, Fondamentali, Power lifting, i 14
+ * esercizi, i 4 di Endurance. "Generale" è Skill + Fondamentali (0–1200); "Power lifting" è la media di panca,
+ * stacco e squat (0–600).
  */
 export const METRICS: readonly RankingMetric[] = SCORE_METRICS;
 
 // ---------------------------------------------------------------------------------------------------------
 // Scelta della metrica in due passi (ticket 42, fase C): prima la sezione, poi dentro la sezione "tutta la sezione"
-// (solo Skill e Zavorre, che hanno un punteggio di sezione) o un esercizio. Il Generale non ha il secondo passo.
+// (Skill, Fondamentali e Power lifting hanno un punteggio di sezione) o un esercizio. Il Generale non ha il secondo passo.
 
 export type MetricSection = 'generale' | 'skill' | 'zavorre' | 'endurance' | 'altro';
 
@@ -25,9 +26,9 @@ export type MetricSection = 'generale' | 'skill' | 'zavorre' | 'endurance' | 'al
 export const METRIC_SECTIONS: readonly { id: MetricSection; label: string }[] = [
   { id: 'generale', label: T.sectionOverall },
   { id: 'skill', label: T.sectionSkill },
-  { id: 'zavorre', label: T.sectionWeighted },
+  { id: 'zavorre', label: T.sectionFundamentals },
   { id: 'endurance', label: T.sectionEndurance },
-  { id: 'altro', label: T.sectionOther },
+  { id: 'altro', label: T.sectionPowerlifting },
 ];
 
 /** Nome corto di un esercizio dentro la sua sezione: la sezione è già scritta nella pastiglia sopra. */
@@ -41,7 +42,7 @@ export const WHOLE_SECTION = T.wholeSection;
 
 /** In quale sezione sta una metrica. */
 export function sectionOf(m: RankingMetric): MetricSection {
-  if (m === 'generale' || m === 'skill' || m === 'zavorre') return m;
+  if (m === 'generale' || isSectionMetric(m)) return m;
   if (enduranceOfMetric(m)) return 'endurance';
   return EXERCISES.find((e) => e.id === m)?.section ?? 'generale';
 }
@@ -52,14 +53,14 @@ export interface MetricOption {
 }
 
 /**
- * Le voci del secondo passo: "Tutta la sezione" (Skill e Zavorre) e gli esercizi, nell'ordine dei grafici della
+ * Le voci del secondo passo: "Tutta la sezione" (Skill, Fondamentali, Power lifting) e gli esercizi, nell'ordine dei grafici della
  * pagina Livello. Il Generale non ne ha.
  */
 export function sectionOptions(s: MetricSection): MetricOption[] {
   if (s === 'generale') return [];
   if (s === 'endurance') return ENDURANCE.map((e) => ({ metric: `endurance-${e.id}` as const, label: ENDURANCE_SHORT[e.id] }));
   const exercises = EXERCISES.filter((e) => e.section === s).map((e): MetricOption => ({ metric: e.id, label: EXERCISE_SHORT[e.id] }));
-  return s === 'altro' ? exercises : [{ metric: s, label: WHOLE_SECTION }, ...exercises];
+  return [{ metric: s, label: WHOLE_SECTION }, ...exercises];
 }
 
 /**
@@ -75,11 +76,11 @@ export function metricForSection(s: MetricSection, remembered?: RankingMetric | 
 export function metricShort(m: RankingMetric): string {
   const e = enduranceOfMetric(m);
   if (e) return ENDURANCE_SHORT[e];
-  if (m === 'generale' || m === 'skill' || m === 'zavorre') return METRIC_SECTIONS.find((s) => s.id === m)!.label;
+  if (m === 'generale' || isSectionMetric(m)) return METRIC_SECTIONS.find((s) => s.id === m)!.label;
   return EXERCISE_SHORT[m as ExerciseId] ?? m;
 }
 
-/** Nome intero di una metrica, come si legge nelle pastiglie: "Generale", "Skill", "Zavorre · OAP", "Endurance · Dip". */
+/** Nome intero di una metrica, come si legge nelle pastiglie: "Generale", "Skill", "Fondamentali · OAP", "Endurance · Dip". */
 export function metricTitle(m: RankingMetric): string {
   const s = sectionOf(m);
   if (m === s) return metricShort(m);
@@ -92,7 +93,6 @@ export const metricName = (m: RankingMetric): string => metricTitle(m);
 /** Una riga sotto le pastiglie, solo dove serve a capire il numero. */
 export function metricNote(m: RankingMetric): string | null {
   if (enduranceOfMetric(m)) return T.enduranceNote;
-  if (sectionOf(m) === 'altro') return T.otherNote;
   return null;
 }
 

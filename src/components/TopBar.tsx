@@ -9,7 +9,7 @@ import { UI_TEXT } from './text';
  * sotto (toccandoli si va ad Account, l'icona accanto lo dice) e a destra il cerchio "Totale", che porta a Livello.
  * I numeri sono quelli del motore v3 (`useLevel`): sotto il nome il livello generale col suo nome ("Avanzato"),
  * nel cerchio la % dentro quel livello (30, decisione 1). Nella pagina Livello grado e cerchio seguono la sezione scelta
- * lì (`useLevelFocus`: Skill, Zavorre, Endurance). Altezza fissa: il contenuto non salta quando i dati arrivano.
+ * lì (`useLevelFocus`: Skill, Fondamentali, Endurance, Power lifting). Altezza fissa: il contenuto non salta quando i dati arrivano.
  */
 export function TopBar({ email, end }: { email: string | null; end?: ReactNode }) {
   const profile = useProfile().data;
@@ -69,8 +69,12 @@ function TotalRing({ level }: { level: RingLevel | null }) {
           {level ? level.percent : '–'}
           {level && <i>%</i>}
         </span>
-        {/* "Endurance" è lunga per il cerchio: va più piccola */}
-        <small className={level && level.label.length > 7 ? 'long' : undefined}>{level?.label ?? UI_TEXT.total}</small>
+        {/* "Endurance" è lunga per il cerchio: va più piccola; "Fondamentali" e "Power lifting" ancora di più, e
+            "Fondamentali" ("Fundamentals") va a capo dopo "Fonda" e l'inglese "Powerlifting" dopo "Power": intere
+            non stanno nel cerchio */}
+        <small className={level && level.label.length > 10 ? 'xlong' : level && level.label.length > 7 ? 'long' : undefined}>
+          {(level?.label ?? UI_TEXT.total).replace(/^(F[ou]nda|Power)(mental|lifting)/, '$1\u00AD$2')}
+        </small>
       </b>
     </NavLink>
   );

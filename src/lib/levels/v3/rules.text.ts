@@ -22,9 +22,9 @@ export const RULES_TEXT = texts({
     },
     sections: {
       skill: TERM.skills,
-      zavorre: TERM.weighted,
+      zavorre: TERM.fundamentals,
       endurance: TERM.endurance,
-      altro: TERM.other,
+      altro: TERM.powerlifting,
     },
     /** Le 14 barre (D1–D14). */
     exercises: {
@@ -136,9 +136,9 @@ export const RULES_TEXT = texts({
     },
     sections: {
       skill: TERM.skills,
-      zavorre: TERM.weighted,
+      zavorre: TERM.fundamentals,
       endurance: TERM.endurance,
-      altro: TERM.other,
+      altro: TERM.powerlifting,
     },
     exercises: {
       verticale: 'Handstand',

@@ -47,7 +47,7 @@ const smooth = (): ScrollBehavior => (window.matchMedia('(prefers-reduced-motion
  *
  * - **Busto e grafico** affiancati: pentagono per Skill e Zavorre, rombo per Endurance e Altro. Il busto è quello del
  *   livello della sezione scelta; grado e percentuale della sezione stanno nella testata dell'app (`levelFocus`),
- *   non in un riquadro della pagina. Altro non ha un livello di sezione: busto e testata restano sul generale.
+ *   non in un riquadro della pagina. Anche il Power lifting ha il suo livello di sezione (ticket 51).
  * - **Selettore** delle 4 sezioni (schede ARIA, frecce per passare), ognuna col suo livello.
  * - **Barre** degli esercizi. Un esercizio a punti si apre sulle sue catene, una catena apre il foglio del record; un
  *   esercizio di Endurance apre il foglio sulla sola voce a ripetizioni (lì si inserisce solo il massimo di
@@ -170,7 +170,7 @@ export function LivelloView() {
 
         {nested && (
           <p className="lv-grade">
-            {focus.scope === 'generale' ? T.overallLevel : focus.label}: <b>{focus.name}</b>
+            {focus.label}: <b>{focus.name}</b>
             {focus.band && ` · ${focus.percent}%`}
           </p>
         )}

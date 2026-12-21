@@ -91,7 +91,6 @@ export const LEVEL_VIEW_TEXT = texts({
     tabAria: (section: string, level: string, points: number) => `${section}: ${level}, ${points} punti su 600`,
     averageAria: (section: string, level: string, percent: number) => `${section}: ${level}, media ${percent}%`,
     noRecordAria: (section: string) => `${section}: nessun record`,
-    otherAria: (section: string) => `${section}: esercizi senza punteggio di sezione`,
     focusAria: (label: string, percent: number, level: string) => `${label}: ${percent}% del livello ${level}`,
     noLevelAria: (label: string) => `${label}: nessun livello`,
 
@@ -188,7 +187,6 @@ export const LEVEL_VIEW_TEXT = texts({
     tabAria: (section, level, points) => `${section}: ${level}, ${points} of 600 points`,
     averageAria: (section, level, percent) => `${section}: ${level}, average ${percent}%`,
     noRecordAria: (section) => `${section}: no records`,
-    otherAria: (section) => `${section}: exercises without a section score`,
     focusAria: (label, percent, level) => `${label}: ${percent}% of the ${level} level`,
     noLevelAria: (label) => `${label}: no level`,
 

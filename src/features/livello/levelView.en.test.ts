@@ -93,13 +93,13 @@ describe('pagina Livello in inglese', () => {
     const tabs = V.sectionTabs(summary, null);
     expect(tabs.map((t) => [t.name, t.sub])).toEqual([
       ['Skills', 'None'],
-      ['Weighted', summary.zavorre.name],
+      ['Fundamentals', summary.zavorre.name],
       ['Endurance', 'None'],
-      ['Other', '–'],
+      ['Powerlifting', 'None'],
     ]);
-    expect(tabs[1].aria).toBe(`Weighted: ${summary.zavorre.name}, ${summary.zavorre.points} of 600 points`);
+    expect(tabs[1].aria).toBe(`Fundamentals: ${summary.zavorre.name}, ${summary.zavorre.points} of 600 points`);
     expect(tabs[2].aria).toBe('Endurance: no records');
-    expect(V.sectionFocus('altro', summary, null)).toMatchObject({ label: 'Total', scope: 'generale', aria: `Total: ${summary.percent}% of the ${summary.name} level` });
+    expect(V.sectionFocus('altro', summary, null)).toMatchObject({ label: 'Powerlifting', scope: 'altro', name: 'None', aria: 'Powerlifting: no level' });
     expect(V.sectionFocus('skill', summary, null)).toMatchObject({ label: 'Skills', name: 'None', aria: 'Skills: no level' });
 
     const skill = V.pentagonScale(L.levelSummary([]).skill);

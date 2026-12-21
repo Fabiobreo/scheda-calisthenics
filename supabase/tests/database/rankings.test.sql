@@ -1,11 +1,11 @@
 -- Classifiche (migration 0017, ticket 38): luogo del profilo, punti sul server, posizioni nei 5 ambiti, nessuna
 -- lettura di record e peso altrui. Dal ticket 42 (0025) le metriche sono quelle del motore v3: generale, Skill,
--- Zavorre, i 14 esercizi (partecipa chi ha almeno un punto in quella metrica) e l'Endurance (endurance.test.sql). Dal ticket 46 (0024) tutti i profili sono pubblici: si vede la
+-- Zavorre (nell'app "Fondamentali" dal ticket 51), Power lifting ('altro', dalla 0030), i 14 esercizi (partecipa chi ha almeno un punto in quella metrica) e l'Endurance (endurance.test.sql). Dal ticket 46 (0024) tutti i profili sono pubblici: si vede la
 -- riga di chiunque abbia punti; dal ticket 50 (0029) anche di chi non ha un nome, con `name` null (prima contava
 -- nelle posizioni ma la sua riga non si vedeva), e il nome arriva dalla registrazione.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(81);
+select plan(88);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000a1', 'anna@test.local'),
@@ -150,6 +150,28 @@ select is(pg_temp.pos(public.ranking('provincia', 'tirata-statica')), '4/4', 'un
 select is(pg_temp.names(public.ranking('nazione', 'military')), 'Katia 1, Bruno 2, Furio 2', 'a pari punti stessa posizione');
 select is((public.ranking('mondo', 'handbalance') ->> 'available')::boolean, false,
   'le categorie della v2 (app installata prima): classifica non disponibile, senza errore');
+
+-- Power lifting (ticket 51, migration 0030): la metrica 'altro' è la media per difetto di panca piana, stacco e squat,
+-- calcolata dal database; il Military ha la sua classifica ma non entra nella media.
+select is(pg_temp.pos(public.ranking('mondo', 'altro')), '-/0', 'Power lifting: il Military da solo non dà punti alla sezione');
+reset role;
+select pg_temp.punti('00000000-0000-0000-0000-0000000000a1', 300, 300, '{"panca_piana": 300, "stacco": 200, "squat": 101}');
+select pg_temp.punti('00000000-0000-0000-0000-0000000000b1', 250, 250, '{"military": 50, "squat": 300}');
+select pg_temp.punti('00000000-0000-0000-0000-0000000000f1', 100, 100, '{"tirata_statica": 150, "military": 50, "panca_piana": 2}');
+select is((select string_agg(altro::text, '/' order by altro desc) from public.level_scores
+           where user_id in ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000f1')),
+  '200/100/0', 'Power lifting: (300 + 200 + 101) / 3 = 200 per difetto; 300 / 3 = 100; 2 / 3 = 0');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000f1');
+select is(pg_temp.names(public.ranking('mondo', 'altro')), 'Anna 1, Bruno 2', 'classifica del Power lifting');
+select is(pg_temp.pos(public.ranking('mondo', 'altro')), '-/2', 'chi resta a 0 nella media non partecipa');
+select is((public.ranking_overview('altro') -> 'provincia' ->> 'participants')::int, 2, 'e i riquadri degli ambiti la conoscono');
+select is(pg_temp.pos(public.ranking('mondo', 'generale')), '7/8', 'il Power lifting non entra nel generale');
+select throws_ok($$ update public.level_scores set altro = 5 $$, '428C9', null, 'il Power lifting non si scrive: lo calcola il database');
+reset role;
+select pg_temp.punti('00000000-0000-0000-0000-0000000000a1', 300, 300);
+select pg_temp.punti('00000000-0000-0000-0000-0000000000b1', 250, 250, '{"military": 50}');
+select pg_temp.punti('00000000-0000-0000-0000-0000000000f1', 100, 100, '{"tirata_statica": 150, "military": 50}');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000f1');
 
 -- I 5 riquadri in una chiamata.
 select is((select string_agg(k || ' ' || pg_temp.pos(v), ', ' order by k) from jsonb_each(public.ranking_overview('generale')) as t (k, v)),

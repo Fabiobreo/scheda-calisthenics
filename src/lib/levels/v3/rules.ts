@@ -4,15 +4,19 @@
  * - Skill: `Skill Kalos 6_12_2026` ("versione definitiva");
  * - Endurance: `Endurance_04_12_26`;
  * - le risposte di Michael del 7 dicembre 2026 (catene delle skill, esponenti, refusi), che vincono sui PDF;
- * - Altro: i PDF del 3 dicembre 2026, non toccati dalla revisione.
+ * - Power lifting (`altro`): i PDF del 3 dicembre 2026, non toccati dalla revisione.
  *
- * Struttura: 4 sezioni (Skill, Zavorre, Endurance, Altro) → 18 esercizi (le barre della pagina) → catene di record.
+ * Struttura: 4 sezioni (Skill, Fondamentali, Endurance, Power lifting) → 18 esercizi (le barre della pagina) → catene
+ * di record. Dal ticket 51 (Michael, 21 dicembre 2026) le Zavorre si chiamano Fondamentali e Altro Power lifting: gli
+ * identificativi (`zavorre`, `altro`) restano quelli di prima, cambiano solo i nomi che si leggono.
  * Ogni esercizio a punti va da 0 a 600, 100 punti per livello. Qui ci sono solo numeri: il modo di applicarli sta in
  * `engine.ts`.
  */
 import { RULES_TEXT } from './rules.text';
 
 export type SectionId = 'skill' | 'zavorre' | 'endurance' | 'altro';
+/** Le sezioni a punti: hanno un punteggio di sezione (0–600), la media dei loro esercizi. */
+export type PointSectionId = Exclude<SectionId, 'endurance'>;
 
 export type ChainId =
   | 'verticale'
@@ -33,7 +37,7 @@ export type ChainId =
   | 'stacco'
   | 'squat';
 
-/** Esercizi a punti: le 14 barre di Skill, Zavorre e Altro. */
+/** Esercizi a punti: le 14 barre di Skill, Fondamentali e Power lifting. */
 export type ExerciseId =
   | 'verticale'
   | 'tirata-statica'
@@ -134,6 +138,11 @@ export interface ExerciseRule {
   name: string;
   /** Il punteggio dell'esercizio è la somma delle sue catene, con tetto a 600. */
   chains: readonly ChainId[];
+  /**
+   * Fuori dalla media e dal grafico della sezione: ha la sua barra e la sua classifica, ma non conta nel punteggio
+   * della sezione (il Military nel Power lifting, ticket 51).
+   */
+  outside?: true;
 }
 
 export interface EnduranceRule {
@@ -172,7 +181,7 @@ export const BW_EFF_MAX = 115;
 export const MIN_ROOF_GAP_KG = 5;
 
 export const EXERCISE_MAX = 600;
-/** Punteggio generale: Skill + Zavorre, ognuna la media dei suoi esercizi. */
+/** Punteggio generale: Skill + Fondamentali (`zavorre`), ognuna la media dei suoi esercizi. */
 export const TOTAL_MAX = 1200;
 
 /**
@@ -595,11 +604,18 @@ export const EXERCISES: readonly ExerciseRule[] = [
   { id: 'oap', section: 'zavorre', name: N.exercises.oap, chains: ['oap'] },
   { id: 'dip', section: 'zavorre', name: N.exercises.dip, chains: ['dip'] },
   { id: 'hspu', section: 'zavorre', name: N.exercises.hspu, chains: ['hspu'] },
-  { id: 'military', section: 'altro', name: N.exercises.military, chains: ['military'] },
+  // Power lifting: il triangolo è panca, stacco, squat (dall'alto in senso orario); il Military resta una barra a parte
   { id: 'panca-piana', section: 'altro', name: N.exercises['panca-piana'], chains: ['panca-piana'] },
   { id: 'stacco', section: 'altro', name: N.exercises.stacco, chains: ['stacco'] },
   { id: 'squat', section: 'altro', name: N.exercises.squat, chains: ['squat'] },
+  { id: 'military', section: 'altro', name: N.exercises.military, chains: ['military'], outside: true },
 ];
+
+/** Gli esercizi che fanno la media (e il grafico) di una sezione a punti, nell'ordine del grafico. */
+export const scoredExercises = (section: PointSectionId): ExerciseRule[] => EXERCISES.filter((e) => e.section === section && !e.outside);
+
+/** true se l'esercizio conta nella media della sua sezione. */
+export const countsInSection = (id: ExerciseId): boolean => !EXERCISES.find((e) => e.id === id)?.outside;
 
 /** Endurance, nell'ordine del rombo: Trazioni, Muscle up, Dip, Push ups (Michael, 7/12). Esponenti del PDF del 4/12. */
 export const ENDURANCE: readonly EnduranceRule[] = [
