@@ -6,7 +6,7 @@
 import type { EndurancePlace, FeedEvent, FollowState, PersonCard, PersonScores, RankingMetric } from '../../data/types';
 import { shortDate } from '../../lib/dates';
 import { lang, locale } from '../../lib/lang';
-import { BAND_NAMES, BAND_ORDER, CHAINS, ENDURANCE, enduranceLevelOf, EXERCISES, chainRule, levelOf, NO_BAND_NAME, sectionPoints, totalLevelOf, type BandId, type EnduranceId } from '../../lib/levels';
+import { BAND_NAMES, BAND_ORDER, CHAINS, ENDURANCE, enduranceLevelOf, EXERCISES, chainRule, levelOf, NO_BAND_NAME, sectionExercises, sectionPoints, totalLevelOf, type BandId, type EnduranceId, type SectionId } from '../../lib/levels';
 import { countryName, province } from '../../lib/places';
 import { METRICS, metricTitle } from '../classifiche/rankingView';
 import {
@@ -161,7 +161,9 @@ export function scoresSummary(scores: PersonScores) {
     const points = n(scores.exercises?.[e.id]);
     return { exerciseId: e.id, section: e.section, outside: !!e.outside, label: e.name, points, ...levelOf(points) };
   });
-  const altro = sectionPoints('altro', Object.fromEntries(exercises.map((e) => [e.exerciseId, e.points])));
+  const byId = Object.fromEntries(exercises.map((e) => [e.exerciseId, e.points]));
+  const altro = sectionPoints('altro', byId);
+  const street = sectionPoints('street-lifting', byId);
   const endurance = ENDURANCE.map((e) => {
     const place = scores.endurance?.[e.id] ?? null;
     return { id: e.id, label: e.name, place, ...(place ? enduranceLevelOf(place.percent) : { band: null, name: NO_BAND_NAME, percent: 0 }) };
@@ -171,6 +173,7 @@ export function scoresSummary(scores: PersonScores) {
     ...totalLevelOf(general),
     skill: { points: n(scores.skill), ...levelOf(n(scores.skill)) },
     zavorre: { points: n(scores.zavorre), ...levelOf(n(scores.zavorre)) },
+    'street-lifting': { points: street, ...levelOf(street) },
     altro: { points: altro, ...levelOf(altro) },
     exercises,
     endurance,
@@ -189,13 +192,14 @@ export function personHero(card: Pick<PersonCard, 'band'>, summary: ScoresSummar
   return { band, level: BAND_NAMES[band], points: null };
 }
 
-export type ProfileSectionId = 'skill' | 'zavorre' | 'endurance' | 'altro';
+export type ProfileSectionId = SectionId;
 
 /** Le sezioni del profilo, come nella pagina Livello. */
 export const PROFILE_SECTIONS: readonly { id: ProfileSectionId; label: string }[] = [
   { id: 'skill', label: T.sectionSkill },
   { id: 'zavorre', label: T.sectionFundamentals },
   { id: 'endurance', label: T.sectionEndurance },
+  { id: 'street-lifting', label: T.sectionStreetLifting },
   { id: 'altro', label: T.sectionPowerlifting },
 ];
 
@@ -223,7 +227,7 @@ export interface ProfileBar {
 export interface ProfileSection {
   id: ProfileSectionId;
   title: string;
-  /** pentagono (Skill, Fondamentali), rombo (Endurance), triangolo (Power lifting): come nella pagina Livello */
+  /** pentagono (Skill, Fondamentali), rombo (Endurance, Street lifting), triangolo (Power lifting): come nella pagina Livello */
   chart: PentagonScale;
   bars: ProfileBar[];
   /** una riga sotto le barre, dove serve */
@@ -270,7 +274,7 @@ export function profileSection(summary: ScoresSummary, id: ProfileSectionId): Pr
       note: any ? T.enduranceNote : T.noEndurance,
     };
   }
-  const exercises = summary.exercises.filter((e) => e.section === id);
+  const exercises = sectionExercises(id).map((x) => summary.exercises.find((e) => e.exerciseId === x.id)!);
   const bars = barOrder(exercises).map((e): ProfileBar => {
     const b = exerciseBar(e);
     const chains = EXERCISES.find((x) => x.id === e.exerciseId)?.chains ?? [];

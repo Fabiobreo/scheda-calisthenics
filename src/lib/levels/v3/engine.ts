@@ -24,6 +24,7 @@ import {
   TOTAL_MAX,
   countsInSection,
   scoredExercises,
+  sectionExercises,
   type BandId,
   type ChainId,
   type ChainRule,
@@ -90,6 +91,8 @@ export interface SectionScore<R extends LevelRecord = LevelRecord> extends Level
 export interface LevelSummary<R extends LevelRecord = LevelRecord> extends LevelPosition {
   skill: SectionScore<R>;
   zavorre: SectionScore<R>;
+  /** Sezione composta: trazioni, muscle up, dip (Fondamentali) e squat (Power lifting), gli stessi punteggi. */
+  'street-lifting': SectionScore<R>;
   altro: SectionScore<R>;
   /** Punteggio generale: Skill + Fondamentali (`zavorre`), 0–1200. Il Power lifting (`altro`) non ci entra. */
   total: number;
@@ -328,19 +331,19 @@ export function sectionPoints(sectionId: PointSectionId, points: Partial<Record<
 
 /** Punteggio di una sezione a punti: tutte le sue barre, e la media di quelle che contano (`sectionPoints`). */
 export function scoreSection<R extends LevelRecord>(sectionId: PointSectionId, records: readonly R[]): SectionScore<R> {
-  const exercises = EXERCISES.filter((e) => e.section === sectionId).map((e) => scoreExercise(e.id, records));
+  const exercises = sectionExercises(sectionId).map((e) => scoreExercise(e.id, records));
   const scored = exercises.filter((e) => countsInSection(e.exerciseId));
   const points = sectionPoints(sectionId, Object.fromEntries(scored.map((e) => [e.exerciseId, e.points])));
   return { sectionId, points, exercises, scored, ...levelOf(points) };
 }
 
-/** Tutto il riepilogo a punti: le tre sezioni e il punteggio generale (Skill + Fondamentali, 0–1200). */
+/** Tutto il riepilogo a punti: le quattro sezioni e il punteggio generale (Skill + Fondamentali, 0–1200). */
 export function levelSummary<R extends LevelRecord>(records: readonly R[]): LevelSummary<R> {
   const skill = scoreSection('skill', records);
   const zavorre = scoreSection('zavorre', records);
   const altro = scoreSection('altro', records);
   const total = skill.points + zavorre.points;
-  return { skill, zavorre, altro, total, max: TOTAL_MAX, ...totalLevelOf(total) };
+  return { skill, zavorre, 'street-lifting': scoreSection('street-lifting', records), altro, total, max: TOTAL_MAX, ...totalLevelOf(total) };
 }
 
 // ---------------------------------------------------------------------------------------------------------

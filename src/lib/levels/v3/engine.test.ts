@@ -21,6 +21,7 @@ import {
   scoreExercise,
   scoreSection,
   scoredExercises,
+  sectionExercises,
   sectionPoints,
   totalLevelOf,
   validateRecord,
@@ -747,6 +748,26 @@ describe('catene, esercizi e sezioni', () => {
     expect(scoreSection('altro', records.slice(0, 2)).points).toBe(pl.points);
     expect(sectionPoints('altro', { 'panca-piana': 600, stacco: 600, squat: 599, military: 0 })).toBe(599);
     expect(sectionPoints('altro', { military: 600 })).toBe(0);
+  });
+
+  it('Street lifting: trazioni, muscle up, dip e squat, gli stessi esercizi e punti delle loro sezioni', () => {
+    expect(sectionExercises('street-lifting').map((e) => e.id)).toEqual(['trazioni', 'muscle-up', 'dip', 'squat']);
+    expect(scoredExercises('street-lifting').map((e) => e.id)).toEqual(['trazioni', 'muscle-up', 'dip', 'squat']);
+    // ogni esercizio resta della sua sezione: non ce n'è uno in più
+    expect(EXERCISES.filter((e) => (e.section as string) === 'street-lifting')).toEqual([]);
+    const records = [rec('squat', 'massimale', 150), rec('trazioni', 'zavorra', 40), rec('dip', 'zavorra', 60)];
+    const s = levelSummary(records);
+    const sl = s['street-lifting'];
+    const of = (id: string) => sl.exercises.find((e) => e.exerciseId === id)!;
+    expect(sl.exercises.map((e) => e.exerciseId)).toEqual(['trazioni', 'muscle-up', 'dip', 'squat']);
+    expect(of('squat')).toEqual(s.altro.exercises.find((e) => e.exerciseId === 'squat'));
+    expect(of('trazioni')).toEqual(s.zavorre.exercises.find((e) => e.exerciseId === 'trazioni'));
+    expect(of('squat').points).toBeGreaterThan(0);
+    expect(sl.points).toBe(Math.floor((of('trazioni').points + of('muscle-up').points + of('dip').points + of('squat').points) / 4));
+    expect(sl).toMatchObject(levelOf(sl.points));
+    expect(sectionPoints('street-lifting', { trazioni: 600, 'muscle-up': 600, dip: 600, squat: 599, oap: 600 })).toBe(599);
+    // il generale non cambia: resta Skill + Fondamentali
+    expect(s.total).toBe(s.skill.points + s.zavorre.points);
   });
 
   it('Fondamentali (zavorre) è la media dei 5 esercizi, OAP compreso', () => {

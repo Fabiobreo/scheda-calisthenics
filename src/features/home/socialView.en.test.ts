@@ -68,6 +68,6 @@ describe('Home social in inglese', () => {
     expect(personName('  ')).toBe('No name');
     expect(recordsLockedText('Anna', 'pending', false)).toBe('You’ll see Anna’s records once they accept.');
     expect(recordsLockedText('Anna', 'none', false)).toBe('To see Anna’s records, tap “Follow”.');
-    expect(PROFILE_SECTIONS.map((s) => s.label)).toEqual(['Skills', 'Fundamentals', 'Endurance', 'Powerlifting']);
+    expect(PROFILE_SECTIONS.map((s) => s.label)).toEqual(['Skills', 'Fundamentals', 'Endurance', 'Street lifting', 'Powerlifting']);
   });
 });

@@ -7,33 +7,35 @@
  *   (colonna generata, migration 0030): l'app non lo scrive e non lo legge;
  * - `endurance_bests`: il miglior record di ognuno dei 4 esercizi di Endurance, con le ripetizioni equivalenti che
  *   il server usa per percentuale e posizione (gli stessi conti di `enduranceRanking`);
- * - le metriche delle classifiche (`SCORE_METRICS`): generale, Skill, Fondamentali, Power lifting, i 14 esercizi, i 4
+ * - le metriche delle classifiche (`SCORE_METRICS`): generale, Skill, Fondamentali, Street lifting, Power lifting, i 14 esercizi, i 4
  *   di Endurance;
  * - i limiti di `level_stages` (`stageLimits`), che un test confronta con l'ultima migration.
  */
 import { TERM } from '../terms';
-import { CHAINS, ENDURANCE, EXERCISES, RULES_VERSION, SECTIONS, type EnduranceId, type ExerciseId } from './v3/rules';
+import { CHAINS, ENDURANCE, EXERCISES, RULES_VERSION, SECTIONS, type EnduranceId, type ExerciseId, type PointSectionId } from './v3/rules';
 import { enduranceAverage, enduranceBest, entryOptions, levelOf, sectionPoints, totalLevelOf, type LevelPosition, type LevelRecord, type LevelSummary } from './v3/engine';
 
 // ---------------------------------------------------------------------------------------------------------
 // Metriche
 
-/** Metriche a punti: generale (0–1200), le tre sezioni (0–600), i 14 esercizi (0–600). */
-export type PointMetric = 'generale' | 'skill' | 'zavorre' | 'altro' | ExerciseId;
+/** Metriche a punti: generale (0–1200), le quattro sezioni (0–600), i 14 esercizi (0–600). */
+export type PointMetric = 'generale' | PointSectionId | ExerciseId;
 /** Le metriche che sono una sezione intera. */
-export type SectionMetric = 'skill' | 'zavorre' | 'altro';
-export const isSectionMetric = (m: unknown): m is SectionMetric => m === 'skill' || m === 'zavorre' || m === 'altro';
+export type SectionMetric = PointSectionId;
+export const isSectionMetric = (m: unknown): m is SectionMetric => m === 'skill' || m === 'zavorre' || m === 'street-lifting' || m === 'altro';
+/** Le sezioni che il database calcola da solo dai punti degli esercizi (colonne generate, migration 0030 e 0031). */
+const COMPUTED: readonly PointMetric[] = ['street-lifting', 'altro'];
 /** Metriche di Endurance: il punteggio è la percentuale (1–100), calcolata dal server su tutti gli utenti. */
 export type EnduranceMetric = `endurance-${EnduranceId}`;
 export type ScoreMetric = PointMetric | EnduranceMetric;
 
 /** Nell'ordine delle pastiglie e dei sorpassi: generale, sezioni, poi gli esercizi nell'ordine delle regole. */
-export const POINT_METRICS: readonly PointMetric[] = ['generale', 'skill', 'zavorre', 'altro', ...EXERCISES.map((e) => e.id)];
+export const POINT_METRICS: readonly PointMetric[] = ['generale', 'skill', 'zavorre', 'street-lifting', 'altro', ...EXERCISES.map((e) => e.id)];
 /**
- * Le metriche che l'app scrive e legge in `level_scores`: tutte tranne il Power lifting, che il database calcola dai
- * tre esercizi (così anche chi ha ancora l'app di prima entra nella sua classifica).
+ * Le metriche che l'app scrive e legge in `level_scores`: tutte tranne Street lifting e Power lifting, che il database
+ * calcola dagli esercizi (così anche chi ha ancora l'app di prima entra nelle loro classifiche).
  */
-export const STORED_METRICS: readonly PointMetric[] = POINT_METRICS.filter((m) => m !== 'altro');
+export const STORED_METRICS: readonly PointMetric[] = POINT_METRICS.filter((m) => !COMPUTED.includes(m));
 export const ENDURANCE_METRICS: readonly EnduranceMetric[] = ENDURANCE.map((e) => `endurance-${e.id}` as const);
 export const SCORE_METRICS: readonly ScoreMetric[] = [...POINT_METRICS, ...ENDURANCE_METRICS];
 
@@ -95,10 +97,10 @@ export function levelScores(summary: Pick<LevelSummary, 'skill' | 'zavorre' | 'a
   return { general: summary.total, skill: summary.skill.points, zavorre: summary.zavorre.points, exercises, rulesVersion: RULES_VERSION };
 }
 
-/** Punti di una metrica. Il Power lifting non è salvato: è la media di panca, stacco e squat, come sul database. */
+/** Punti di una metrica. Street lifting e Power lifting non sono salvati: sono la media dei loro esercizi, come sul database. */
 export function metricValue(s: LevelScores, m: PointMetric): number {
   if (m === 'generale') return s.general;
-  if (m === 'altro') return sectionPoints('altro', s.exercises);
+  if (m === 'altro' || m === 'street-lifting') return sectionPoints(m, s.exercises);
   if (m === 'skill' || m === 'zavorre') return s[m];
   return s.exercises[m] ?? 0;
 }

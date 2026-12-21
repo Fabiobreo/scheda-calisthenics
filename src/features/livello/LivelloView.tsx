@@ -11,7 +11,7 @@ import { useEndurancePlaces, useLevel, type LevelRow } from '../../data/hooks';
 import { netDown } from '../../data/offline';
 import { shortDate } from '../../lib/dates';
 import { whenIdle } from '../../lib/idle';
-import { ENDURANCE, EXERCISES, enduranceBest, type ChainId, type ChainScore, type EnduranceId, type ExerciseScore, type SectionId } from '../../lib/levels';
+import { ENDURANCE, EXERCISES, enduranceBest, sectionExercises, type ChainId, type ChainScore, type EnduranceId, type ExerciseScore, type SectionId } from '../../lib/levels';
 import { TERM } from '../../lib/terms';
 import { LevelsSheet } from './LevelsSheet';
 import {
@@ -42,13 +42,13 @@ const RecordSheet = lazy(() => loadRecordSheet().then((m) => ({ default: m.Recor
 const smooth = (): ScrollBehavior => (window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
 
 /**
- * Pagina Livello (ticket 34; motore v3 e 4 sezioni dal ticket 42; disposizione dal feedback di Michael del 7 dicembre
+ * Pagina Livello (ticket 34; motore v3 e sezioni dal ticket 42, cinque dal 52; disposizione dal feedback di Michael del 7 dicembre
  * 2026: la pagina torna "fissa" come prima del 42, con in più solo il selettore delle sezioni).
  *
  * - **Busto e grafico** affiancati: pentagono per Skill e Zavorre, rombo per Endurance e Altro. Il busto è quello del
  *   livello della sezione scelta; grado e percentuale della sezione stanno nella testata dell'app (`levelFocus`),
  *   non in un riquadro della pagina. Anche il Power lifting ha il suo livello di sezione (ticket 51).
- * - **Selettore** delle 4 sezioni (schede ARIA, frecce per passare), ognuna col suo livello.
+ * - **Selettore** delle 5 sezioni (schede ARIA, frecce per passare): solo il nome, il livello è nella testata.
  * - **Barre** degli esercizi. Un esercizio a punti si apre sulle sue catene, una catena apre il foglio del record; un
  *   esercizio di Endurance apre il foglio sulla sola voce a ripetizioni (lì si inserisce solo il massimo di
  *   ripetizioni). I record si inseriscono solo da qui: non c'è più una vista "Inserimento record".
@@ -136,7 +136,8 @@ export function LivelloView() {
     const bad = records.find((r) => missingBodyweight(r) || legacyNoWeight(r));
     const ex = bad && EXERCISES.find((e) => (e.chains as readonly string[]).includes(bad.chainId));
     if (!ex) return;
-    setSection(ex.section);
+    // se l'esercizio è già tra le barre della sezione aperta (lo Street lifting ne mostra di altre sezioni) si resta lì
+    if (section === 'endurance' || !sectionExercises(section).some((e) => e.id === ex.id)) setSection(ex.section);
     setOpen(ex.id);
     show(ex.id);
   };

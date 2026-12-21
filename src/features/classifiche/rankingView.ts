@@ -3,14 +3,14 @@
  * salti. Nessun conto di punti o posizioni: arrivano dal database (`ranking`), i livelli dal motore.
  */
 import type { Profile, Ranking, RankingMetric, RankingPlace, RankingRow, RankingScope } from '../../data/types';
-import { ENDURANCE, enduranceOfMetric, EXERCISES, isSectionMetric, metricLevel, SCORE_METRICS, type EnduranceId, type ExerciseId } from '../../lib/levels';
+import { ENDURANCE, enduranceOfMetric, EXERCISES, isSectionMetric, metricLevel, SCORE_METRICS, sectionExercises, type EnduranceId, type ExerciseId } from '../../lib/levels';
 import { locale } from '../../lib/lang';
 import { countryName, province } from '../../lib/places';
 import { LIB_TEXT } from '../../lib/text';
 import { RANKING_TEXT as T } from './text';
 
 /**
- * Metriche delle classifiche (ticket 42, Power lifting dal 51): Generale, Skill, Fondamentali, Power lifting, i 14
+ * Metriche delle classifiche (ticket 42, Power lifting dal 51, Street lifting dal 52): Generale, Skill, Fondamentali, Street lifting, Power lifting, i 14
  * esercizi, i 4 di Endurance. "Generale" è Skill + Fondamentali (0–1200); "Power lifting" è la media di panca,
  * stacco e squat (0–600).
  */
@@ -20,7 +20,7 @@ export const METRICS: readonly RankingMetric[] = SCORE_METRICS;
 // Scelta della metrica in due passi (ticket 42, fase C): prima la sezione, poi dentro la sezione "tutta la sezione"
 // (Skill, Fondamentali e Power lifting hanno un punteggio di sezione) o un esercizio. Il Generale non ha il secondo passo.
 
-export type MetricSection = 'generale' | 'skill' | 'zavorre' | 'endurance' | 'altro';
+export type MetricSection = 'generale' | 'skill' | 'zavorre' | 'endurance' | 'street-lifting' | 'altro';
 
 /** Le sezioni del primo passo, nell'ordine delle pastiglie. */
 export const METRIC_SECTIONS: readonly { id: MetricSection; label: string }[] = [
@@ -28,6 +28,7 @@ export const METRIC_SECTIONS: readonly { id: MetricSection; label: string }[] = 
   { id: 'skill', label: T.sectionSkill },
   { id: 'zavorre', label: T.sectionFundamentals },
   { id: 'endurance', label: T.sectionEndurance },
+  { id: 'street-lifting', label: T.sectionStreetLifting },
   { id: 'altro', label: T.sectionPowerlifting },
 ];
 
@@ -40,7 +41,10 @@ export const ENDURANCE_SHORT: Record<EnduranceId, string> = T.enduranceShort;
 /** La voce "tutta la sezione" del secondo passo. */
 export const WHOLE_SECTION = T.wholeSection;
 
-/** In quale sezione sta una metrica. */
+/**
+ * In quale sezione sta una metrica. Un esercizio sta nella sua sezione (le trazioni in Fondamentali), anche se compare
+ * pure nello Street lifting: chi lo sceglie da lì resta nello Street lifting (`sectionShown`).
+ */
 export function sectionOf(m: RankingMetric): MetricSection {
   if (m === 'generale' || isSectionMetric(m)) return m;
   if (enduranceOfMetric(m)) return 'endurance';
@@ -53,14 +57,24 @@ export interface MetricOption {
 }
 
 /**
- * Le voci del secondo passo: "Tutta la sezione" (Skill, Fondamentali, Power lifting) e gli esercizi, nell'ordine dei grafici della
+ * Le voci del secondo passo: "Tutta la sezione" (Skill, Fondamentali, Street lifting, Power lifting) e gli esercizi, nell'ordine dei grafici della
  * pagina Livello. Il Generale non ne ha.
  */
 export function sectionOptions(s: MetricSection): MetricOption[] {
   if (s === 'generale') return [];
   if (s === 'endurance') return ENDURANCE.map((e) => ({ metric: `endurance-${e.id}` as const, label: ENDURANCE_SHORT[e.id] }));
-  const exercises = EXERCISES.filter((e) => e.section === s).map((e): MetricOption => ({ metric: e.id, label: EXERCISE_SHORT[e.id] }));
+  const exercises = sectionExercises(s).map((e): MetricOption => ({ metric: e.id, label: EXERCISE_SHORT[e.id] }));
   return [{ metric: s, label: WHOLE_SECTION }, ...exercises];
+}
+
+/**
+ * La sezione da mostrare premuta: quella toccata per ultima (`chosen`) se la metrica è una delle sue voci, altrimenti
+ * la sezione della metrica. Serve allo Street lifting, che mostra esercizi di altre sezioni: scegliendo "Trazioni" da
+ * lì non si salta a Fondamentali.
+ */
+export function sectionShown(metric: RankingMetric, chosen: MetricSection | null): MetricSection {
+  if (chosen && chosen !== 'generale' && sectionOptions(chosen).some((o) => o.metric === metric)) return chosen;
+  return sectionOf(metric);
 }
 
 /**
@@ -68,7 +82,7 @@ export function sectionOptions(s: MetricSection): MetricOption[] {
  * altrimenti la prima voce (tutta la sezione, o il primo esercizio).
  */
 export function metricForSection(s: MetricSection, remembered?: RankingMetric | null): RankingMetric {
-  if (remembered && sectionOf(remembered) === s) return remembered;
+  if (remembered && sectionOptions(s).some((o) => o.metric === remembered)) return remembered;
   return sectionOptions(s)[0]?.metric ?? 'generale';
 }
 

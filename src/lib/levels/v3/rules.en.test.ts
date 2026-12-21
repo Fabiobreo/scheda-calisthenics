@@ -28,7 +28,7 @@ describe('regole dei livelli in inglese', () => {
     expect(L.NO_BAND_NAME).toBe('None');
     expect(L.levelOf(250)).toMatchObject({ band: 'avanzato', name: 'Advanced', percent: 50 });
     expect(L.totalLevelOf(0).name).toBe('Beginner');
-    expect(L.SECTIONS.map((s) => s.name)).toEqual(['Skills', 'Fundamentals', 'Endurance', 'Powerlifting']);
+    expect(L.SECTIONS.map((s) => s.name)).toEqual(['Skills', 'Fundamentals', 'Endurance', 'Street lifting', 'Powerlifting']);
     expect(L.metricLabel('generale')).toBe('Overall');
     expect(L.metricLabel('zavorre')).toBe('Fundamentals');
     expect(L.metricLabel('endurance-trazioni')).toBe('Endurance · Pull-ups');

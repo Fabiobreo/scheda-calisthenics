@@ -251,11 +251,13 @@ describe('profilo di una persona', () => {
     expect(personHero({ band: 42 }, null).band).toBe('leggenda');
   });
 
-  it('le sezioni col selettore della pagina Livello: sotto ogni nome il livello della persona', () => {
-    expect(PROFILE_SECTIONS.map((s) => s.label)).toEqual(['Skill', 'Fondamentali', 'Endurance', 'Power lifting']);
+  it('le sezioni col selettore della pagina Livello; il livello della persona in ogni sezione lo dice la scheda a chi ascolta', () => {
+    expect(PROFILE_SECTIONS.map((s) => s.label)).toEqual(['Skill', 'Fondamentali', 'Endurance', 'Street lifting', 'Power lifting']);
     // Endurance: media delle 4 percentuali, per difetto: (97 + 0 + 30 + 0) / 4 = 31, Intermedio
     // Power lifting: (0 + 0 + 420) / 3 = 140, Intermedio
-    expect(profileTabs(someone()).map((t) => `${t.name} ${t.sub}`)).toEqual(['Skill Base', 'Fondamentali Base', 'Endurance Intermedio', 'Power lifting Intermedio']);
+    // Street lifting: (350 + 0 + 0 + 420) / 4 = 192, Intermedio
+    expect(profileTabs(someone()).map((t) => `${t.name} ${t.level}`)).toEqual(['Skill Base', 'Fondamentali Base', 'Endurance Intermedio', 'Street lifting Intermedio', 'Power lifting Intermedio']);
+    expect(profileTabs(someone())[3].aria).toBe('Street lifting: Intermedio, 192 punti su 600');
     expect(profileTabs(someone())[0].aria).toBe('Skill: Base, 74 punti su 600');
   });
 

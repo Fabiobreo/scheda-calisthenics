@@ -1,6 +1,7 @@
 import { useId, type ReactNode } from 'react';
 import { NavLink } from 'react-router-dom';
 import { useLevelFocus } from '../app/levelFocus';
+import { softBreak } from '../lib/softBreak';
 import { useLevel, useProfile } from '../data/hooks';
 import { UI_TEXT } from './text';
 
@@ -73,7 +74,7 @@ function TotalRing({ level }: { level: RingLevel | null }) {
             "Fondamentali" ("Fundamentals") va a capo dopo "Fonda" e l'inglese "Powerlifting" dopo "Power": intere
             non stanno nel cerchio */}
         <small className={level && level.label.length > 10 ? 'xlong' : level && level.label.length > 7 ? 'long' : undefined}>
-          {(level?.label ?? UI_TEXT.total).replace(/^(F[ou]nda|Power)(mental|lifting)/, '$1\u00AD$2')}
+          {softBreak(level?.label ?? UI_TEXT.total)}
         </small>
       </b>
     </NavLink>

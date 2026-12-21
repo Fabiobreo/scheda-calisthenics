@@ -27,7 +27,7 @@ const place = (p: Partial<RankingPlace>): RankingPlace => ({ scope: 'mondo', met
 describe('classifiche in inglese', () => {
   it('sezioni ed esercizi coi nomi del glossario', async () => {
     const { METRIC_SECTIONS, metricTitle, sectionOptions } = await boot();
-    expect(METRIC_SECTIONS.map((s) => s.label)).toEqual(['Overall', 'Skills', 'Fundamentals', 'Endurance', 'Powerlifting']);
+    expect(METRIC_SECTIONS.map((s) => s.label)).toEqual(['Overall', 'Skills', 'Fundamentals', 'Endurance', 'Street lifting', 'Powerlifting']);
     expect(metricTitle('oap')).toBe('Fundamentals · OAP');
     expect(metricTitle('military')).toBe('Powerlifting · Overhead press');
     expect(metricTitle('endurance-push-up')).toBe('Endurance · Push-ups');

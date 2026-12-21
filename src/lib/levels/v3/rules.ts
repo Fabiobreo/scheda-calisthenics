@@ -6,17 +6,21 @@
  * - le risposte di Michael del 7 dicembre 2026 (catene delle skill, esponenti, refusi), che vincono sui PDF;
  * - Power lifting (`altro`): i PDF del 3 dicembre 2026, non toccati dalla revisione.
  *
- * Struttura: 4 sezioni (Skill, Fondamentali, Endurance, Power lifting) → 18 esercizi (le barre della pagina) → catene
- * di record. Dal ticket 51 (Michael, 21 dicembre 2026) le Zavorre si chiamano Fondamentali e Altro Power lifting: gli
+ * Struttura: 5 sezioni (Skill, Fondamentali, Endurance, Street lifting, Power lifting) → 18 esercizi (le barre della
+ * pagina) → catene di record. Lo Street lifting (ticket 52) non ha esercizi suoi: mette insieme trazioni, muscle up e
+ * dip di Fondamentali e lo squat del Power lifting, con gli stessi record e gli stessi punti. Dal ticket 51 (Michael, 21 dicembre 2026) le Zavorre si chiamano Fondamentali e Altro Power lifting: gli
  * identificativi (`zavorre`, `altro`) restano quelli di prima, cambiano solo i nomi che si leggono.
  * Ogni esercizio a punti va da 0 a 600, 100 punti per livello. Qui ci sono solo numeri: il modo di applicarli sta in
  * `engine.ts`.
  */
 import { RULES_TEXT } from './rules.text';
 
-export type SectionId = 'skill' | 'zavorre' | 'endurance' | 'altro';
+export type SectionId = 'skill' | 'zavorre' | 'endurance' | 'street-lifting' | 'altro';
 /** Le sezioni a punti: hanno un punteggio di sezione (0–600), la media dei loro esercizi. */
 export type PointSectionId = Exclude<SectionId, 'endurance'>;
+/** Le sezioni a cui appartengono gli esercizi a punti: ogni esercizio sta in una sola di queste. */
+export type HomeSectionId = 'skill' | 'zavorre' | 'altro';
+export const HOME_SECTIONS: readonly HomeSectionId[] = ['skill', 'zavorre', 'altro'];
 
 export type ChainId =
   | 'verticale'
@@ -134,7 +138,8 @@ export interface ChainRule {
 
 export interface ExerciseRule {
   id: ExerciseId;
-  section: Exclude<SectionId, 'endurance'>;
+  /** La sezione dell'esercizio. Può comparire anche in una sezione composta (`SHARED_SECTIONS`). */
+  section: HomeSectionId;
   name: string;
   /** Il punteggio dell'esercizio è la somma delle sue catene, con tetto a 600. */
   chains: readonly ChainId[];
@@ -590,6 +595,7 @@ export const SECTIONS: readonly { id: SectionId; name: string }[] = [
   { id: 'skill', name: N.sections.skill },
   { id: 'zavorre', name: N.sections.zavorre },
   { id: 'endurance', name: N.sections.endurance },
+  { id: 'street-lifting', name: N.sections['street-lifting'] },
   { id: 'altro', name: N.sections.altro },
 ];
 
@@ -611,8 +617,22 @@ export const EXERCISES: readonly ExerciseRule[] = [
   { id: 'military', section: 'altro', name: N.exercises.military, chains: ['military'], outside: true },
 ];
 
+/**
+ * Sezioni composte: non hanno esercizi propri, mostrano quelli di altre sezioni, nell'ordine del loro grafico
+ * (dall'alto in senso orario). Record, punti e livello di ogni esercizio sono gli stessi ovunque compaia.
+ */
+export const SHARED_SECTIONS: Partial<Record<PointSectionId, readonly ExerciseId[]>> = {
+  'street-lifting': ['trazioni', 'muscle-up', 'dip', 'squat'],
+};
+
+/** Le barre di una sezione a punti, nell'ordine del grafico: i suoi esercizi, o quelli che prende dalle altre. */
+export function sectionExercises(section: PointSectionId): ExerciseRule[] {
+  const shared = SHARED_SECTIONS[section];
+  return shared ? shared.map((id) => EXERCISES.find((e) => e.id === id)!) : EXERCISES.filter((e) => e.section === section);
+}
+
 /** Gli esercizi che fanno la media (e il grafico) di una sezione a punti, nell'ordine del grafico. */
-export const scoredExercises = (section: PointSectionId): ExerciseRule[] => EXERCISES.filter((e) => e.section === section && !e.outside);
+export const scoredExercises = (section: PointSectionId): ExerciseRule[] => sectionExercises(section).filter((e) => !e.outside);
 
 /** true se l'esercizio conta nella media della sua sezione. */
 export const countsInSection = (id: ExerciseId): boolean => !EXERCISES.find((e) => e.id === id)?.outside;

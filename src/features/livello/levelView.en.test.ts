@@ -91,10 +91,11 @@ describe('pagina Livello in inglese', () => {
     const { L, V } = await boot();
     const summary = L.levelSummary([at60('trazioni', 'ripetizioni', 10), at60('trazioni', 'zavorra', 40)]);
     const tabs = V.sectionTabs(summary, null);
-    expect(tabs.map((t) => [t.name, t.sub])).toEqual([
+    expect(tabs.map((t) => [t.name, t.level])).toEqual([
       ['Skills', 'None'],
       ['Fundamentals', summary.zavorre.name],
       ['Endurance', 'None'],
+      ['Street lifting', summary['street-lifting'].name],
       ['Powerlifting', 'None'],
     ]);
     expect(tabs[1].aria).toBe(`Fundamentals: ${summary.zavorre.name}, ${summary.zavorre.points} of 600 points`);

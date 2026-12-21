@@ -12,6 +12,7 @@ const OPTIONS: { v: LadderScope; l: string }[] = [
   { v: 'skill', l: sectionName('skill') },
   { v: 'zavorre', l: sectionName('zavorre') },
   { v: 'endurance', l: T.enduranceAverage },
+  { v: 'street-lifting', l: sectionName('street-lifting') },
   { v: 'altro', l: sectionName('altro') },
   ...EXERCISES.map((e) => ({ v: e.id as LadderScope, l: e.name })),
   ...ENDURANCE.map((e) => ({ v: `endurance-${e.id}` as LadderScope, l: `${TERM.endurance} · ${e.name}` })),
@@ -23,7 +24,7 @@ const NONE = { ...levelOf(0), points: 0 };
 /** Livello e valore di una scala: punti per generale, sezioni ed esercizi; percentuale per l'Endurance. */
 function positionOf(summary: LevelSummary<LevelRow>, places: Places, scope: LadderScope): LevelPosition & { points: number } {
   if (scope === 'generale') return { band: summary.band, name: summary.name, percent: summary.percent, points: summary.total };
-  if (scope === 'skill' || scope === 'zavorre' || scope === 'altro') return summary[scope];
+  if (scope === 'skill' || scope === 'zavorre' || scope === 'street-lifting' || scope === 'altro') return summary[scope];
   if (scope === 'endurance') {
     if (!ENDURANCE.some((e) => places?.[e.id])) return NONE;
     const avg = enduranceAverage(ENDURANCE.map((e) => places?.[e.id]?.percent ?? 0));

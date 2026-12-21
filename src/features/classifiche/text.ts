@@ -12,6 +12,7 @@ export const RANKING_TEXT = texts({
     sectionSkill: TERM.skills,
     sectionFundamentals: TERM.fundamentals,
     sectionEndurance: TERM.endurance,
+    sectionStreetLifting: TERM.streetLifting,
     sectionPowerlifting: TERM.powerlifting,
     exerciseShort: {
       verticale: 'Verticale',
@@ -86,6 +87,7 @@ export const RANKING_TEXT = texts({
     sectionSkill: TERM.skills,
     sectionFundamentals: TERM.fundamentals,
     sectionEndurance: TERM.endurance,
+    sectionStreetLifting: TERM.streetLifting,
     sectionPowerlifting: TERM.powerlifting,
     exerciseShort: {
       verticale: 'Handstand',

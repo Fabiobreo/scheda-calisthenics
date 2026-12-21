@@ -67,6 +67,7 @@ export const TERM = texts({
     skills: 'Skill',
     fundamentals: 'Fondamentali',
     endurance: 'Endurance',
+    streetLifting: 'Street lifting',
     powerlifting: 'Power lifting',
     record: 'Record',
 
@@ -160,6 +161,7 @@ export const TERM = texts({
     skills: 'Skills',
     fundamentals: 'Fundamentals',
     endurance: 'Endurance',
+    streetLifting: 'Street lifting',
     powerlifting: 'Powerlifting',
     record: 'Record',
 

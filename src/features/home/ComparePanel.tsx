@@ -21,8 +21,8 @@ function Arrow({ lead }: { lead: Lead | null }) {
 
 const leadClass = (lead: Lead | null) => (lead === 'me' ? ' up' : lead === 'them' ? ' down' : '');
 
-/** Le schede del confronto: le 4 sezioni, senza il livello sotto (i livelli sono due, stanno nelle righe). */
-const TABS = PROFILE_SECTIONS.map((s) => ({ id: s.id, name: s.label }));
+/** Le schede del confronto: le 5 sezioni (i livelli sono due, stanno nelle righe). */
+const TABS = PROFILE_SECTIONS.map((s) => ({ id: s.id, name: s.label, aria: s.label }));
 
 /**
  * Confronto tra i miei punti e quelli di una persona (ticket 47), seconda schermata del suo profilo; per tornare c'è

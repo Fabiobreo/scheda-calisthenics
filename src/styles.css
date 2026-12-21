@@ -531,8 +531,8 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
   .party { animation: none; }
 }
 
-/* Pagina Livello (ticket 34; 4 sezioni dal ticket 42; dal 7 dicembre 2026 di nuovo "fissa"): busto e grafico
-   affiancati, selettore delle 4 sezioni, barre degli esercizi. A barre chiuse sta in una schermata: l'altezza di busto
+/* Pagina Livello (ticket 34; sezioni dal ticket 42, cinque dal 52; dal 7 dicembre 2026 di nuovo "fissa"): busto e grafico
+   affiancati, selettore delle 5 sezioni, barre degli esercizi. A barre chiuse sta in una schermata: l'altezza di busto
    e grafico è quella che resta. Il resto delle regole della pagina sta in fondo al file ("Livello, ticket 42 fase B"). */
 .lv { --lv-gap: 10px; display: flex; flex-direction: column; gap: var(--lv-gap); min-width: 0; }
 /* busto dorato: immagine col fondo trasparente, alone in CSS */
@@ -1315,7 +1315,6 @@ body:not(:has(.timer)) .sheet.ps-fixed { padding-bottom: calc(12px + env(safe-ar
 .ps-sheet .lv-tabs .on { background: color-mix(in srgb, var(--gold) 13%, var(--surface2)); }
 .ps-sheet .zbar { background: color-mix(in srgb, var(--bg) 55%, var(--surface2)); }
 .ps-sheet .lv-tabs { position: static; z-index: auto; margin: 12px -6px 0; padding: 0 6px; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
-.lv-tabs.one button { min-height: 44px; padding-bottom: 7px; }
 .ps-panel, .cmp-panel { display: flex; flex-direction: column; gap: 8px; min-width: 0; margin: 10px -6px 0; padding: 0 6px 6px; }
 /* come in Livello, busto e grafico della stessa misura in ogni sezione: il riquadro sotto è sempre alto quanto la
    sezione più alta a tendine chiuse, cinque barre (profilo) o cinque righe (confronto). Le note di Endurance e Altro ci
@@ -1466,7 +1465,7 @@ body:has(.lv:not(.nested)):not(:has(.timer)) { padding-bottom: calc(var(--tabbar
 /* selettore delle sezioni: resta in alto mentre la pagina scorre. La scelta ha bordo, fondo e una lineetta sotto: non
    solo il colore. */
 .lv-tabs {
-  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 6; display: flex; gap: 6px;
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 6; display: flex; gap: 5px;
   margin: 0 -6px; padding: 6px;
   background: color-mix(in srgb, var(--bg) 94%, transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
 }
@@ -1477,12 +1476,11 @@ body:has(.lv:not(.nested)):not(:has(.timer)) { padding-bottom: calc(var(--tabbar
   position: relative; flex: 1 1 auto; min-width: 0; min-height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
   padding: 5px 2px 8px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); cursor: pointer;
 }
-.lv-tab-n, .lv-tabs small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.2; }
-.lv-tab-n { font-size: 12px; font-weight: 600; }
-.lv-tabs small { font-size: 11px; font-weight: 500; color: var(--muted); }
+/* solo il nome, su due righe dove può spezzarsi ("Street / lifting", "Fonda- / mentali"): cinque sezioni in una riga
+   a 360 px (ticket 52). `min-content` lo spezza sempre, così le schede sono uguali su ogni telefono */
+.lv-tab-n { width: min-content; max-width: 100%; text-align: center; line-height: 1.15; font-size: 12px; font-weight: 600; overflow-wrap: break-word; }
 .lv-tabs .on { border-color: color-mix(in srgb, var(--gold) 55%, transparent); background: color-mix(in srgb, var(--gold) 13%, var(--surface)); }
 .lv-tabs .on .lv-tab-n { color: var(--gold); font-weight: 700; }
-.lv-tabs .on small { color: var(--fg); }
 .lv-tabs .on::after { content: ''; position: absolute; left: 32%; right: 32%; bottom: 3px; height: 2px; border-radius: 2px; background: var(--gold); }
 @media (hover: hover) { .lv-tabs button:not(.on):hover .lv-tab-n { color: var(--gold); } }
 /* avviso e barre della sezione scelta */

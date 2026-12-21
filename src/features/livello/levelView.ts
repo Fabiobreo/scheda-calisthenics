@@ -366,20 +366,20 @@ function enduranceMean(places: Places): { percent: number; band: BandId; name: s
 export interface SectionTab {
   id: SectionId;
   name: string;
-  /** Riga piccola sotto il nome: il livello della sezione. */
-  sub: string;
+  /** Il livello della sezione: non si scrive più nella scheda (ticket 52), lo dice `aria`. */
+  level: string;
   aria: string;
 }
 
-/** Il selettore delle 4 sezioni, ognuna col suo livello. */
+/** Il selettore delle 5 sezioni, ognuna col suo livello. */
 export function sectionTabs(summary: Record<PointSectionId, { name: string; points: number }>, places: Places): SectionTab[] {
   return SECTIONS.map((s): SectionTab => {
     if (s.id === 'endurance') {
       const m = enduranceMean(places);
-      return { id: s.id, name: s.name, sub: m ? m.name : NO_BAND_NAME, aria: m ? T.averageAria(s.name, m.name, m.percent) : T.noRecordAria(s.name) };
+      return { id: s.id, name: s.name, level: m ? m.name : NO_BAND_NAME, aria: m ? T.averageAria(s.name, m.name, m.percent) : T.noRecordAria(s.name) };
     }
     const sec = summary[s.id];
-    return { id: s.id, name: s.name, sub: sec.name, aria: T.tabAria(s.name, sec.name, sec.points) };
+    return { id: s.id, name: s.name, level: sec.name, aria: T.tabAria(s.name, sec.name, sec.points) };
   });
 }
 

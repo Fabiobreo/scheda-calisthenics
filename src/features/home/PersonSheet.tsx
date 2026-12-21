@@ -49,7 +49,7 @@ export interface PersonRef {
  * Profilo di una persona (27 novembre 2026), dal suo nome in classifica, tra le persone o nelle novità. Dal feedback
  * di Michael del 14 dicembre 2026 è disposto come la pagina Livello, e come lei sta fermo: sotto il nome il livello
  * generale, i punti e il luogo; il busto del SUO livello generale (ticket 45) accanto al grafico della sezione scelta;
- * «Segui» e «Confronta» affiancati; il selettore delle 4 sezioni col livello di ognuna; una barra per esercizio. Solo
+ * «Segui» e «Confronta» affiancati; il selettore delle 5 sezioni (il livello di ognuna lo legge il lettore di schermo); una barra per esercizio. Solo
  * le barre scorrono, quando non ci stanno (una tendina aperta, uno schermo basso).
  *
  * I punti sono di tutti (ticket 46). Di chi segui (richiesta accettata) ogni esercizio si apre a tendina sulle sue

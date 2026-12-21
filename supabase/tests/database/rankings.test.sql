@@ -1,11 +1,11 @@
 -- Classifiche (migration 0017, ticket 38): luogo del profilo, punti sul server, posizioni nei 5 ambiti, nessuna
 -- lettura di record e peso altrui. Dal ticket 42 (0025) le metriche sono quelle del motore v3: generale, Skill,
--- Zavorre (nell'app "Fondamentali" dal ticket 51), Power lifting ('altro', dalla 0030), i 14 esercizi (partecipa chi ha almeno un punto in quella metrica) e l'Endurance (endurance.test.sql). Dal ticket 46 (0024) tutti i profili sono pubblici: si vede la
+-- Zavorre (nell'app "Fondamentali" dal ticket 51), Street lifting (dalla 0031), Power lifting ('altro', dalla 0030), i 14 esercizi (partecipa chi ha almeno un punto in quella metrica) e l'Endurance (endurance.test.sql). Dal ticket 46 (0024) tutti i profili sono pubblici: si vede la
 -- riga di chiunque abbia punti; dal ticket 50 (0029) anche di chi non ha un nome, con `name` null (prima contava
 -- nelle posizioni ma la sua riga non si vedeva), e il nome arriva dalla registrazione.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(88);
+select plan(93);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000a1', 'anna@test.local'),
@@ -161,12 +161,21 @@ select pg_temp.punti('00000000-0000-0000-0000-0000000000f1', 100, 100, '{"tirata
 select is((select string_agg(altro::text, '/' order by altro desc) from public.level_scores
            where user_id in ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000f1')),
   '200/100/0', 'Power lifting: (300 + 200 + 101) / 3 = 200 per difetto; 300 / 3 = 100; 2 / 3 = 0');
+-- Street lifting (ticket 52, migration 0031): la metrica 'street-lifting' è la media per difetto di trazioni, muscle up,
+-- dip e squat, calcolata dal database dagli stessi punti degli esercizi (lo squat è quello del Power lifting).
+select is((select string_agg(street_lifting::text, '/' order by street_lifting desc) from public.level_scores
+           where user_id in ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000f1')),
+  '262/250/75', 'Street lifting: Bruno (250 × 3 + 300) / 4 = 262 per difetto; Anna (300 × 3 + 101) / 4 = 250; Furio 300 / 4 = 75');
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000f1');
 select is(pg_temp.names(public.ranking('mondo', 'altro')), 'Anna 1, Bruno 2', 'classifica del Power lifting');
 select is(pg_temp.pos(public.ranking('mondo', 'altro')), '-/2', 'chi resta a 0 nella media non partecipa');
 select is((public.ranking_overview('altro') -> 'provincia' ->> 'participants')::int, 2, 'e i riquadri degli ambiti la conoscono');
 select is(pg_temp.pos(public.ranking('mondo', 'generale')), '7/8', 'il Power lifting non entra nel generale');
 select throws_ok($$ update public.level_scores set altro = 5 $$, '428C9', null, 'il Power lifting non si scrive: lo calcola il database');
+select is(pg_temp.names(public.ranking('mondo', 'street-lifting')), 'Elena 1, Bruno 2, Anna 3, Katia 4, Carla 5, Dario 6, Furio 7, Hugo 8', 'classifica dello Street lifting: Bruno passa Anna grazie allo squat');
+select is(pg_temp.pos(public.ranking('mondo', 'street-lifting')), '7/8', 'partecipa chi ha almeno un punto nella media');
+select is((public.ranking_overview('street-lifting') -> 'provincia' ->> 'participants')::int, 4, 'e i riquadri degli ambiti la conoscono');
+select throws_ok($$ update public.level_scores set street_lifting = 5 $$, '428C9', null, 'lo Street lifting non si scrive: lo calcola il database');
 reset role;
 select pg_temp.punti('00000000-0000-0000-0000-0000000000a1', 300, 300);
 select pg_temp.punti('00000000-0000-0000-0000-0000000000b1', 250, 250, '{"military": 50}');

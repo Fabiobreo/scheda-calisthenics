@@ -8,7 +8,7 @@
  * avanti io, giù se è avanti lei), niente freccia a parità; e ogni riga ha la sua frase per il lettore di schermo.
  */
 import type { EndurancePlace, PersonScores } from '../../data/types';
-import { ENDURANCE, enduranceAverage, EXERCISE_MAX, EXERCISES, type EnduranceId, type ExerciseId, type LevelSummary, type PointSectionId } from '../../lib/levels';
+import { ENDURANCE, enduranceAverage, EXERCISE_MAX, scoredExercises, sectionExercises, type EnduranceId, type ExerciseId, type LevelSummary, type PointSectionId } from '../../lib/levels';
 import { ENDURANCE_SHORT, EXERCISE_SHORT, fmtInt } from '../classifiche/rankingView';
 import { barOrder, enduranceScale, exerciseShort, pentagonScale, type PentagonScale } from '../livello/levelView';
 import { COMPARE_TEXT as T } from './compare.text';
@@ -159,8 +159,9 @@ const places = (s: ScoresSummary) => Object.fromEntries(s.endurance.map((e) => [
  */
 export function compareScales(mine: ScoresSummary, theirs: ScoresSummary, id: ProfileSectionId): { mine: PentagonScale; theirs: PentagonScale } {
   if (id === 'endurance') return { mine: enduranceScale(places(mine)), theirs: enduranceScale(places(theirs)) };
-  const a = mine.exercises.filter((e) => e.section === id && !e.outside);
-  const b = theirs.exercises.filter((e) => e.section === id && !e.outside);
+  const of = (s: ScoresSummary) => scoredExercises(id).map((x) => s.exercises.find((e) => e.exerciseId === x.id)!);
+  const a = of(mine);
+  const b = of(theirs);
   const both = pentagonScale({ scored: [...a, ...b] });
   return { mine: { ...both, axes: both.axes.slice(0, a.length) }, theirs: { ...both, axes: both.axes.slice(a.length) } };
 }
@@ -272,7 +273,7 @@ export function compareSection(mine: ScoresSummary, theirs: ScoresSummary, id: P
   }
 
   // nell'ordine delle barre della pagina Livello
-  const rows = barOrder(EXERCISES.filter((e) => e.section === id).map((e) => ({ exerciseId: e.id }))).map(({ exerciseId: ex }) => {
+  const rows = barOrder(sectionExercises(id).map((e) => ({ exerciseId: e.id }))).map(({ exerciseId: ex }) => {
     const m = mine.exercises.find((e) => e.exerciseId === ex)?.points ?? 0;
     const t = theirs.exercises.find((e) => e.exerciseId === ex)?.points ?? 0;
     return pointsRow(ex, EXERCISE_SHORT[ex], m, t, who);

@@ -24,6 +24,7 @@ export const RULES_TEXT = texts({
       skill: TERM.skills,
       zavorre: TERM.fundamentals,
       endurance: TERM.endurance,
+      'street-lifting': TERM.streetLifting,
       altro: TERM.powerlifting,
     },
     /** Le 14 barre (D1–D14). */
@@ -138,6 +139,7 @@ export const RULES_TEXT = texts({
       skill: TERM.skills,
       zavorre: TERM.fundamentals,
       endurance: TERM.endurance,
+      'street-lifting': TERM.streetLifting,
       altro: TERM.powerlifting,
     },
     exercises: {

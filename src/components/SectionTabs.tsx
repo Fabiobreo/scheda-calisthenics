@@ -1,17 +1,19 @@
 import type { KeyboardEvent } from 'react';
+import { softBreak } from '../lib/softBreak';
 import { FORM_TEXT } from './forms.text';
 
-/** Una scheda: `sub` è la riga piccola sotto il nome (il livello della sezione); senza, la scheda è su una riga. */
+/** Una scheda: il nome della sezione; `aria` la legge per intero (in Livello e nel profilo anche il livello). */
 export interface SectionTabItem<T extends string> {
   id: T;
   name: string;
-  sub?: string;
   aria?: string;
 }
 
 /**
- * Selettore delle 4 sezioni (Skill, Fondamentali, Endurance, Power lifting) della pagina Livello, usato anche nel profilo di una
- * persona e nel confronto (feedback di Michael del 14 dicembre 2026: "raggruppati come per la pagina livello"). Schede
+ * Selettore delle 5 sezioni (Skill, Fondamentali, Endurance, Street lifting, Power lifting) della pagina Livello, usato
+ * anche nel profilo di una persona e nel confronto (feedback di Michael del 14 dicembre 2026: "raggruppati come per la
+ * pagina livello"). Dal ticket 52 le schede portano solo il nome, su due righe dove serve ("Street / lifting",
+ * "Fonda- / mentali"): cinque in una riga non lasciano posto al livello, che si legge già nella testata. Schede
  * ARIA: frecce, Inizio e Fine passano dall'una all'altra. `idPrefix` dà gli id delle schede (`<idPrefix>-<id>`),
  * `panelId` il pannello che comandano: due selettori nella stessa pagina devono averli diversi.
  */
@@ -40,7 +42,7 @@ export function SectionTabs<T extends string>({
     document.getElementById(`${idPrefix}-${t.id}`)?.focus();
   };
   return (
-    <div className={tabs.some((t) => t.sub !== undefined) ? 'lv-tabs' : 'lv-tabs one'} role="tablist" aria-label={label} onKeyDown={onKey}>
+    <div className="lv-tabs" role="tablist" aria-label={label} onKeyDown={onKey}>
       {tabs.map((t) => (
         <button
           key={t.id}
@@ -54,8 +56,7 @@ export function SectionTabs<T extends string>({
           className={t.id === value ? 'on' : undefined}
           onClick={() => onPick(t.id)}
         >
-          <span className="lv-tab-n">{t.name}</span>
-          {t.sub !== undefined && <small aria-hidden="true">{t.sub}</small>}
+          <span className="lv-tab-n">{softBreak(t.name)}</span>
         </button>
       ))}
     </div>

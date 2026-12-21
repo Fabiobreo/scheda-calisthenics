@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { UI_TEXT } from '../../components/text';
 import { Seg, Skeleton } from '../../components/ui';
@@ -15,7 +15,7 @@ import {
   scopeKind,
   scopePlace,
   scopeTitle,
-  sectionOf,
+  sectionShown,
   sectionOptions,
   tileLabel,
   tileText,
@@ -93,12 +93,14 @@ export function RankingBoard({ metric, onMetric, onOpen, profile }: {
 }
 
 /**
- * La metrica in due passi: le 5 sezioni (Generale · Skill · Fondamentali · Endurance · Power lifting) e, dentro la sezione scelta,
- * "Tutta la sezione" (Skill e Zavorre) o un esercizio. Tornando su una sezione si ritrova l'ultimo esercizio scelto lì.
+ * La metrica in due passi: le 6 sezioni (Generale · Skill · Fondamentali · Endurance · Street lifting · Power lifting) e,
+ * dentro la sezione scelta, "Tutta la sezione" o un esercizio. Lo Street lifting mostra esercizi di altre sezioni: la
+ * sezione premuta è quella toccata per ultima, finché la metrica è una delle sue voci (`sectionShown`). Tornando su una sezione si ritrova l'ultimo esercizio scelto lì.
  * Sono due gruppi di bottoni con lo stato premuto: si usano col Tab e si leggono col lettore di schermo.
  */
 function MetricPicker({ metric, onMetric }: { metric: RankingMetric; onMetric: (m: RankingMetric) => void }) {
-  const section = sectionOf(metric);
+  const [chosen, setChosen] = useState<MetricSection | null>(null);
+  const section = sectionShown(metric, chosen);
   const memory = useRef<Partial<Record<MetricSection, RankingMetric>>>({});
   memory.current[section] = metric;
   const options = sectionOptions(section);
@@ -106,7 +108,11 @@ function MetricPicker({ metric, onMetric }: { metric: RankingMetric; onMetric: (
   const sectionLabel = METRIC_SECTIONS.find((s) => s.id === section)?.label ?? '';
   return (
     <div className="rk-pick">
-      <Seg label={T.sectionPicker} value={section} options={METRIC_SECTIONS.map((s) => ({ v: s.id, l: s.label }))} onChange={(s) => onMetric(metricForSection(s, memory.current[s]))} />
+      <Seg label={T.sectionPicker} value={section} options={METRIC_SECTIONS.map((s) => ({ v: s.id, l: s.label }))} onChange={(s) => {
+          setChosen(s);
+          onMetric(metricForSection(s, memory.current[s]));
+        }}
+      />
       {options.length > 0 && (
         <div className="rk-sub">
           {/* `key`: cambiando sezione il binario riparte dall'inizio, con le sfumature giuste */}

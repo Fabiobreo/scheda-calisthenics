@@ -244,19 +244,21 @@ describe('testata e selettore', () => {
     expect(nextText({ unit: 'punti', next: { name: 'Elite', missing: 1, from: 601 } })).toBe('Manca 1 punto per Elite');
   });
 
-  it('quattro sezioni, ognuna col suo livello', () => {
+  it('cinque sezioni, ognuna col suo livello', () => {
     const summary = levelSummary([TRAZIONI_10, ZAVORRA_40]);
     const tabs = sectionTabs(summary, { trazioni: { percent: 80, position: 2, participants: 5 }, dip: { percent: 40, position: 3, participants: 4 } });
-    expect(tabs.map((t) => [t.id, t.name, t.sub])).toEqual([
+    expect(tabs.map((t) => [t.id, t.name, t.level])).toEqual([
       ['skill', 'Skill', 'Nessuno'],
       ['zavorre', 'Fondamentali', summary.zavorre.name],
       // media (80 + 0 + 40 + 0) / 4 = 30: Intermedio
       ['endurance', 'Endurance', 'Intermedio'],
+      // le trazioni contano anche qui: un quarto dei loro punti
+      ['street-lifting', 'Street lifting', summary['street-lifting'].name],
       ['altro', 'Power lifting', 'Nessuno'],
     ]);
     expect(tabs[1].aria).toBe(`Fondamentali: ${summary.zavorre.name}, ${summary.zavorre.points} punti su 600`);
     expect(tabs[2].aria).toBe('Endurance: Intermedio, media 30%');
-    expect(sectionTabs(summary, null)[2]).toMatchObject({ sub: 'Nessuno', aria: 'Endurance: nessun record' });
+    expect(sectionTabs(summary, null)[2]).toMatchObject({ level: 'Nessuno', aria: 'Endurance: nessun record' });
   });
 
   it('busto e testata seguono la sezione scelta, Power lifting compreso', () => {
