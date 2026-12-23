@@ -5,6 +5,7 @@ import { GROUNDS, METALS, metalUnlocked, setLook, useLook } from '../../app/look
 import { useRepo, useSession } from '../../app/session';
 import { useToast } from '../../app/toast';
 import { applyUpdate, builtText, fetchLatest, versionState, versionText, type VersionState } from '../../app/version';
+import { AthleteForm } from '../../components/AthleteFields';
 import { MainCategoryForm } from '../../components/MainCategoryFields';
 import { PlaceForm } from '../../components/PlaceFields';
 import { UI_TEXT } from '../../components/text';
@@ -92,6 +93,8 @@ function ProfileCard() {
       </div>
       {/* categoria principale (ticket 53): da lì vengono livello e busto */}
       <MainCategoryForm />
+      {/* genere e data di nascita (ticket 56): entrano nel calcolo dei punti */}
+      <AthleteForm />
     </section>
   );
 }

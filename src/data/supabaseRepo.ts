@@ -341,7 +341,7 @@ function must(res: { data: unknown; error: { message: string; code?: string } | 
 type Table = 'exercises' | 'entries' | 'plan_items' | 'level_records';
 
 // `is_private` resta nel database per le app installate prima del ticket 46, sempre false: qui non si legge più
-const PROFILE_COLS = 'display_name, is_trainer, country, province, region, share_records, main_category';
+const PROFILE_COLS = 'display_name, is_trainer, country, province, region, share_records, main_category, gender, birth_date';
 
 interface ProfileRow {
   display_name: string | null;
@@ -351,6 +351,8 @@ interface ProfileRow {
   region: string | null;
   share_records: boolean;
   main_category: string | null;
+  gender: string | null;
+  birth_date: string | null;
 }
 
 /**
@@ -405,6 +407,8 @@ export function createSupabaseRepo(sb: Db, userId: string): Repo {
         region: row.region,
         shareRecords: row.share_records,
         mainCategory: isMainCategory(row.main_category) ? row.main_category : null,
+        gender: row.gender === 'M' || row.gender === 'F' ? row.gender : null,
+        birthDate: row.birth_date,
       } satisfies Profile;
     },
     async updateProfile(patch: ProfilePatch) {
@@ -416,6 +420,8 @@ export function createSupabaseRepo(sb: Db, userId: string): Repo {
       if (patch.province !== undefined) row.province = patch.province;
       if (patch.shareRecords !== undefined) row.share_records = patch.shareRecords;
       if (patch.mainCategory !== undefined) row.main_category = patch.mainCategory;
+      if (patch.gender !== undefined) row.gender = patch.gender;
+      if (patch.birthDate !== undefined) row.birth_date = patch.birthDate;
       must(await sb.from('profiles').update(row).eq('id', userId));
     },
 
@@ -457,11 +463,12 @@ export function createSupabaseRepo(sb: Db, userId: string): Repo {
     async endurancePlaces(id) {
       return (must(await sb.rpc('endurance_places', { p_user: id })) as Record<EnduranceId, EndurancePlace | null> | null) ?? null;
     },
-    async ranking(scope, metric) {
-      return must(await sb.rpc('ranking', { p_scope: scope, p_metric: metric })) as Ranking;
+    // `p_gender` solo quando serve: la classifica unica si chiede come prima della migration 0034
+    async ranking(scope, metric, gender) {
+      return must(await sb.rpc('ranking', { p_scope: scope, p_metric: metric, ...(gender && { p_gender: gender }) })) as Ranking;
     },
-    async rankingOverview(metric) {
-      return must(await sb.rpc('ranking_overview', { p_metric: metric })) as Record<RankingScope, RankingPlace>;
+    async rankingOverview(metric, gender) {
+      return must(await sb.rpc('ranking_overview', { p_metric: metric, ...(gender && { p_gender: gender }) })) as Record<RankingScope, RankingPlace>;
     },
     async deleteAccount() {
       must(await sb.rpc('delete_own_account'));

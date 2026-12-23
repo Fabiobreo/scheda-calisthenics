@@ -72,7 +72,7 @@ declare
   r public.level_scores;
 begin
   r := jsonb_populate_record(null::public.level_scores, jsonb_build_object(
-    'user_id', u, 'rules_version', 3,
+    'user_id', u, 'rules_version', 4,
     'verticale', s, 'tirata_statica', s, 'tirata_dinamica', s, 'spinta_statica', s, 'spinta_dinamica', s,
     'trazioni', z, 'muscle_up', z, 'oap', z, 'dip', z, 'hspu', z,
     'military', 0, 'panca_piana', 0, 'stacco', 0, 'squat', 0) || extra);
@@ -212,7 +212,7 @@ select throws_ok($$ update public.level_scores set ft = 100, fs = 0, st = 0, ss 
   'un''app con le regole v2 non sovrascrive');
 select lives_ok($$ insert into public.level_scores (generale, skill, zavorre, verticale, tirata_statica, tirata_dinamica, spinta_statica, spinta_dinamica,
     trazioni, muscle_up, oap, dip, hspu, military, panca_piana, stacco, squat, rules_version)
-  values (200, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 0, 0, 0, 0, 3)
+  values (200, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 0, 0, 0, 0, 4)
   on conflict (user_id) do update set generale = excluded.generale, skill = excluded.skill, zavorre = excluded.zavorre,
     verticale = excluded.verticale, tirata_statica = excluded.tirata_statica, tirata_dinamica = excluded.tirata_dinamica,
     spinta_statica = excluded.spinta_statica, spinta_dinamica = excluded.spinta_dinamica, trazioni = excluded.trazioni,

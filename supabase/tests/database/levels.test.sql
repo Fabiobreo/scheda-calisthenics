@@ -65,7 +65,7 @@ select throws_ok($$ insert into public.level_records (sub_id, stage, value, body
 select lives_ok($$ insert into public.level_records (sub_id, stage, value, bodyweight_kg, date) values ('dip', 'zavorra', 12.5, 75, '2026-11-02') $$, 'kg con decimali');
 select throws_ok($$ insert into public.level_records (sub_id, stage, value, bodyweight_kg, date) values ('dip', 'zavorra', 0, 75, '2026-11-02') $$, '23514', null, 'zavorra 0 no');
 select throws_ok($$ insert into public.level_records (sub_id, stage, value, bodyweight_kg, date) values ('military', 'massimale', 0, 75, '2026-11-02') $$, '23514', null, 'massimale 0 no');
-select throws_ok($$ insert into public.level_records (sub_id, stage, value, bodyweight_kg, date) values ('military', 'massimale', 400.5, 75, '2026-11-02') $$, '23514', null, 'oltre i 400 kg no');
+select throws_ok($$ insert into public.level_records (sub_id, stage, value, bodyweight_kg, date) values ('military', 'massimale', 500.5, 75, '2026-11-02') $$, '23514', null, 'oltre i 500 kg no');
 select throws_ok($$ insert into public.level_records (sub_id, stage, value, bodyweight_kg, date) values ('planche', 'half-lay', 3, 75, '2026-11-02') $$, '23503', 'Questa voce non esiste più: aggiorna l''app e riprova', 'una voce tolta (app vecchia) dice di aggiornare l''app');
 select throws_ok($$ insert into public.level_records (sub_id, stage, value, bodyweight_kg, date) values ('front-lever-touch', 'tuck', 3, 75, '2026-11-02') $$, '23503', null, 'front lever touch in tuck non esiste più');
 select throws_ok($$ insert into public.level_records (sub_id, stage, value, bodyweight_kg, date) values ('gambe', 'tuck', 3, 75, '2026-11-02') $$, '23503', null, 'catena sconosciuta no');

@@ -35,10 +35,13 @@ export const DB_ERRORS_EN: Readonly<Record<string, string>> = {
   'Per questa voce serve il peso corporeo nel record: se non te lo chiede, aggiorna l\'app':
     'This option needs your bodyweight in the record: if the app doesn’t ask for it, update the app',
   'Punti calcolati con regole vecchie: aggiorna l\'app e riprova': 'Points calculated with old rules: update the app and try again',
+  // genere ed età (0033)
+  'Per usare Kalos servono almeno 14 anni': 'You need to be at least 14 to use Kalos',
   // classifiche e social (0017–0027)
   'Serve l\'accesso': 'You need to sign in',
   'Metrica sconosciuta: %': 'Unknown metric: %',
   'Ambito sconosciuto: %': 'Unknown scope: %',
+  'Genere sconosciuto: %': 'Unknown gender: %',
   'Non puoi seguire te stesso': 'You can’t follow yourself',
   'Profilo non trovato': 'Profile not found',
   'Per seguire qualcuno scegli prima il tuo nome in Account': 'To follow someone, first choose your name in Account',

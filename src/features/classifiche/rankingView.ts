@@ -202,12 +202,15 @@ function noPlaceNote(metric: RankingMetric): RankingNote {
  * riaprono l'app: una classifica quasi vuota lo dice in parole semplici, senza parlare di versioni o di regole.
  * Dal ticket 50 le righe senza nome si vedono: una classifica senza righe ma con partecipanti (solo persone bloccate,
  * in un verso o nell'altro) non dice niente di più del numero nel sottotitolo.
+ * `otherGroup` (ticket 56): si guarda la classifica delle sole donne o dei soli uomini e chi guarda è dell'altro gruppo:
+ * non c'è perché non può esserci, non perché gli mancano i punti.
  */
-export function rankingNotes(scope: RankingScope, metric: RankingMetric, r: Pick<Ranking, 'rows' | 'participants' | 'position'>): { empty: string | null; notes: RankingNote[] } {
+export function rankingNotes(scope: RankingScope, metric: RankingMetric, r: Pick<Ranking, 'rows' | 'participants' | 'position'>, otherGroup: 'M' | 'F' | null = null): { empty: string | null; notes: RankingNote[] } {
   let empty: string | null = null;
   if (r.rows.length === 0 && r.participants === 0) empty = isEnduranceMetric(metric) ? T.nobodyEnduranceRecord(metricShort(metric)) : T.nobodyHere;
   const notes: RankingNote[] = [];
-  if (r.position === null) notes.push(noPlaceNote(metric));
+  if (otherGroup) notes.push({ text: otherGroup === 'F' ? T.womenOnly : T.menOnly });
+  else if (r.position === null) notes.push(noPlaceNote(metric));
   if (scope === 'amici') {
     notes.push(r.participants <= 1 ? { text: T.friendsAlone, link: PERSONE } : { text: T.friendsShowUp });
   } else if (r.participants < FEW) {

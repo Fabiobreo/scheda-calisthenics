@@ -279,3 +279,13 @@ describe('informativa', () => {
     expect(peopleSearchEnabled('privacy@example.com')).toBe(true);
   });
 });
+
+describe('classifiche per genere (ticket 56)', () => {
+  it('chi guarda la classifica dell\'altro gruppo non legge "non hai ancora punti"', () => {
+    const r = { rows: [], participants: 12, position: null };
+    expect(rankingNotes('mondo', 'skill', r, 'F').notes[0].text).toBe('Questa è la classifica delle sole donne: i tuoi punti sono nella classifica di tutti e in quella degli uomini.');
+    expect(rankingNotes('mondo', 'skill', r, 'M').notes[0].text).toContain('soli uomini');
+    // nel proprio gruppo, o nella classifica unica, resta la nota di sempre
+    expect(rankingNotes('mondo', 'skill', r).notes[0].text).not.toContain('sole donne');
+  });
+});

@@ -38,9 +38,9 @@ describe('i numeri da salvare', () => {
     expect(s.exercises.dip).toBe(0);
   });
 
-  it('la versione delle regole è la 3 (ticket 42): ogni app riscrive i suoi punti', () => {
-    expect(RULES_VERSION).toBe(3);
-    expect(ZERO.rulesVersion).toBe(3);
+  it('la versione delle regole è la 4 (ticket 56): ogni app riscrive i suoi punti', () => {
+    expect(RULES_VERSION).toBe(4);
+    expect(ZERO.rulesVersion).toBe(4);
   });
 
   it('stanno insieme come vuole il database: Skill e Basi medie per difetto, generale la loro somma', () => {

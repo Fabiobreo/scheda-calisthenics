@@ -4,7 +4,7 @@ import { ConfirmButton, Field, Select } from '../../components/ui';
 import { useCreateLevelRecord, useDeleteLevelRecord, useProfile, useUpdateLevelRecord, type LevelRow } from '../../data/hooks';
 import { shortDate, todayStr } from '../../lib/dates';
 import { numInput, parseNum } from '../../lib/format';
-import { ENDURANCE, enduranceBest, entryOptions, levelSummary, mainCategoryOf, validateRecord, type ChainId, type LevelRecord, type LevelSummary } from '../../lib/levels';
+import { ENDURANCE, ageOn, enduranceBest, entryOptions, levelSummary, mainCategoryOf, validateRecord, type ChainId, type LevelRecord, type LevelSummary } from '../../lib/levels';
 import { TERM } from '../../lib/terms';
 import {
   allChains,
@@ -147,7 +147,8 @@ export function RecordSheet({
     if (date > todayStr()) return setDateErr(T.noFuture);
     // il peso corporeo va nel record solo se la formula della voce lo usa
     const bodyweightKg = opt.usesBodyweight ? (bw.trim() ? Math.round(parseNum(bw) * 10) / 10 : null) : null;
-    const rec: LevelRecord = { chainId, entry: opt.entryId, value: parseNum(value), bodyweightKg };
+    // genere dal profilo ed età nel giorno del record (v4): come i record già salvati (`withAthlete`)
+    const rec: LevelRecord = { chainId, entry: opt.entryId, value: parseNum(value), bodyweightKg, gender: profile?.gender ?? null, ageYears: ageOn(profile?.birthDate, date) };
     // un record della v2 senza peso, corretto sulla stessa voce, resta valido senza peso (lo accetta anche il database)
     const legacy = !!editing && editing.bodyweightKg === null && editing.stage === opt.entryId && bodyweightKg === null;
     const bad = validateRecord(rec);

@@ -37,7 +37,7 @@ declare
   r public.level_scores;
 begin
   r := jsonb_populate_record(null::public.level_scores, jsonb_build_object(
-    'user_id', u, 'rules_version', 3,
+    'user_id', u, 'rules_version', 4,
     'verticale', s, 'tirata_statica', s, 'tirata_dinamica', s, 'spinta_statica', s, 'spinta_dinamica', s,
     'trazioni', z, 'muscle_up', z, 'oap', z, 'dip', z, 'hspu', z,
     'military', 0, 'panca_piana', 0, 'stacco', 0, 'squat', 0) || extra);
@@ -267,8 +267,8 @@ select is((select (payload ->> 'value')::numeric::int from public.feed_events wh
 update public.level_records set shared = false where value = 34;
 select is((select count(*)::int from public.feed_events where kind = 'record'), 1, 'togliendo la condivisione al record la novità sparisce');
 insert into public.level_records (sub_id, stage, value, date) values ('verticale', 'verticale', 35, current_date);
--- regole ancora più nuove (un'app futura): da qui Anna non entra più nelle classifiche v3
-update public.level_scores set spinta_statica = 500, skill = 280, generale = 455, rules_version = 4;
+-- regole ancora più nuove (un'app futura): da qui Anna non entra più nelle classifiche v4
+update public.level_scores set spinta_statica = 500, skill = 280, generale = 455, rules_version = 5;
 select is((select count(*)::int from public.feed_events where kind = 'record'), 1, 'un ricalcolo con regole nuove non crea novità');
 delete from public.level_records where value = 30;
 select is((select count(*)::int from public.feed_events where kind = 'record'), 0, 'eliminando il record sparisce la sua novità');

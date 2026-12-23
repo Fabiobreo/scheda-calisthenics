@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { UI_TEXT } from '../../components/text';
+import { rankingGender, useRankingGender } from '../../app/rankingGender';
 import { Seg, Skeleton } from '../../components/ui';
 import { useLevel, useRanking, useRankingOverview } from '../../data/hooks';
 import { RANKING_SCOPES, type Profile, type RankingMetric, type RankingRow, type RankingScope } from '../../data/types';
@@ -34,6 +35,13 @@ import { RANKING_TEXT as T } from './text';
  * una pagina a sé: `RankingBoard` e `RankingSheet` stanno nella Home.
  */
 
+const GENDERS: { v: 'all' | 'M' | 'F'; l: string }[] = [
+  { v: 'all', l: T.genderAll },
+  { v: 'M', l: T.genderMen },
+  { v: 'F', l: T.genderWomen },
+];
+const genderLabel = (g: 'M' | 'F' | null) => (g === 'M' ? T.genderMen : g === 'F' ? T.genderWomen : null);
+
 /** Scelta della metrica e riquadri: il blocco "Classifica" della Home. */
 export function RankingBoard({ metric, onMetric, onOpen, profile }: {
   metric: RankingMetric;
@@ -42,6 +50,7 @@ export function RankingBoard({ metric, onMetric, onOpen, profile }: {
   profile: Profile | undefined;
 }) {
   const overview = useRankingOverview(metric);
+  const gender = useRankingGender();
   const { records, isLoading } = useLevel();
   const noPoints = !isLoading && records.length === 0;
   const title = metricTitle(metric);
@@ -49,6 +58,10 @@ export function RankingBoard({ metric, onMetric, onOpen, profile }: {
     <section className="rk" aria-labelledby="rk-h">
       <div className="card-h">
         <h2 id="rk-h">{T.leaderboard}</h2>
+        {/* stessi punti, classifica unica o per genere (ticket 56); nell'Endurance la percentuale è del gruppo */}
+        <div className="rk-gender">
+          <Seg label={T.genderPicker} value={gender ?? 'all'} options={GENDERS} onChange={(v) => rankingGender.set(v === 'all' ? null : v)} />
+        </div>
       </div>
       <MetricPicker metric={metric} onMetric={onMetric} />
       {overview.error && !overview.data ? (
@@ -196,6 +209,10 @@ function RankingRows({ rows, metric, onPerson }: { rows: readonly RankingRow[]; 
 /** Una classifica: dove sono e le righe (tutte quelle visibili, in ogni ambito). */
 export function RankingSheet({ scope, metric, profile, onClose, onPerson }: { scope: RankingScope; metric: RankingMetric; profile: Profile | undefined; onClose: () => void; onPerson: (row: RankingRow) => void }) {
   const ranking = useRanking(scope, metric);
+  const filter = useRankingGender();
+  const group = genderLabel(filter);
+  // chi non ha indicato il genere è tra gli uomini, come sul database
+  const otherGroup = filter && profile && filter !== (profile.gender ?? 'M') ? filter : null;
   const title = useRef<HTMLHeadingElement>(null);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
@@ -215,7 +232,7 @@ export function RankingSheet({ scope, metric, profile, onClose, onPerson }: { sc
   }, []);
 
   const r = ranking.data;
-  const notes = r?.available ? rankingNotes(scope, metric, r) : null;
+  const notes = r?.available ? rankingNotes(scope, metric, r, otherGroup) : null;
   return (
     <div className="sheet-back" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="sheet rk-sheet" role="dialog" aria-modal="true" aria-labelledby="rk-sheet-title">
@@ -230,6 +247,7 @@ export function RankingSheet({ scope, metric, profile, onClose, onPerson }: { sc
         <p className="rk-sheet-sub">
           {scopePlace(scope, profile) ? `${scopeKind(scope)} · ` : ''}
           <b>{metricTitle(metric)}</b>
+          {group && ` · ${group}`}
           {r?.available && ` · ${T.participants(r.participants, fmtInt(r.participants))}`}
         </p>
         {ranking.isLoading && <Skeleton inline />}

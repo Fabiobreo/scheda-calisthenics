@@ -39,34 +39,34 @@ $$;
 -- ma registrato dopo Dario), 10 (Furio).
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
 select lives_ok($$ insert into public.endurance_bests (exercise, reps, bodyweight_kg, equivalent, recorded_at, rules_version)
-  values ('trazioni', 20, 60, 20, '2026-12-02 10:00', 3) $$, 'Anna salva il suo miglior record di trazioni');
+  values ('trazioni', 20, 60, 20, '2026-12-02 10:00', 4) $$, 'Anna salva il suo miglior record di trazioni');
 select is((select user_id from public.endurance_bests), '00000000-0000-0000-0000-0000000000a1'::uuid, 'a suo nome');
 select throws_ok($$ insert into public.endurance_bests (user_id, exercise, reps, bodyweight_kg, equivalent, recorded_at, rules_version)
-  values ('00000000-0000-0000-0000-0000000000b1', 'dip', 20, 60, 20, now(), 3) $$, '42501', null, 'non a nome di un altro');
+  values ('00000000-0000-0000-0000-0000000000b1', 'dip', 20, 60, 20, now(), 4) $$, '42501', null, 'non a nome di un altro');
 select throws_ok($$ insert into public.endurance_bests (exercise, reps, bodyweight_kg, equivalent, recorded_at, rules_version)
   values ('dip', 20, 60, 20, now(), 2) $$, '23514', 'Punti calcolati con regole vecchie: aggiorna l''app e riprova', 'regole vecchie: aggiorna l''app');
 select throws_ok($$ insert into public.endurance_bests (exercise, reps, bodyweight_kg, equivalent, recorded_at, rules_version)
-  values ('dip', 10, 60, 25, now(), 3) $$, '23514', null, 'equivalente fuori da quello che il peso può dare');
+  values ('dip', 10, 60, 300, now(), 4) $$, '23514', null, 'equivalente fuori da quello che peso, genere ed età possono dare');
 select throws_ok($$ insert into public.endurance_bests (exercise, reps, bodyweight_kg, equivalent, recorded_at, rules_version)
-  values ('squat', 10, 60, 10, now(), 3) $$, '23514', null, 'solo i 4 esercizi di Endurance');
+  values ('squat', 10, 60, 10, now(), 4) $$, '23514', null, 'solo i 4 esercizi di Endurance');
 select throws_ok($$ insert into public.endurance_bests (exercise, reps, bodyweight_kg, equivalent, recorded_at, rules_version)
-  values ('dip', 201, 60, 201, now(), 3) $$, '23514', null, 'al massimo 200 ripetizioni');
+  values ('dip', 201, 60, 201, now(), 4) $$, '23514', null, 'al massimo 200 ripetizioni');
 select throws_ok($$ insert into public.endurance_bests (exercise, reps, bodyweight_kg, equivalent, recorded_at, rules_version)
-  values ('dip', 20, 251, 20, now(), 3) $$, '23514', null, 'peso tra 30 e 250 kg');
+  values ('dip', 20, 251, 20, now(), 4) $$, '23514', null, 'peso tra 30 e 250 kg');
 select lives_ok($$ insert into public.endurance_bests (exercise, reps, bodyweight_kg, equivalent, recorded_at, rules_version)
-  values ('dip', 20, 60, 20, now(), 3) on conflict (user_id, exercise) do update set reps = excluded.reps $$, 'l''app salva con un upsert');
+  values ('dip', 20, 60, 20, now(), 4) on conflict (user_id, exercise) do update set reps = excluded.reps $$, 'l''app salva con un upsert');
 select lives_ok($$ delete from public.endurance_bests where exercise = 'dip' $$, 'e cancella un esercizio rimasto senza record');
 
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000b1');
-insert into public.endurance_bests (exercise, reps, bodyweight_kg, equivalent, recorded_at, rules_version) values ('trazioni', 18, 80, 20, '2026-12-03', 3);
+insert into public.endurance_bests (exercise, reps, bodyweight_kg, equivalent, recorded_at, rules_version) values ('trazioni', 18, 80, 20, '2026-12-03', 4);
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000c1');
-insert into public.endurance_bests (exercise, reps, bodyweight_kg, equivalent, recorded_at, rules_version) values ('trazioni', 19, 70, 20, '2026-12-03', 3);
+insert into public.endurance_bests (exercise, reps, bodyweight_kg, equivalent, recorded_at, rules_version) values ('trazioni', 19, 70, 20, '2026-12-03', 4);
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000d1');
-insert into public.endurance_bests (exercise, reps, bodyweight_kg, equivalent, recorded_at, rules_version) values ('trazioni', 20, null, 20, '2026-12-01', 3);
+insert into public.endurance_bests (exercise, reps, bodyweight_kg, equivalent, recorded_at, rules_version) values ('trazioni', 20, null, 20, '2026-12-01', 4);
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000e1');
-insert into public.endurance_bests (exercise, reps, bodyweight_kg, equivalent, recorded_at, rules_version) values ('trazioni', 30, 60, 30, '2026-12-01', 3);
+insert into public.endurance_bests (exercise, reps, bodyweight_kg, equivalent, recorded_at, rules_version) values ('trazioni', 30, 60, 30, '2026-12-01', 4);
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000f1');
-insert into public.endurance_bests (exercise, reps, bodyweight_kg, equivalent, recorded_at, rules_version) values ('trazioni', 10, 60, 10, '2026-12-01', 3);
+insert into public.endurance_bests (exercise, reps, bodyweight_kg, equivalent, recorded_at, rules_version) values ('trazioni', 10, 60, 10, '2026-12-01', 4);
 select public.block_user('00000000-0000-0000-0000-0000000000a1');
 
 -- Che cosa vede Carla.

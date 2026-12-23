@@ -7,18 +7,21 @@
  * catena è automatica; tra una catena e l'altra non passa niente.
  */
 import {
+  AGE_CURVES,
   BAND_NAMES,
   BAND_ORDER,
   BAND_WIDTH,
   BW_EFF_MAX,
   BW_EFF_MIN,
+  DEFAULT_AGE,
+  DEFAULT_GENDER,
   CHAINS,
   ENDURANCE,
   ENDURANCE_BAND_ENDS,
   EXERCISE_MAX,
   EXERCISES,
   LIMITS,
-  MIN_ROOF_GAP_KG,
+  MIN_AGE,
   NO_BAND_NAME,
   REF_KG,
   TOTAL_MAX,
@@ -33,6 +36,7 @@ import {
   type EnduranceRule,
   type EntryRule,
   type ExerciseId,
+  type Gender,
   type LoadKind,
   type LoadStep,
   type Measure,
@@ -48,6 +52,18 @@ export interface LevelRecord {
   /** Ripetizioni, secondi o kg secondo la voce. */
   value: number;
   bodyweightKg?: number | null;
+  /**
+   * Genere dell'atleta ed età compiuta nel giorno del record (v4, ticket 56). Non sono salvati sul record: li mette
+   * `withAthlete` dal profilo e dalla data del record. Senza, vale un uomo di 30 anni: tutti i moltiplicatori a 1.
+   */
+  gender?: Gender | null;
+  ageYears?: number | null;
+}
+
+/** Chi è l'atleta per il calcolo: genere ed età in un certo giorno. */
+export interface Athlete {
+  gender?: Gender | null;
+  ageYears?: number | null;
 }
 
 export interface ChainScore<R extends LevelRecord = LevelRecord> {
@@ -111,7 +127,8 @@ export interface EnduranceBest<R extends LevelRecord = LevelRecord> {
 }
 
 /** Un utente nella classifica di un esercizio di Endurance. */
-export interface EnduranceEntry<K = string> {
+/** `gender` e `ageYears` (v4): dell'atleta nel giorno del record; senza, uomo di 30 anni. */
+export interface EnduranceEntry<K = string> extends Athlete {
   /** Chi è (di solito l'id dell'utente). */
   key: K;
   reps: number;
@@ -175,20 +192,79 @@ export function validateBodyweight(kg: number): boolean {
 /** Peso usato in curve e normalizzazioni: quello del record, limitato a 45–115 kg. */
 export const effectiveBodyweight = (kg: number) => Math.min(BW_EFF_MAX, Math.max(BW_EFF_MIN, kg));
 
-function curveKg(c: Curve, bw: number): number {
-  if ('fixed' in c) return c.fixed;
-  let kg = c.k * Math.pow(bw / (c.ref ?? REF_KG), c.exp) - (c.total ? bw : 0);
-  if (c.min !== undefined) kg = Math.max(c.min, kg);
-  if (c.max !== undefined) kg = Math.min(c.max, kg);
+/** Moltiplicatore di una curva d'età: in linea retta tra i punti, fermo al primo e all'ultimo. Senza età vale 30 anni. */
+export function ageMultiplier(curve: keyof typeof AGE_CURVES, ageYears: number | null | undefined): number {
+  const pts = AGE_CURVES[curve];
+  const age = typeof ageYears === 'number' && Number.isFinite(ageYears) ? ageYears : DEFAULT_AGE;
+  if (age <= pts[0][0]) return pts[0][1];
+  for (let i = 1; i < pts.length; i++) {
+    const [a1, m1] = pts[i - 1];
+    const [a2, m2] = pts[i];
+    if (age <= a2) return m1 + ((age - a1) / (a2 - a1)) * (m2 - m1);
+  }
+  return pts[pts.length - 1][1];
+}
+
+/**
+ * Età compiuta in un giorno (`YYYY-MM-DD…`) da una data di nascita (`YYYY-MM-DD`): anni interi, come sui documenti.
+ * null se una delle due manca o non è una data.
+ */
+export function ageOn(birthDate: string | null | undefined, day: string | null | undefined): number | null {
+  const b = /^(\d{4})-(\d{2})-(\d{2})/.exec(birthDate ?? '');
+  const d = /^(\d{4})-(\d{2})-(\d{2})/.exec(day ?? '');
+  if (!b || !d) return null;
+  const years = Number(d[1]) - Number(b[1]) - (d[2] + d[3] < b[2] + b[3] ? 1 : 0);
+  return years >= 0 ? years : null;
+}
+
+export type BirthDateError = 'missing' | 'invalid' | 'too-young';
+
+/**
+ * Controllo di una data di nascita scritta dall'utente (`YYYY-MM-DD`) rispetto a oggi: deve esserci, essere una data
+ * vera tra il 1900 e oggi, e dare almeno `MIN_AGE` anni (sotto i 14 non ci si registra: Michael, 23 dicembre 2026).
+ */
+export function birthDateError(birthDate: string | null | undefined, today: string): BirthDateError | null {
+  if (!birthDate) return 'missing';
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(birthDate);
+  if (!m) return 'invalid';
+  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  if (d.getUTCMonth() !== Number(m[2]) - 1 || d.getUTCDate() !== Number(m[3]) || birthDate < '1900-01-01' || birthDate > today) return 'invalid';
+  const age = ageOn(birthDate, today);
+  return age === null ? 'invalid' : age < MIN_AGE ? 'too-young' : null;
+}
+
+/**
+ * I record con genere ed età dell'atleta: il genere è quello del profilo, l'età quella compiuta nel giorno di ogni
+ * record (`dayOf`), così un record non cambia valore col passare degli anni e i record di prima della v4 prendono la
+ * loro età vera (Michael, 23 dicembre 2026). Senza data di nascita o senza data del record: 30 anni.
+ */
+export function withAthlete<R extends LevelRecord>(records: readonly R[], profile: { gender?: Gender | null; birthDate?: string | null }, dayOf: (r: R) => string | null | undefined,
+): (R & { gender: Gender | null; ageYears: number | null })[] {
+  return records.map((r) => ({ ...r, gender: profile.gender ?? null, ageYears: ageOn(profile.birthDate, dayOf(r)) }));
+}
+
+const genderOf = (a: Athlete | null | undefined): Gender => (a?.gender === 'F' ? 'F' : DEFAULT_GENDER);
+
+function curveKg(c: Curve, bw: number, athlete: Athlete | null | undefined): number {
+  const f = genderOf(athlete) === 'F' ? c.f : undefined;
+  const base = (f?.k ?? c.k) * Math.pow(bw / (c.ref ?? REF_KG), f?.exp ?? c.exp) * (f?.mult ?? 1) * ageMultiplier('strength', athlete?.ageYears);
+  let kg = base - (c.total ? bw : 0);
+  const min = f?.min ?? c.min;
+  const max = f?.max ?? c.max;
+  if (max !== undefined) kg = Math.min(max, kg);
+  if (min !== undefined) kg = Math.max(min, kg);
   return kg;
 }
 
-/** Soglie in kg di un passo a carico per un peso corporeo: l'ultima è il tetto, mai a meno di 5 kg dalla precedente. */
-function stepThresholds(step: LoadStep, bodyweightKg: number): number[] {
+/**
+ * Soglie in kg di un passo a carico per un atleta: ognuna almeno `gap` kg sopra la precedente, il tetto (l'ultima)
+ * almeno `roofGap`. Così chi è leggero, o non più giovane, non resta fermo a una soglia che non cresce (v4).
+ */
+function stepThresholds(step: LoadStep, bodyweightKg: number, athlete?: Athlete | null): number[] {
   const bw = effectiveBodyweight(bodyweightKg);
-  const t = step.curves.map((c) => curveKg(c, bw));
+  const t = step.curves.map((c) => curveKg(c, bw, athlete));
   const last = t.length - 1;
-  t[last] = Math.max(t[last - 1] + MIN_ROOF_GAP_KG, t[last]);
+  for (let i = 1; i <= last; i++) t[i] = Math.max(t[i - 1] + (i === last ? step.roofGap : step.gap), t[i]);
   return t;
 }
 
@@ -196,14 +272,14 @@ function stepThresholds(step: LoadStep, bodyweightKg: number): number[] {
  * Soglie in kg della voce a carico di una catena (zavorra o massimale) per un peso corporeo, dalla prima al tetto.
  * Serve alla pagina ("ti mancano 3 kg") e alla tabella di verifica.
  */
-export function loadThresholds(chainId: ChainId, bodyweightKg: number): number[] {
+export function loadThresholds(chainId: ChainId, bodyweightKg: number, athlete?: Athlete | null): number[] {
   const step = CHAIN_BY_ID.get(chainId)?.steps.find((s): s is LoadStep => s.kind === 'load');
   if (!step) throw new Error(`La catena ${chainId} non ha una voce a carico`);
-  return stepThresholds(step, bodyweightKg);
+  return stepThresholds(step, bodyweightKg, athlete);
 }
 
-function loadPoints(step: LoadStep, value: number, bodyweightKg: number): number {
-  const t = stepThresholds(step, bodyweightKg);
+function loadPoints(step: LoadStep, value: number, bodyweightKg: number, athlete: Athlete): number {
+  const t = stepThresholds(step, bodyweightKg, athlete);
   if (value < t[0] - EPS) return 0;
   const last = step.segments.length - 1;
   let i = 0;
@@ -227,6 +303,12 @@ function rangePoints(steps: readonly RangeStep[], value: number, factor: number)
 
 /** Fattore di normalizzazione `(peso/60)^esp`, col peso limitato a 45–115 kg; 1 senza peso o senza esponente. */
 const bodyweightFactor = (exp: number | null, bw: number | null | undefined) => (exp === null || bw == null ? 1 : Math.pow(effectiveBodyweight(bw) / REF_KG, exp));
+
+/**
+ * Fattore di genere ed età di un valore a ripetizioni o secondi (v4): `1 / (genere × età)`. Uomo di 30 anni: 1. Per
+ * una donna o per chi è fuori dai 25–40 anni è più di 1: la stessa prestazione avanza di più dentro il passo.
+ */
+const athleteFactor = (female: number, curve: keyof typeof AGE_CURVES, athlete: Athlete) => 1 / ((genderOf(athlete) === 'F' ? female : 1) * ageMultiplier(curve, athlete.ageYears));
 
 const usesBodyweight = (entry: EntryRule) => entry.measure === 'kg' || entry.bodyweight;
 
@@ -265,12 +347,12 @@ export function recordPoints(record: LevelRecord): number | null {
   if (entry.measure === 'kg') {
     if (bw == null) return null;
     const step = steps.find((s): s is LoadStep => s.kind === 'load');
-    return step ? loadPoints(step, record.value, bw) : 0;
+    return step ? loadPoints(step, record.value, bw, record) : 0;
   }
   return rangePoints(
     steps.filter((s): s is RangeStep => s.kind === 'range'),
     record.value,
-    bodyweightFactor(entry.norm, bw),
+    bodyweightFactor(entry.norm, bw) * athleteFactor(entry.female, entry.age, record),
   );
 }
 
@@ -362,8 +444,9 @@ function enduranceRule(id: EnduranceId): EnduranceRule {
  * dell'Endurance (push up 0,42, dip 0,32, trazioni 0,48, muscle up 0,25). Un record senza peso (v2) vale come a
  * 60 kg: fattore 1.
  */
-export function enduranceEquivalent(id: EnduranceId, reps: number, bodyweightKg: number | null | undefined): number {
-  return reps * bodyweightFactor(enduranceRule(id).norm, bodyweightKg);
+export function enduranceEquivalent(id: EnduranceId, reps: number, bodyweightKg: number | null | undefined, athlete: Athlete = {}): number {
+  const rule = enduranceRule(id);
+  return reps * bodyweightFactor(rule.norm, bodyweightKg) * athleteFactor(rule.female, rule.age, athlete);
 }
 
 /**
@@ -378,7 +461,7 @@ export function enduranceBest<R extends LevelRecord>(records: readonly R[]): Rec
     let best: EnduranceBest<R> | null = null;
     for (const r of records) {
       if (r.chainId !== rule.chainId || r.entry !== rule.entry || recordPoints(r) === null) continue;
-      const equivalent = enduranceEquivalent(rule.id, r.value, r.bodyweightKg);
+      const equivalent = enduranceEquivalent(rule.id, r.value, r.bodyweightKg, r);
       if (best === null || equivalent > best.equivalent + EPS) best = { record: r, reps: r.value, bodyweightKg: r.bodyweightKg ?? null, equivalent };
     }
     out[rule.id] = best;
@@ -401,7 +484,7 @@ function enduranceBand(percent: number): BandId {
  *   Un utente solo, o tutti con lo stesso valore: 100%.
  */
 export function enduranceRanking<K>(id: EnduranceId, entries: readonly EnduranceEntry<K>[]): EnduranceStanding<K>[] {
-  const rows = entries.map((e) => ({ ...e, bodyweightKg: e.bodyweightKg ?? null, equivalent: enduranceEquivalent(id, e.reps, e.bodyweightKg) }));
+  const rows = entries.map((e) => ({ ...e, bodyweightKg: e.bodyweightKg ?? null, equivalent: enduranceEquivalent(id, e.reps, e.bodyweightKg, e) }));
   rows.sort((a, b) => {
     if (Math.abs(a.equivalent - b.equivalent) > EPS) return b.equivalent - a.equivalent;
     const wa = a.bodyweightKg ?? REF_KG;

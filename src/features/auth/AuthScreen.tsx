@@ -3,12 +3,14 @@ import { Link } from 'react-router-dom';
 import { LangSwitch } from '../../app/LangSwitch';
 import { langAfterSignIn } from '../../app/langAccount';
 import { useToast } from '../../app/toast';
+import { BirthDateField, GenderSelect, birthDateMessage } from '../../components/AthleteFields';
 import { MainCategorySelect } from '../../components/MainCategoryFields';
 import { PlaceFields, type PlaceValue } from '../../components/PlaceFields';
 import { UI_TEXT } from '../../components/text';
 import { Field, PageTitle, PasswordField, Seg, usePageTitle } from '../../components/ui';
 import { lang, langChoiceVisible, langChosen } from '../../lib/lang';
-import type { MainCategory } from '../../lib/levels';
+import { todayStr } from '../../lib/dates';
+import { birthDateError, type Gender, type MainCategory } from '../../lib/levels';
 import { ITALY, placeError, placeOf } from '../../lib/places';
 import { recovery, supabase } from '../../lib/supabase';
 import { TERM } from '../../lib/terms';
@@ -78,7 +80,10 @@ export function AuthScreen({ invite }: { invite?: string }) {
   const [place, setPlace] = useState<PlaceValue>({ country: ITALY, province: '' });
   // categoria principale (ticket 53): da lì vengono livello e busto; nessuna già scelta, la decide chi si iscrive
   const [mainCategory, setMainCategory] = useState<MainCategory | ''>('');
-  const [errors, setErrors] = useState<{ email?: string; password?: string; name?: string; place?: 'country' | 'province'; mainCategory?: string }>({});
+  // genere e data di nascita (ticket 56): entrano nel calcolo dei punti; sotto i 14 anni non ci si registra
+  const [gender, setGender] = useState<Gender | ''>('');
+  const [birthDate, setBirthDate] = useState('');
+  const [errors, setErrors] = useState<{ email?: string; password?: string; name?: string; place?: 'country' | 'province'; mainCategory?: string; gender?: string; birthDate?: string }>({});
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<Msg | null>(null);
   const [cooldown, startCooldown] = useCooldown();
@@ -118,9 +123,11 @@ export function AuthScreen({ invite }: { invite?: string }) {
       if (!name.trim()) e.name = T.enterName;
       e.place = placeError(place.country, place.province) ?? undefined;
       if (!mainCategory) e.mainCategory = T.enterMainCategory;
+      if (!gender) e.gender = T.enterGender;
+      e.birthDate = birthDateMessage(birthDateError(birthDate, todayStr()));
     }
     setErrors(e);
-    return !e.email && !e.password && !e.name && !e.place && !e.mainCategory;
+    return !e.email && !e.password && !e.name && !e.place && !e.mainCategory && !e.gender && !e.birthDate;
   };
 
   const resend = async () => {
@@ -153,7 +160,7 @@ export function AuthScreen({ invite }: { invite?: string }) {
           password,
           options: {
             emailRedirectTo: location.origin,
-            data: { display_name: name.trim(), ...placeOf(place.country, place.province), main_category: mainCategory, ...(langChosen && { lang }) },
+            data: { display_name: name.trim(), ...placeOf(place.country, place.province), main_category: mainCategory, gender, birth_date: birthDate, ...(langChosen && { lang }) },
           },
         });
         if (error) setMsg({ ok: false, text: authMessage(error) });
@@ -310,6 +317,13 @@ export function AuthScreen({ invite }: { invite?: string }) {
                       error={errors.mainCategory}
                       hint={UI_TEXT.mainCategoryHint}
                       onChange={(v) => (setMainCategory(v), errors.mainCategory && setErrors({ ...errors, mainCategory: undefined }))}
+                    />
+                    <GenderSelect value={gender} error={errors.gender} onChange={(v) => (setGender(v), errors.gender && setErrors({ ...errors, gender: undefined }))} />
+                    <BirthDateField
+                      value={birthDate}
+                      error={errors.birthDate}
+                      hint={T.athleteHint}
+                      onChange={(v) => (setBirthDate(v), errors.birthDate && setErrors({ ...errors, birthDate: undefined }))}
                     />
                   </>
                 )}

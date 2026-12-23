@@ -16,11 +16,13 @@ it('level_stages nel database coincide con le regole del motore v3', () => {
   const block = [...sql.matchAll(/insert into public\.level_stages[^;]*;/g)].at(-1)?.[0];
   expect(block, 'insert in level_stages').toBeTruthy();
   expect(block).toContain('(sub_id, stage, min_value, max_value, min_exclusive, whole, uses_bodyweight)');
+  const raised = sql.indexOf('update public.level_stages set max_value = 500 where max_value = 400;') > sql.lastIndexOf('insert into public.level_stages');
   const rows = [...block!.matchAll(/\('([^']+)', '([^']+)', ([\d.]+), ([\d.]+), (true|false), (true|false), (true|false)\)/g)].map((m) => ({
     chainId: m[1],
     entry: m[2],
     min: Number(m[3]),
-    max: Number(m[4]),
+    // la 0033 alza a 500 kg tutte le voci che erano a 400, con un `update` dopo l'ultimo `insert`
+    max: Number(m[4]) === 400 && raised ? 500 : Number(m[4]),
     minExclusive: m[5] === 'true',
     whole: m[6] === 'true',
     usesBodyweight: m[7] === 'true',

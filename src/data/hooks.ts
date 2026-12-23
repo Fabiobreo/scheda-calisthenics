@@ -1,3 +1,4 @@
+import { useRankingGender } from '../app/rankingGender';
 import { useMutation, useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { useRepo, useScope } from '../app/session';
@@ -7,7 +8,7 @@ import { enqueue, netDown, newId, pendingFor, queue, QUEUE_FORMAT, type QueueOp 
 import { enduranceToSave, scoreToSave } from './scoreSync';
 import { DATA_TEXT } from './text';
 import { todayStr } from '../lib/dates';
-import { categoryLevel, enduranceBestRows, levelScores, levelSummary, mainCategoryOf, SECTIONS, type LevelRecord } from '../lib/levels';
+import { categoryLevel, enduranceBestRows, levelScores, levelSummary, mainCategoryOf, SECTIONS, withAthlete, type LevelRecord } from '../lib/levels';
 import { schemeOf, type CopyStep } from '../lib/share';
 import type {
   CatalogExercise,
@@ -18,6 +19,7 @@ import type {
   LevelRecordInput,
   LevelRecordRow,
   PlanChanges,
+  Profile,
   ProfilePatch,
   PlanItem,
   RankingMetric,
@@ -373,14 +375,25 @@ export type LevelRow = LevelRecordRow & LevelRecord;
  */
 export function useLevel() {
   const lr = useLevelRecords();
+  // genere e data di nascita (v4, ticket 56): del profilo che si sta guardando, il mio o quello di un atleta
+  const profile = useProfile();
   const computed = useMemo(() => {
-    const records = toLevelRecords(lr.data ?? []);
+    const records = toLevelRecords(lr.data ?? [], profile.data);
     return { summary: levelSummary(records), records };
-  }, [lr.data]);
-  return { ...computed, isLoading: lr.isLoading, error: lr.data ? null : lr.error };
+  }, [lr.data, profile.data]);
+  return { ...computed, isLoading: lr.isLoading || profile.isLoading, error: lr.data ? null : lr.error };
 }
 
-const toLevelRecords = (rows: LevelRecordRow[]): LevelRow[] => rows.map((r) => ({ ...r, chainId: r.subId, entry: r.stage }));
+/**
+ * I record pronti per il motore, con genere ed età dell'atleta: il genere dal profilo, l'età quella compiuta nel
+ * giorno di ogni record. Senza profilo (non ancora letto, o senza dati): uomo di 30 anni.
+ */
+const toLevelRecords = (rows: LevelRecordRow[], profile?: Pick<Profile, 'gender' | 'birthDate'> | null): LevelRow[] =>
+  withAthlete(
+    rows.map((r) => ({ ...r, chainId: r.subId, entry: r.stage })),
+    profile ?? {},
+    (r) => r.date,
+  );
 
 /**
  * Tiene allineati i punti sul server (`level_scores`, ticket 38) e i migliori record di Endurance (`endurance_bests`,
@@ -394,6 +407,8 @@ export function useScoreSync() {
   const { repo, userId, readOnly } = useScope();
   const qc = useQueryClient();
   const records = useLevelRecords();
+  // i punti si scrivono solo col profilo letto: senza genere ed età sarebbero quelli di un uomo di 30 anni
+  const profile = useProfile();
   const saved = useQuery({ queryKey: useKey(K.levelScore), queryFn: () => repo.getLevelScore(), enabled: !readOnly });
   const bests = useQuery({ queryKey: useKey(K.enduranceBests), queryFn: () => repo.listEnduranceBests(), enabled: !readOnly });
   const down = useSyncExternalStore(netDown.subscribe, netDown.get);
@@ -402,15 +417,15 @@ export function useScoreSync() {
   const tried = useRef<string | null>(null);
   const triedEndurance = useRef<string | null>(null);
   const fresh = (q: { status: string; fetchStatus: string }) => q.status === 'success' && q.fetchStatus === 'idle';
-  const ready = !readOnly && !down && !pending && fresh(records) && fresh(saved);
-  const readyEndurance = !readOnly && !down && !pending && fresh(records) && fresh(bests);
+  const ready = !readOnly && !down && !pending && fresh(records) && fresh(saved) && fresh(profile);
+  const readyEndurance = !readOnly && !down && !pending && fresh(records) && fresh(bests) && fresh(profile);
   // tornata la rete si può riprovare
   useEffect(() => {
     if (down) tried.current = triedEndurance.current = null;
   }, [down]);
   useEffect(() => {
     if (!ready) return;
-    const next = scoreToSave(levelScores(levelSummary(toLevelRecords(records.data ?? []))), saved.data ?? null);
+    const next = scoreToSave(levelScores(levelSummary(toLevelRecords(records.data ?? [], profile.data))), saved.data ?? null);
     if (!next) return;
     const sig = `${userId}:${JSON.stringify(next)}`;
     if (tried.current === sig) return;
@@ -424,10 +439,10 @@ export function useScoreSync() {
         /* senza rete o rifiutato: si riprova al prossimo cambiamento dei record o al ritorno della rete */
       },
     );
-  }, [ready, records.data, saved.data, repo, userId, qc]);
+  }, [ready, records.data, profile.data, saved.data, repo, userId, qc]);
   useEffect(() => {
     if (!readyEndurance) return;
-    const local = enduranceBestRows(toLevelRecords(records.data ?? []));
+    const local = enduranceBestRows(toLevelRecords(records.data ?? [], profile.data));
     const { save, remove } = enduranceToSave(local, bests.data ?? []);
     if (!save.length && !remove.length) return;
     const sig = `${userId}:${JSON.stringify([save, remove])}`;
@@ -443,7 +458,7 @@ export function useScoreSync() {
         /* come per i punti: si riprova al prossimo cambiamento o al ritorno della rete */
       },
     );
-  }, [readyEndurance, records.data, bests.data, repo, userId, qc]);
+  }, [readyEndurance, records.data, profile.data, bests.data, repo, userId, qc]);
 }
 
 /**
@@ -482,15 +497,18 @@ const RANKING_STALE = 60_000;
 /** I 5 riquadri (Amici, Provincia, Regione, Nazione, Mondo) di una metrica: posizione e partecipanti. */
 export function useRankingOverview(metric: RankingMetric) {
   const repo = useRepo();
-  return useQuery({ queryKey: [...useKey(K.ranking), 'overview', metric], queryFn: () => repo.rankingOverview(metric), staleTime: RANKING_STALE });
+  // tutti, solo uomini o solo donne: la scelta fatta nei riquadri (ticket 56)
+  const gender = useRankingGender();
+  return useQuery({ queryKey: [...useKey(K.ranking), 'overview', metric, gender], queryFn: () => repo.rankingOverview(metric, gender), staleTime: RANKING_STALE });
 }
 
 /** Una classifica con le righe (tutte, fino a 100; oltre, le prime 100 e i vicini). `scope` null = nessuna aperta. */
 export function useRanking(scope: RankingScope | null, metric: RankingMetric) {
   const repo = useRepo();
+  const gender = useRankingGender();
   return useQuery({
-    queryKey: [...useKey(K.ranking), scope, metric],
-    queryFn: () => repo.ranking(scope!, metric),
+    queryKey: [...useKey(K.ranking), scope, metric, gender],
+    queryFn: () => repo.ranking(scope!, metric, gender),
     enabled: scope !== null,
     staleTime: RANKING_STALE,
   });

@@ -1,4 +1,4 @@
-import type { EnduranceBestRow, EnduranceId, LevelScores } from '../lib/levels';
+import type { EnduranceBestRow, EnduranceId, Gender, LevelScores } from '../lib/levels';
 import type {
   CatalogExercise,
   CoachLink,
@@ -56,9 +56,10 @@ export interface Repo {
   /** percentuale e posizione di Endurance di un utente (io, un mio atleta, chiunque abbia un nome); null se non si può */
   endurancePlaces(userId: string): Promise<Record<EnduranceId, EndurancePlace | null> | null>;
   /** una classifica: posizione, partecipanti e le righe intorno */
-  ranking(scope: RankingScope, metric: RankingMetric): Promise<Ranking>;
+  /** `gender`: solo uomini o solo donne (ticket 56); null o assente = la classifica unica. */
+  ranking(scope: RankingScope, metric: RankingMetric, gender?: Gender | null): Promise<Ranking>;
   /** i 5 ambiti di una metrica in una chiamata, senza le righe */
-  rankingOverview(metric: RankingMetric): Promise<Record<RankingScope, RankingPlace>>;
+  rankingOverview(metric: RankingMetric, gender?: Gender | null): Promise<Record<RankingScope, RankingPlace>>;
 
   // Home social (ticket 39). Di un altro utente arrivano solo nome, livello e ciò che condivide.
   /** persone per nome (almeno 2 caratteri, al massimo 20) */

@@ -21,6 +21,7 @@ export const PRIVACY_TEXT = texts({
       "Email e password dell'account (la password è salvata cifrata: non la leggiamo).",
       "Il nome che scegli, la nazione e, in Italia, la provincia (da cui si ricava la regione). Li indichi tu da un elenco: l'app non legge la posizione del telefono.",
       'Esercizi, allenamenti registrati, programma e note.',
+      "Genere e data di nascita: servono al calcolo dei punti, che tiene conto dell'età che avevi nel giorno di ogni record. Per usare l'app servono almeno 14 anni.",
       'Record di livello, col peso corporeo dove la formula del punteggio lo richiede.',
       'I punteggi del livello calcolati dai tuoi record.',
       'Il collegamento con un trainer, se lo usi.',
@@ -34,11 +35,11 @@ export const PRIVACY_TEXT = texts({
 
     whoSeesTitle: 'Chi vede cosa',
     whoSees: [
-      '**Solo tu**: email, allenamenti, programma, note, peso corporeo e i record che non condividi.',
+      '**Solo tu**: email, data di nascita, allenamenti, programma, note, peso corporeo e i record che non condividi. Il genere non compare da nessuna parte, ma chi apre la classifica dei soli uomini o delle sole donne vede in quale delle due sei.',
       "**Tutti gli iscritti all'app**, nelle classifiche, cercandoti per nome o aprendo il tuo profilo o il tuo link: il nome che scegli, il luogo (nazione e, in Italia, provincia e regione) se l'hai indicato, la categoria principale che scegli e il tuo livello in quella categoria, i tuoi punti (Skill, Basi, Street lifting, Power lifting e ogni esercizio), la percentuale e la posizione nell'Endurance, per esercizio e in media (mai le ripetizioni né il peso) e la tua posizione nelle classifiche del mondo, della tua nazione, regione e provincia. Tutti i profili sono visibili così: non c'è un profilo privato. Il nome lo scegli alla registrazione e lo cambi da Account: non serve quello vero. Se lo cancelli nessuno ti trova per nome e in classifica compari come «Atleta senza nome», con livello e punti.",
       '**Le persone che accetti**: per seguirti serve sempre una richiesta, e la accetti o la rifiuti tu, una per una. Chi hai accettato vede in più i record che condividi (esercizio, valore, data: mai il peso corporeo), le tue novità, gli allenamenti che condividi e il fatto che lo hai superato in classifica. I record si condividono da soli quando migliorano il punteggio: lo spegni da Account, o record per record.',
-      '**Il trainer che colleghi**, finché resta collegato: nome, luogo, allenamenti, programma, record e peso dentro i record. Lo scolleghi quando vuoi da Account.',
-      '**Nessun altro iscritto**, nemmeno le persone che accetti: il peso corporeo e i record che non condividi.',
+      '**Il trainer che colleghi**, finché resta collegato: nome, luogo, genere e data di nascita, allenamenti, programma, record e peso dentro i record. Lo scolleghi quando vuoi da Account.',
+      '**Nessun altro iscritto**, nemmeno le persone che accetti: la data di nascita, il peso corporeo e i record che non condividi.',
       '**Chi blocchi** (o chi ti blocca) non ti trova nella ricerca, non apre il tuo profilo, non può seguirti e non vede la tua riga in classifica.',
     ],
     whoSeesNote:
@@ -69,6 +70,7 @@ export const PRIVACY_TEXT = texts({
       'Your account email and password (the password is stored encrypted: we can’t read it).',
       'The name you choose, your country and, in Italy, your province (which gives your region). You pick them from a list: the app doesn’t read your phone’s location.',
       'Exercises, logged workouts, program and notes.',
+      'Your gender and date of birth: they are used to calculate your points, which take into account how old you were on the day of each record. You need to be at least 14 to use the app.',
       'Level records, with your bodyweight where the scoring formula needs it.',
       'Your level scores, calculated from your records.',
       'The link with a coach, if you use one.',
@@ -82,11 +84,11 @@ export const PRIVACY_TEXT = texts({
 
     whoSeesTitle: 'Who sees what',
     whoSees: [
-      '**Only you**: your email, workouts, program, notes, bodyweight and the records you don’t share.',
+      '**Only you**: your email, date of birth, workouts, program, notes, bodyweight and the records you don’t share. Your gender isn’t shown anywhere, but anyone opening the men-only or women-only leaderboard sees which of the two you are in.',
       '**Everyone on the app**, in the leaderboards, by searching for your name or opening your profile or your link: the name you choose, your location (country and, in Italy, province and region) if you’ve set it, the main category you choose and your level in that category, your points (Skills, Basics, Street lifting, Powerlifting and each exercise), your percentage and rank in Endurance, per exercise and on average (never your reps or weight) and your rank in the world, country, region and province leaderboards. All profiles are visible this way: there’s no private profile. You choose your name when you sign up and can change it in Account: it doesn’t have to be your real one. If you delete it, nobody finds you by name and you show up on the leaderboards as “Unnamed athlete”, with your level and points.',
       '**The people you accept**: following you always takes a request, and you accept or decline each one. People you’ve accepted also see the records you share (exercise, value, date: never your bodyweight), your activity, the workouts you share and the fact that you’ve passed them in the leaderboards. Records are shared automatically when they improve your score: you can turn this off in Account, or record by record.',
-      '**The coach you link**, as long as you stay linked: your name, location, workouts, program, records and the bodyweight in your records. You can unlink anytime from Account.',
-      '**No other user**, not even the people you accept: your bodyweight and the records you don’t share.',
+      '**The coach you link**, as long as you stay linked: your name, location, gender and date of birth, workouts, program, records and the bodyweight in your records. You can unlink anytime from Account.',
+      '**No other user**, not even the people you accept: your date of birth, your bodyweight and the records you don’t share.',
       '**People you block** (or who block you) can’t find you in search, open your profile, follow you or see your row in the leaderboards.',
     ],
     whoSeesNote:

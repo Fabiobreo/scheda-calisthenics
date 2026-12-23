@@ -39,6 +39,7 @@ import {
   ENDURANCE,
   enduranceMean,
   mainCategoryOf,
+  withAthlete,
   enduranceBestRows,
   enduranceOfMetric,
   enduranceRanking,
@@ -48,6 +49,7 @@ import {
   POINT_METRICS,
   validateRecord,
   type EnduranceId,
+  type Gender,
   type LevelScores,
   type PointMetric,
 } from '../lib/levels';
@@ -66,7 +68,12 @@ const fail = (message: string): never => {
 // ---------------------------------------------------------------------------------------------------------
 // Conti sul mondo (quello che sul server fanno tabelle derivate e funzioni SQL)
 
-const engineRecords = (u: DemoUser) => u.records.map((r) => ({ ...r, chainId: r.subId, entry: r.stage }));
+const engineRecords = (u: DemoUser) =>
+  withAthlete(
+    u.records.map((r) => ({ ...r, chainId: r.subId, entry: r.stage })),
+    u,
+    (r) => r.date,
+  );
 
 /** Punti v3 di un utente, dal motore. */
 const scoresOf = (u: DemoUser): LevelScores => levelScores(levelSummary(engineRecords(u)));
@@ -103,18 +110,21 @@ function card(w: DemoWorld, viewer: string, id: string): PersonCard {
 }
 
 /** Classifica di Endurance di un esercizio su tutti gli utenti (come `endurance_standings`). */
-function enduranceStandings(w: DemoWorld, id: EnduranceId) {
-  const entries = w.users.flatMap((u) => {
+/** `gender`: solo quel gruppo, con minimo e massimo del gruppo (migration 0034); chi non l'ha indicato è tra gli uomini. */
+const inGender = (u: DemoUser, gender?: Gender | null) => !gender || (u.gender ?? 'M') === gender;
+
+function enduranceStandings(w: DemoWorld, id: EnduranceId, gender?: Gender | null) {
+  const entries = w.users.filter((u) => inGender(u, gender)).flatMap((u) => {
     const best = enduranceBestRows(engineRecords(u)).find((b) => b.exercise === id);
     return best ? [{ key: u.id, reps: best.reps, bodyweightKg: best.bodyweightKg, recordedAt: Date.parse(best.recordedAt) }] : [];
   });
   return enduranceRanking(id, entries);
 }
 
-function enduranceOf(w: DemoWorld, userId: string): Record<EnduranceId, EndurancePlace | null> {
+function enduranceOf(w: DemoWorld, userId: string, gender?: Gender | null): Record<EnduranceId, EndurancePlace | null> {
   const out = {} as Record<EnduranceId, EndurancePlace | null>;
   for (const e of ENDURANCE) {
-    const s = enduranceStandings(w, e.id).find((x) => x.key === userId);
+    const s = enduranceStandings(w, e.id, gender).find((x) => x.key === userId);
     out[e.id] = s ? { percent: s.percent, position: s.rank, participants: s.of } : null;
   }
   return out;
@@ -132,7 +142,7 @@ function personScores(w: DemoWorld, u: DemoUser): PersonScores | null {
  * di Endurance) nell'ambito; a pari punti stessa posizione (Endurance: mai pari); righe = chi ha un nome e non è
  * bloccato, più me; si mostrano le prime 100 e le 2 sopra e sotto di me.
  */
-function ranking(w: DemoWorld, me: string, scope: RankingScope, metric: RankingMetric, withRows: boolean): Ranking {
+function ranking(w: DemoWorld, me: string, scope: RankingScope, metric: RankingMetric, withRows: boolean, gender?: Gender | null): Ranking {
   const meU = userOf(w, me);
   const inScope = (u: DemoUser): boolean | null => {
     if (scope === 'mondo') return true;
@@ -148,16 +158,16 @@ function ranking(w: DemoWorld, me: string, scope: RankingScope, metric: RankingM
   const src = metric === 'endurance'
     ? // tutta l'Endurance: la media per difetto delle 4 percentuali, a pari media stessa posizione (migration 0032)
       w.users.map((u) => {
-        const score = enduranceMean(enduranceOf(w, u.id))?.percent ?? 0;
+        const score = enduranceMean(enduranceOf(w, u.id, gender))?.percent ?? 0;
         return { u, score, k: -score };
       }).filter((x) => x.score > 0)
     : end
-    ? enduranceStandings(w, end).map((s) => ({ u: userOf(w, s.key), score: s.percent, k: s.rank }))
+    ? enduranceStandings(w, end, gender).map((s) => ({ u: userOf(w, s.key), score: s.percent, k: s.rank }))
     : w.users.map((u) => {
         const score = metricValue(scoresOf(u), metric as PointMetric);
         return { u, score, k: -score };
       }).filter((x) => x.score > 0);
-  const rows = src.filter((x) => inScope(x.u)).sort((a, b) => a.k - b.k || a.u.id.localeCompare(b.u.id));
+  const rows = src.filter((x) => inScope(x.u) && inGender(x.u, gender)).sort((a, b) => a.k - b.k || a.u.id.localeCompare(b.u.id));
   const mine = rows.find((x) => x.u.id === me);
   const position = mine ? 1 + rows.filter((x) => x.k < mine.k).length : null;
   const place: RankingPlace = { scope, metric, available: true, position, participants: rows.length, score: mine?.score ?? null };
@@ -236,7 +246,7 @@ export function createDemoRepo(w: DemoWorld, userId: string): Repo {
   const repo: Repo = {
     async getProfile() {
       const x = u();
-      return { displayName: x.displayName, isTrainer: x.isTrainer, country: x.country, province: x.province, region: regionOf(x), shareRecords: x.shareRecords, mainCategory: x.mainCategory } satisfies Profile;
+      return { displayName: x.displayName, isTrainer: x.isTrainer, country: x.country, province: x.province, region: regionOf(x), shareRecords: x.shareRecords, mainCategory: x.mainCategory, gender: x.gender, birthDate: x.birthDate } satisfies Profile;
     },
     async updateProfile(patch) {
       const x = u();
@@ -248,6 +258,8 @@ export function createDemoRepo(w: DemoWorld, userId: string): Repo {
       if (x.country !== 'IT') x.province = null;
       if (patch.shareRecords !== undefined) x.shareRecords = patch.shareRecords;
       if (patch.mainCategory !== undefined) x.mainCategory = patch.mainCategory;
+      if (patch.gender !== undefined) x.gender = patch.gender;
+      if (patch.birthDate !== undefined) x.birthDate = patch.birthDate;
     },
     async deleteAccount() {
       fail(DEMO_TEXT.noDelete);
@@ -305,13 +317,13 @@ export function createDemoRepo(w: DemoWorld, userId: string): Repo {
       if (id !== me && !coached && (target.displayName === null || blockedWith(w, me, id))) return null;
       return enduranceOf(w, id);
     },
-    async ranking(scope, metric) {
-      return ranking(w, me, scope, metric, true);
+    async ranking(scope, metric, gender) {
+      return ranking(w, me, scope, metric, true, gender);
     },
-    async rankingOverview(metric) {
+    async rankingOverview(metric, gender) {
       return Object.fromEntries(
         RANKING_SCOPES.map((s) => {
-          const { rows: _rows, ...place } = ranking(w, me, s, metric, false);
+          const { rows: _rows, ...place } = ranking(w, me, s, metric, false, gender);
           return [s, place];
         }),
       ) as Record<RankingScope, RankingPlace>;

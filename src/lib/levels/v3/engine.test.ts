@@ -4,8 +4,10 @@ import {
   CHAINS,
   ENDURANCE,
   EXERCISES,
-  MIN_ROOF_GAP_KG,
   RULES_VERSION,
+  ageMultiplier,
+  ageOn,
+  birthDateError,
   chainRule,
   enduranceAverage,
   enduranceBest,
@@ -25,6 +27,7 @@ import {
   sectionPoints,
   totalLevelOf,
   validateRecord,
+  withAthlete,
   type BandId,
   type ChainId,
   type EnduranceEntry,
@@ -39,7 +42,9 @@ const pts = (chainId: ChainId, entry: string, value: number, bw: number | null =
 
 // ---------------------------------------------------------------------------------------------------------
 // Formule Excel delle Zavorre (PDF del 6/12), trascritte alla lettera e indipendenti dal motore. Unica correzione:
-// i dip liberi a 0,35 (Michael, 7/12; è anche il valore della formula Excel del PDF).
+// i dip liberi a 0,35 (Michael, 7/12; è anche il valore della formula Excel del PDF). Dalla v4 (ticket 56, uomo di 30
+// anni): ingresso mai sotto 1 kg (OAP 3), almeno +1 kg tra le soglie e +3 al tetto, tetti di trazioni e dip sui record
+// mondiali (172 e 225, massimi 135 e 200 kg).
 
 const ROUND = (x: number) => Math.sign(x) * Math.round(Math.abs(x));
 const bwe = (a: number) => Math.min(115, Math.max(45, a));
@@ -48,11 +53,11 @@ const { min: MIN, max: MAX } = Math;
 const EXCEL = {
   trazioni(A: number, B: number, C: number, D: number) {
     const w = bwe(A);
-    const E = 66 * (w / 60) ** 0.9 - w;
-    const F = 87 * (w / 60) ** 0.85 - w;
-    const G = 105 * (w / 60) ** 0.82 - w;
-    const H = 124.2 * (w / 60) ** 0.78 - w;
-    const I = MAX(H + 5, MIN(120, 160.5 * (w / 66) ** 0.85 - w));
+    const E = MAX(1, 66 * (w / 60) ** 0.9 - w);
+    const F = MAX(E + 1, 87 * (w / 60) ** 0.85 - w);
+    const G = MAX(F + 1, 105 * (w / 60) ** 0.82 - w);
+    const H = MAX(G + 1, 124.2 * (w / 60) ** 0.78 - w);
+    const I = MAX(H + 3, MIN(135, 172 * (w / 66) ** 0.8 - w));
     return ROUND(
       D >= E
         ? D < F
@@ -71,11 +76,11 @@ const EXCEL = {
   },
   dip(A: number, B: number, C: number, D: number) {
     const w = bwe(A);
-    const E = 66 * (w / 60) ** 0.9 - w;
-    const F = 99 * (w / 60) ** 0.99 - w;
-    const G = 124.2 * (w / 60) ** 0.88 - w;
-    const H = 151.2 * (w / 60) ** 0.8 - w;
-    const I = MAX(H + 5, MIN(170, 207.75 * (w / 66) ** 0.7 - w));
+    const E = MAX(1, 66 * (w / 60) ** 0.9 - w);
+    const F = MAX(E + 1, 99 * (w / 60) ** 0.99 - w);
+    const G = MAX(F + 1, 124.2 * (w / 60) ** 0.88 - w);
+    const H = MAX(G + 1, 151.2 * (w / 60) ** 0.8 - w);
+    const I = MAX(H + 3, MIN(200, 225 * (w / 66) ** 0.72 - w));
     return ROUND(
       D >= E
         ? D < F
@@ -94,11 +99,11 @@ const EXCEL = {
   },
   muscleUp(A: number, B: number, C: number) {
     const w = bwe(A);
-    const D = 3 * (w / 60) ** 1;
-    const E = 69 * (w / 60) ** 0.94 - w;
-    const F = 81 * (w / 60) ** 0.88 - w;
-    const G = 94.2 * (w / 60) ** 0.84 - w;
-    const H = MAX(G + 5, MIN(53, 108 * (w / 66) ** 0.85 - w));
+    const D = MAX(1, 3 * (w / 60) ** 1);
+    const E = MAX(D + 1, 69 * (w / 60) ** 0.94 - w);
+    const F = MAX(E + 1, 81 * (w / 60) ** 0.88 - w);
+    const G = MAX(F + 1, 94.2 * (w / 60) ** 0.84 - w);
+    const H = MAX(G + 3, MIN(53, 108 * (w / 66) ** 0.85 - w));
     return ROUND(
       C >= D
         ? C < E
@@ -115,9 +120,9 @@ const EXCEL = {
   },
   hspu(A: number, B: number, C: number, D: number, E: number, F: number) {
     const w = bwe(A);
-    const G = 3 * (w / 60) ** 1;
-    const H = 78 * (w / 60) ** 0.94 - w;
-    const I = MAX(H + 5, MIN(50, 100.95 * (w / 60) ** 0.88 - w));
+    const G = MAX(1, 3 * (w / 60) ** 1);
+    const H = MAX(G + 1, 78 * (w / 60) ** 0.94 - w);
+    const I = MAX(H + 3, MIN(50, 100.95 * (w / 60) ** 0.88 - w));
     return ROUND(
       F >= G
         ? F < H
@@ -136,8 +141,8 @@ const EXCEL = {
   },
   oap(A: number, B: number, C: number, D: number, E: number, F: number) {
     const w = bwe(A);
-    const G = 6 * (w / 60) ** 1.1;
-    const H = MAX(G + 5, MIN(35, 30 * (w / 60) ** 0.85));
+    const G = MAX(3, 6 * (w / 60) ** 1.1);
+    const H = MAX(G + 3, MIN(35, 30 * (w / 60) ** 0.85));
     const I = (w / 60) ** 0.48;
     const J = (w / 60) ** 1.1;
     return ROUND(
@@ -198,10 +203,10 @@ const EXCEL_TABLE: Record<string, { cases: [string, number][]; points: Record<nu
   trazioni: {
     cases: [['australian', 8], ['ripetizioni', 1], ['ripetizioni', 4], ['ripetizioni', 7], ['zavorra', 10], ['zavorra', 30], ['zavorra', 50], ['zavorra', 80]],
     points: {
-      40: [50, 101, 142, 185, 224, 347, 474, 600],
-      45: [50, 101, 142, 185, 224, 347, 474, 600],
-      60: [55, 101, 151, 200, 220, 318, 427, 567],
-      80: [60, 103, 160, 200, 218, 296, 387, 514],
+      40: [50, 101, 142, 185, 224, 347, 474, 594],
+      45: [50, 101, 142, 185, 224, 347, 474, 594],
+      60: [55, 101, 151, 200, 220, 318, 427, 545],
+      80: [60, 103, 160, 200, 218, 296, 387, 511],
       100: [65, 106, 169, 200, 219, 286, 362, 481],
       115: [68, 107, 175, 200, 221, 281, 350, 459],
       130: [68, 107, 175, 200, 221, 281, 350, 459],
@@ -210,10 +215,10 @@ const EXCEL_TABLE: Record<string, { cases: [string, number][]; points: Record<nu
   dip: {
     cases: [['bench-dip', 10], ['ripetizioni', 1], ['ripetizioni', 5], ['ripetizioni', 10], ['zavorra', 10], ['zavorra', 40], ['zavorra', 70], ['zavorra', 120]],
     points: {
-      40: [49, 101, 140, 189, 218, 349, 479, 600],
-      45: [49, 101, 140, 189, 218, 349, 479, 600],
-      60: [53, 101, 145, 200, 213, 305, 422, 567],
-      80: [57, 102, 151, 200, 211, 275, 365, 521],
+      40: [49, 101, 140, 189, 218, 349, 479, 589],
+      45: [49, 101, 140, 189, 218, 349, 479, 589],
+      60: [53, 101, 145, 200, 213, 305, 422, 549],
+      80: [57, 102, 151, 200, 211, 275, 365, 515],
       100: [60, 103, 156, 200, 210, 260, 320, 477],
       115: [63, 104, 159, 200, 210, 253, 295, 444],
       130: [63, 104, 159, 200, 210, 253, 295, 444],
@@ -222,8 +227,8 @@ const EXCEL_TABLE: Record<string, { cases: [string, number][]; points: Record<nu
   'muscle-up': {
     cases: [['ripetizioni', 1], ['ripetizioni', 3], ['ripetizioni', 5], ['zavorra', 5], ['zavorra', 10], ['zavorra', 20], ['zavorra', 30], ['zavorra', 40]],
     points: {
-      40: [101, 145, 191, 251, 324, 420, 521, 600],
-      45: [101, 145, 191, 251, 324, 420, 521, 600],
+      40: [101, 145, 191, 251, 324, 420, 526, 600],
+      45: [101, 145, 191, 251, 324, 420, 526, 600],
       60: [101, 151, 200, 234, 309, 392, 469, 600],
       80: [103, 156, 200, 216, 293, 369, 437, 502],
       100: [104, 161, 200, 201, 277, 355, 418, 474],
@@ -310,8 +315,8 @@ describe('Basi: le formule Excel di Michael', () => {
 
   it('soglie a 60 kg: i riferimenti del PDF', () => {
     const r = (xs: number[]) => xs.map((x) => Math.round(x * 100) / 100);
-    expect(r(loadThresholds('trazioni', 60))).toEqual([6, 27, 45, 64.2, 88.01]);
-    expect(r(loadThresholds('dip', 60))).toEqual([6, 39, 64.2, 91.2, 134.34]);
+    expect(r(loadThresholds('trazioni', 60))).toEqual([6, 27, 45, 64.2, 99.37]);
+    expect(r(loadThresholds('dip', 60))).toEqual([6, 39, 64.2, 91.2, 150.08]);
     expect(r(loadThresholds('muscle-up', 60))).toEqual([3, 9, 21, 34.2, 39.6]);
     expect(r(loadThresholds('hspu', 60))).toEqual([3, 18, 40.95]);
     expect(r(loadThresholds('oap', 60))).toEqual([6, 30]);
@@ -347,8 +352,8 @@ describe('Basi: le formule Excel di Michael', () => {
         const roof = loadThresholds(chainId, bw).at(-1)!;
         expect(pts(chainId, 'zavorra', roof + 50, bw), `${chainId} a ${bw} kg`).toBe(600);
       }
-    // Tetti massimi: +120 trazioni, +170 dip, +53 muscle up, +50 HSPU, +35 OAP.
-    expect([loadThresholds('trazioni', 115).at(-1), loadThresholds('dip', 115).at(-1), loadThresholds('hspu', 115).at(-1), loadThresholds('oap', 115).at(-1)]).toEqual([120, 170, 50, 35]);
+    // Tetti massimi (v4): +135 trazioni, +200 dip, +50 HSPU, +35 OAP.
+    expect([loadThresholds('trazioni', 115).at(-1), loadThresholds('dip', 115).at(-1), loadThresholds('hspu', 115).at(-1), loadThresholds('oap', 115).at(-1)]).toEqual([135, 200, 50, 35]);
   });
 
   it('ripetizioni: mai sotto lo sblocco del livello, mai sopra il tetto', () => {
@@ -384,7 +389,7 @@ const AT_60: readonly [ChainId, string, number, number][] = [
   ['stacco', 'massimale', 61, 101],
   ['stacco', 'massimale', 86, 201],
   ['stacco', 'massimale', 191, 501],
-  ['stacco', 'massimale', 268, 600],
+  ['stacco', 'massimale', 302, 600],
   ['squat', 'corpo-libero', 20, 100],
   ['squat', 'massimale', 6, 101],
   ['squat', 'massimale', 49, 201],
@@ -482,7 +487,7 @@ describe('punti a 60 kg', () => {
 });
 
 describe('forma delle regole', () => {
-  it('versione 3', () => expect(RULES_VERSION).toBe(3));
+  it('versione 4', () => expect(RULES_VERSION).toBe(4));
 
   it('18 esercizi: 5 Skill, 5 Basi, 4 Power lifting, 4 Endurance, nell’ordine dei grafici', () => {
     const ids = (s: string) => EXERCISES.filter((e) => e.section === s).map((e) => e.id);
@@ -627,12 +632,12 @@ describe('soglie di carico e peso corporeo', () => {
     }
   });
 
-  it('per ogni peso da 30 a 250 kg le soglie crescono e il tetto sta almeno 5 kg sopra la soglia Leggenda', () => {
+  it('per ogni peso da 30 a 250 kg le soglie crescono e il tetto sta almeno 3 kg sopra la soglia Leggenda (5 col bilanciere)', () => {
     for (const id of LOADED)
       for (let bw = 30; bw <= 250; bw++) {
         const t = loadThresholds(id, bw);
         for (let i = 1; i < t.length; i++) expect(t[i], `${id} a ${bw} kg, soglia ${i}`).toBeGreaterThan(t[i - 1]);
-        expect(t[t.length - 1] - t[t.length - 2], `${id} a ${bw} kg`).toBeGreaterThanOrEqual(MIN_ROOF_GAP_KG - 1e-9);
+        expect(t[t.length - 1] - t[t.length - 2], `${id} a ${bw} kg`).toBeGreaterThanOrEqual((['military', 'panca-piana', 'stacco', 'squat'].includes(id) ? 5 : 3) - 1e-9);
       }
   });
 
@@ -645,7 +650,7 @@ describe('soglie di carico e peso corporeo', () => {
       for (const bw of [45, 60, 90, 130]) {
         const entry = chainRule(id)!.entries.find((e) => e.measure === 'kg')!.id;
         let prev = 0;
-        for (let kg = 1; kg <= 400; kg += 1.5) {
+        for (let kg = 1; kg <= 500; kg += 1.5) {
           const p = pts(id, entry, kg, bw);
           expect(p, `${id} ${kg} kg a ${bw} kg`).toBeGreaterThanOrEqual(prev);
           prev = p;
@@ -771,13 +776,13 @@ describe('catene, esercizi e sezioni', () => {
   });
 
   it('Basi (zavorre) è la media dei 5 esercizi, OAP compreso', () => {
-    const z = scoreSection('zavorre', [rec('oap', 'zavorra', 30), rec('trazioni', 'zavorra', 89)]);
+    const z = scoreSection('zavorre', [rec('oap', 'zavorra', 30), rec('trazioni', 'zavorra', 136)]);
     expect(z.exercises.map((e) => e.exerciseId)).toEqual(['trazioni', 'muscle-up', 'oap', 'dip', 'hspu']);
     expect(z.points).toBe(240); // (600 + 600) / 5
   });
 
   it('il generale è Skill + Basi: il Power lifting non conta', () => {
-    const records = [rec('verticale', 'oahs', 30), rec('trazioni', 'zavorra', 89), rec('panca-piana', 'massimale', 200), rec('military', 'massimale', 100)];
+    const records = [rec('verticale', 'oahs', 30), rec('trazioni', 'zavorra', 136), rec('panca-piana', 'massimale', 200), rec('military', 'massimale', 100)];
     const s = levelSummary(records);
     expect(s.skill.points).toBe(120);
     expect(s.zavorre.points).toBe(120);
@@ -920,5 +925,137 @@ describe('inserimento', () => {
     expect(validateRecord({ chainId: 'trazioni', entry: 'boh', value: 1 })).toBe('unknown-entry');
     expect(validateRecord({ chainId: 'boh', entry: 'boh', value: 1 })).toBe('unknown-chain');
     expect(validateRecord(rec('front-lever-pull-up', 'tuck', 3))).toBe('unknown-entry');
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------
+// v4 (ticket 56): genere ed età. Numeri dalle formule di `Aggiornamento 23_12_2026`, rifatti a mano.
+
+describe('v4: genere ed età', () => {
+  const r2 = (xs: number[]) => xs.map((x) => Math.round(x * 10) / 10);
+  const who = (gender: 'M' | 'F', ageYears: number) => ({ gender, ageYears });
+  const p = (chainId: ChainId, entry: string, value: number, bw: number, a: { gender: 'M' | 'F'; ageYears: number }) => Math.round(recordPoints({ chainId, entry, value, bodyweightKg: bw, ...a })!);
+
+  it('curve d\'età: 1 tra 25 e 40 anni, in linea retta tra i punti, ferme agli estremi', () => {
+    for (const age of [25, 30, 40]) for (const c of ['strength', 'balance', 'calisthenics', 'pushup'] as const) expect(ageMultiplier(c, age)).toBe(1);
+    expect(ageMultiplier('strength', 50)).toBeCloseTo(0.88, 10);
+    expect(ageMultiplier('strength', 47.5)).toBeCloseTo(0.91, 10);
+    expect(ageMultiplier('strength', 22)).toBeCloseTo(0.982, 10);
+    expect(ageMultiplier('strength', 10)).toBe(0.85);
+    expect(ageMultiplier('strength', 99)).toBe(0.4);
+    expect(ageMultiplier('balance', 18)).toBe(1);
+    expect(ageMultiplier('calisthenics', 60)).toBeCloseTo(0.48, 10);
+    expect(ageMultiplier('pushup', 80)).toBeCloseTo(0.18, 10);
+    // senza età: 30 anni
+    expect(ageMultiplier('strength', null)).toBe(1);
+  });
+
+  it('senza genere e senza età vale un uomo di 30 anni', () => {
+    for (const [chainId, entry, value] of [['trazioni', 'zavorra', 40], ['planche', 'straddle', 6], ['squat', 'massimale', 120], ['verticale', 'verticale', 40]] as const)
+      expect(recordPoints({ chainId, entry, value, bodyweightKg: 70 })).toBe(recordPoints({ chainId, entry, value, bodyweightKg: 70, gender: 'M', ageYears: 30 }));
+  });
+
+  it('trazioni zavorrate: soglie di donne e master, con l\'ingresso mai sotto 1 kg e almeno +1 kg tra i livelli', () => {
+    expect(r2(loadThresholds('trazioni', 58, who('F', 30)))).toEqual([1, 6.7, 19.1, 32.1, 53.7]);
+    expect(r2(loadThresholds('trazioni', 58, who('F', 50)))).toEqual([1, 2, 9.9, 21.3, 40.3]);
+    expect(r2(loadThresholds('trazioni', 75, who('M', 60)))).toEqual([1, 2.8, 18.3, 34.4, 66]);
+    // 1 kg basta a una donna di 58 kg per entrare in Avanzato; a un uomo di 60 kg ne servono 6
+    expect(p('trazioni', 'zavorra', 1, 58, who('F', 30))).toBe(201);
+    expect(p('trazioni', 'zavorra', 1, 60, who('M', 30))).toBe(0);
+  });
+
+  it('tetti delle donne: i massimi della specifica', () => {
+    const roof = (id: ChainId) => loadThresholds(id, 115, who('F', 30)).at(-1);
+    expect([roof('trazioni'), roof('dip'), roof('oap')]).toEqual([68, 95, 20]);
+    expect(roof('hspu')).toBeLessThanOrEqual(26);
+    // muscle up: a 115 kg la curva resta sotto il massimo di 22 kg, e il tetto è Leggenda + 3
+    expect(roof('muscle-up')).toBeLessThanOrEqual(22);
+    expect([roof('squat'), roof('panca-piana'), roof('stacco'), roof('military')]).toEqual([245, 165, 285, 95]);
+  });
+
+  it('bilanciere: soglie di una donna di 60 kg, e il bilanciere vuoto a 15 kg', () => {
+    // panca: 21 × 0,55 = 11,55; 53 × 0,565; 72 × 0,585; 95 × 0,605; 119 × 0,62; tetto 179,55 × (60/66)^0,72 × 0,655
+    expect(r2(loadThresholds('panca-piana', 60, who('F', 30)))).toEqual([11.6, 29.9, 42.1, 57.5, 73.8, 109.8]);
+    expect(loadThresholds('stacco', 60, who('F', 30))[0]).toBe(15);
+    expect(loadThresholds('military', 60, who('F', 30))[0]).toBe(15);
+    // a 60 anni il bilanciere vuoto scende con l'età, ma non sotto 12 kg (10 le donne)
+    expect(loadThresholds('stacco', 60, who('M', 60))[0]).toBeCloseTo(14.8, 10);
+    expect(loadThresholds('stacco', 60, who('F', 70))[0]).toBe(10);
+  });
+
+  it('ripetizioni: il valore si divide per genere × età, e la voce resta quella del valore inserito', () => {
+    // donna di 60 kg, 3 trazioni: 3 / 0,72 = 4,17 → 101 + (3,17 / 6) × 99
+    expect(p('trazioni', 'ripetizioni', 3, 60, who('F', 30))).toBe(153);
+    expect(p('trazioni', 'ripetizioni', 3, 60, who('M', 30))).toBe(134);
+    // uomo di 50 anni: 3 / 0,88 = 3,41
+    expect(p('trazioni', 'ripetizioni', 3, 60, who('M', 50))).toBe(141);
+    // una trazione vale sempre almeno lo sblocco, anche a 45 kg: nessuna voce dà 0 (Michael, 23/12)
+    expect(p('trazioni', 'ripetizioni', 1, 45, who('M', 30))).toBe(101);
+    expect(p('oap', 'ripetizioni', 1, 50, who('M', 30))).toBe(401);
+  });
+
+  it('skill: fattore di genere per voce; la verticale usa solo la curva dell\'equilibrio', () => {
+    // planche straddle 5 s a 60 kg: uomo 301 + (4/9) × 99 = 345; donna 5 / 0,68 = 7,35 → 371
+    expect(p('planche', 'straddle', 5, 60, who('M', 30))).toBe(345);
+    expect(p('planche', 'straddle', 5, 60, who('F', 30))).toBe(371);
+    // verticale libera 8 s: uguale per uomini e donne; a 60 anni 8 / 0,8 = 10 → 101 + (9/14) × 99
+    expect(p('verticale', 'verticale', 8, 60, who('F', 30))).toBe(p('verticale', 'verticale', 8, 60, who('M', 30)));
+    expect(p('verticale', 'verticale', 8, 60, who('M', 60))).toBe(165);
+  });
+
+  it('push up nel Power lifting: niente peso, genere 0,48 come nell\'Endurance (Michael, 23/12)', () => {
+    expect(p('panca-piana', 'push-up', 10, 60, who('M', 30))).toBe(p('panca-piana', 'push-up', 10, 90, who('M', 30)));
+    // donna: 5 / 0,48 = 10,42 → 10 + (9,42 / 19) × 90
+    expect(p('panca-piana', 'push-up', 5, 60, who('F', 30))).toBe(55);
+  });
+
+  it('Endurance: ripetizioni equivalenti con genere ed età della resistenza', () => {
+    expect(enduranceEquivalent('trazioni', 10, 60, who('F', 30))).toBeCloseTo(10 / 0.58, 10);
+    expect(enduranceEquivalent('push-up', 20, 60, who('F', 30))).toBeCloseTo(20 / 0.48, 10);
+    expect(enduranceEquivalent('dip', 10, 60, who('M', 50))).toBeCloseTo(10 / 0.75, 10);
+    expect(enduranceEquivalent('push-up', 10, 60, who('M', 50))).toBeCloseTo(10 / 0.79, 10);
+    expect(enduranceEquivalent('muscle-up', 5, 60)).toBe(5);
+  });
+
+  it('età nel giorno del record: anni compiuti', () => {
+    expect(ageOn('1990-06-15', '2026-06-14')).toBe(35);
+    expect(ageOn('1990-06-15', '2026-06-15T10:00:00Z')).toBe(36);
+    expect(ageOn(null, '2026-06-15')).toBeNull();
+    expect(ageOn('1990-06-15', null)).toBeNull();
+    expect(ageOn('2030-01-01', '2026-06-15')).toBeNull();
+  });
+
+  it('data di nascita: ci deve essere, deve essere una data vera, e dare almeno 14 anni', () => {
+    expect(birthDateError('', '2026-12-23')).toBe('missing');
+    expect(birthDateError('2001-02-31', '2026-12-23')).toBe('invalid');
+    expect(birthDateError('1899-12-31', '2026-12-23')).toBe('invalid');
+    expect(birthDateError('2027-01-01', '2026-12-23')).toBe('invalid');
+    expect(birthDateError('2012-12-24', '2026-12-23')).toBe('too-young');
+    expect(birthDateError('2012-12-23', '2026-12-23')).toBeNull();
+    expect(birthDateError('1975-03-10', '2026-12-23')).toBeNull();
+  });
+
+  it('withAthlete: genere dal profilo, età dalla data di ogni record; un record vecchio prende la sua età vera', () => {
+    const rows = [
+      { chainId: 'trazioni', entry: 'ripetizioni', value: 5, bodyweightKg: 60, date: '2010-03-01' },
+      { chainId: 'trazioni', entry: 'ripetizioni', value: 5, bodyweightKg: 60, date: '2026-03-01' },
+    ];
+    const out = withAthlete(rows, { gender: 'F', birthDate: '1975-01-01' }, (r) => r.date);
+    expect(out.map((r) => [r.gender, r.ageYears])).toEqual([['F', 35], ['F', 51]]);
+    // a 51 anni le stesse 5 trazioni valgono più che a 35
+    expect(recordPoints(out[1])!).toBeGreaterThan(recordPoints(out[0])!);
+    // senza data di nascita: 30 anni
+    expect(withAthlete(rows, { gender: null, birthDate: null }, (r) => r.date)[0]).toMatchObject({ gender: null, ageYears: null });
+  });
+
+  it('per ogni genere, età e peso le soglie crescono sempre', () => {
+    for (const c of CHAINS.filter((x) => x.steps.some((st) => st.kind === 'load')))
+      for (const gender of ['M', 'F'] as const)
+        for (const age of [14, 20, 30, 45, 60, 75, 90])
+          for (let bw = 40; bw <= 120; bw += 5) {
+            const t = loadThresholds(c.id, bw, who(gender, age));
+            expect(t[0], `${c.id} ${gender} ${age} ${bw}`).toBeGreaterThan(0);
+            for (let i = 1; i < t.length; i++) expect(t[i], `${c.id} ${gender} ${age} ${bw} soglia ${i}`).toBeGreaterThan(t[i - 1]);
+          }
   });
 });

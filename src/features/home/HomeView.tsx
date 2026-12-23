@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { IconSearch } from '../../components/icons';
+import { AthleteChoice } from '../../components/AthleteFields';
 import { MainCategoryChoice } from '../../components/MainCategoryFields';
 import { PlaceForm } from '../../components/PlaceFields';
 import { EmptyPeople, EmptyState, PageTitle, Skeleton } from '../../components/ui';
@@ -84,6 +85,8 @@ export function HomeView() {
       )}
 
       {profile.data && profile.data.mainCategory === null && <MainCategoryChoice />}
+      {/* account nati prima dei punteggi v4 (ticket 56): finché mancano, il calcolo conta un uomo di 30 anni */}
+      {profile.data && (profile.data.gender === null || profile.data.birthDate === null) && <AthleteChoice />}
 
       {requests.length > 0 && (
         <Link className="card home-req" to="/persone">

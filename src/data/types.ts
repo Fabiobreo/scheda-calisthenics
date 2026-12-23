@@ -1,5 +1,5 @@
 import { DATA_TEXT } from './text';
-import type { EnduranceId, ExerciseId, MainCategory, ScoreMetric } from '../lib/levels';
+import type { EnduranceId, ExerciseId, Gender, MainCategory, ScoreMetric } from '../lib/levels';
 
 export interface Profile {
   /** nome mostrato agli altri (es. al trainer); null = non ancora scelto */
@@ -19,6 +19,12 @@ export interface Profile {
    * ancora scelta (account nati prima): vale Skill (`mainCategoryOf`) e la Home invita a sceglierla.
    */
   mainCategory: MainCategory | null;
+  /**
+   * Genere e data di nascita (`YYYY-MM-DD`) per il calcolo dei punti (ticket 56, v4). null = non ancora inseriti
+   * (account nati prima): il motore conta un uomo di 30 anni e la Home invita a inserirli. Nessun altro li vede.
+   */
+  gender: Gender | null;
+  birthDate: string | null;
 }
 
 /** Ciò che l'utente può cambiare del profilo: la regione la decide la provincia. */

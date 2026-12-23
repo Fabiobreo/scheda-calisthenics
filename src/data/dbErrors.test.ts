@@ -9,7 +9,13 @@ import { DB_ERRORS_EN, TOO_MANY_CODES } from './dbErrors.text';
 const MIGRATIONS = import.meta.glob('/supabase/migrations/*.sql', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 
 /** Messaggi che non arrivano mai all'app: controlli che girano solo durante una migration. */
-const ONLY_IN_MIGRATIONS = new Set(['level_stages ha voci che il motore v3 non conosce: decidere che cosa fare dei loro record']);
+const ONLY_IN_MIGRATIONS = new Set([
+  'level_stages ha voci che il motore v3 non conosce: decidere che cosa fare dei loro record',
+  // 0033: controlli sul passaggio alle regole 4
+  'Funzione % cambiata: non ha più "new.rules_version < 3"',
+  'Guardano ancora le regole 3: %',
+  'Non trovo il controllo su endurance_bests.equivalent',
+]);
 
 function raised(): Set<string> {
   const out = new Set<string>();

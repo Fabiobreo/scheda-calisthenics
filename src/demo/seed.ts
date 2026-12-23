@@ -33,6 +33,9 @@ export interface DemoUser {
   province: string | null;
   shareRecords: boolean;
   mainCategory: MainCategory | null;
+  /** genere e data di nascita (ticket 56); chi non li ha vale uomo di 30 anni */
+  gender: 'M' | 'F' | null;
+  birthDate: string | null;
   records: LevelRecordRow[];
   exercises: Exercise[];
   entries: Entry[];
@@ -135,6 +138,10 @@ function user(id: string, displayName: string | null, place: [country: string | 
     province: place[1],
     shareRecords: true,
     mainCategory: 'skill',
+    // tra 25 e 40 anni tutti i moltiplicatori d'età valgono 1; Sara, Elena e Federica sono donne, così la classifica
+    // delle donne non è vuota (ticket 56)
+    gender: id === USER.sara || id === USER.elena || id === USER.federica ? 'F' : 'M',
+    birthDate: '1994-05-12',
     records,
     exercises: [],
     entries: [],
@@ -503,7 +510,7 @@ export function seedWorld(variant: DemoVariant): DemoWorld {
   if (variant === 'vuoto') {
     // appena iscritto: niente nome, niente luogo, niente record né esercizi; gli altri ci sono (per la ricerca)
     // chi è nuovo nella demo non ha ancora scelto la categoria principale: la Home lo invita a farlo
-    w.users.push(user(USER.me, null, [null, null], [], { email: 'nuovo@kalos.demo', mainCategory: null }), trainer(false));
+    w.users.push(user(USER.me, null, [null, null], [], { email: 'nuovo@kalos.demo', mainCategory: null, gender: null, birthDate: null }), trainer(false));
     return w;
   }
 

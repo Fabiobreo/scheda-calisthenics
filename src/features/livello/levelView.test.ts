@@ -140,7 +140,7 @@ describe('testi', () => {
     expect(validationMessage('below-min', tuck)).toBe('Il minimo è 1 s');
     expect(validationMessage('not-integer', tuck)).toBe('Solo numeri interi');
     expect(validationMessage('below-min', zavorra)).toBe('La zavorra deve essere maggiore di 0');
-    expect(validationMessage('above-max', zavorra)).toBe('Il massimo è 400 kg');
+    expect(validationMessage('above-max', zavorra)).toBe('Il massimo è 500 kg');
     expect(validationMessage('below-min', massimale)).toBe('Il massimale deve essere maggiore di 0');
     expect(validationMessage('bodyweight-missing', zavorra)).toBe('Inserisci il tuo peso corporeo');
     expect(validationMessage('bodyweight-out-of-range', zavorra)).toBe('Il peso corporeo va tra 30 e 250 kg');
