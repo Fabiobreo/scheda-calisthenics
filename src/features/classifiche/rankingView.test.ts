@@ -68,8 +68,8 @@ describe('metriche', () => {
 describe('scelta della metrica in due passi', () => {
   const opts = (s: Parameters<typeof sectionOptions>[0]) => sectionOptions(s).map((o) => `${o.metric}=${o.label}`);
 
-  it('prima la sezione: Skill, Fondamentali, Endurance, Street lifting, Power lifting', () => {
-    expect(METRIC_SECTIONS.map((s) => s.label)).toEqual(['Skill', 'Fondamentali', 'Endurance', 'Street lifting', 'Power lifting']);
+  it('prima la sezione: Skill, Basi, Endurance, Street lifting, Power lifting', () => {
+    expect(METRIC_SECTIONS.map((s) => s.label)).toEqual(['Skill', 'Basi', 'Endurance', 'Street lifting', 'Power lifting']);
   });
 
   it('poi "tutta la sezione" o un esercizio, nell\'ordine dei grafici; nel Power lifting il Military per ultimo', () => {
@@ -81,11 +81,11 @@ describe('scelta della metrica in due passi', () => {
       'spinta-dinamica=Spinta dinamica',
       'spinta-statica=Spinta statica',
     ]);
-    // l'OAP sta in Fondamentali (le Zavorre di prima) dal 7/12
+    // l'OAP sta in Basi (le Zavorre di prima) dal 7/12
     expect(opts('zavorre')).toEqual(['zavorre=Tutta la sezione', 'trazioni=Trazioni', 'muscle-up=Muscle up', 'oap=OAP', 'dip=Dip', 'hspu=HSPU']);
     // Endurance: tutta la sezione è la media delle 4 percentuali (ticket 53)
     expect(opts('endurance')).toEqual(['endurance=Tutta la sezione', 'endurance-trazioni=Trazioni', 'endurance-muscle-up=Muscle up', 'endurance-dip=Dip', 'endurance-push-up=Push up']);
-    // Street lifting: esercizi di Fondamentali e lo squat del Power lifting, le stesse classifiche
+    // Street lifting: esercizi di Basi e lo squat del Power lifting, le stesse classifiche
     expect(opts('street-lifting')).toEqual(['street-lifting=Tutta la sezione', 'trazioni=Trazioni', 'muscle-up=Muscle up', 'dip=Dip', 'squat=Squat']);
     expect(opts('altro')).toEqual(['altro=Tutta la sezione', 'panca-piana=Panca piana', 'stacco=Stacco da terra', 'squat=Squat', 'military=Military']);
   });
@@ -116,7 +116,7 @@ describe('scelta della metrica in due passi', () => {
   });
 
   it('la sezione premuta: quella toccata, finché la metrica è una delle sue voci', () => {
-    // le trazioni stanno in Fondamentali, ma scelte dallo Street lifting si resta lì
+    // le trazioni stanno in Basi, ma scelte dallo Street lifting si resta lì
     expect(sectionOf('trazioni')).toBe('zavorre');
     expect(sectionShown('trazioni', null)).toBe('zavorre');
     expect(sectionShown('trazioni', 'street-lifting')).toBe('street-lifting');
@@ -131,8 +131,8 @@ describe('scelta della metrica in due passi', () => {
   it('il nome intero ripete la sezione, ed è diverso per ogni metrica', () => {
     expect(metricTitle('endurance')).toBe('Endurance');
     expect(metricTitle('skill')).toBe('Skill');
-    expect(metricTitle('zavorre')).toBe('Fondamentali');
-    expect(metricTitle('oap')).toBe('Fondamentali · OAP');
+    expect(metricTitle('zavorre')).toBe('Basi');
+    expect(metricTitle('oap')).toBe('Basi · OAP');
     expect(metricTitle('verticale')).toBe('Skill · Verticale');
     expect(metricTitle('endurance-dip')).toBe('Endurance · Dip');
     expect(metricTitle('street-lifting')).toBe('Street lifting');

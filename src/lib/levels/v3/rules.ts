@@ -6,9 +6,9 @@
  * - le risposte di Michael del 7 dicembre 2026 (catene delle skill, esponenti, refusi), che vincono sui PDF;
  * - Power lifting (`altro`): i PDF del 3 dicembre 2026, non toccati dalla revisione.
  *
- * Struttura: 5 sezioni (Skill, Fondamentali, Endurance, Street lifting, Power lifting) → 18 esercizi (le barre della
+ * Struttura: 5 sezioni (Skill, Basi, Endurance, Street lifting, Power lifting) → 18 esercizi (le barre della
  * pagina) → catene di record. Lo Street lifting (ticket 52) non ha esercizi suoi: mette insieme trazioni, muscle up e
- * dip di Fondamentali e lo squat del Power lifting, con gli stessi record e gli stessi punti. Dal ticket 51 (Michael, 21 dicembre 2026) le Zavorre si chiamano Fondamentali e Altro Power lifting: gli
+ * dip di Basi e lo squat del Power lifting, con gli stessi record e gli stessi punti. Dal ticket 51 (Michael, 21 dicembre 2026) le Zavorre si chiamano Fondamentali e Altro Power lifting; dal ticket 54 (Michael, 22 dicembre 2026) Fondamentali diventa Basi, più corto nelle schede: gli
  * identificativi (`zavorre`, `altro`) restano quelli di prima, cambiano solo i nomi che si leggono.
  * Ogni esercizio a punti va da 0 a 600, 100 punti per livello. Qui ci sono solo numeri: il modo di applicarli sta in
  * `engine.ts`.
@@ -41,7 +41,7 @@ export type ChainId =
   | 'stacco'
   | 'squat';
 
-/** Esercizi a punti: le 14 barre di Skill, Fondamentali e Power lifting. */
+/** Esercizi a punti: le 14 barre di Skill, Basi e Power lifting. */
 export type ExerciseId =
   | 'verticale'
   | 'tirata-statica'
@@ -186,7 +186,7 @@ export const BW_EFF_MAX = 115;
 export const MIN_ROOF_GAP_KG = 5;
 
 export const EXERCISE_MAX = 600;
-/** Punteggio generale: Skill + Fondamentali (`zavorre`), ognuna la media dei suoi esercizi. */
+/** Punteggio generale: Skill + Basi (`zavorre`), ognuna la media dei suoi esercizi. */
 export const TOTAL_MAX = 1200;
 
 /**

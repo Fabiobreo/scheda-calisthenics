@@ -64,7 +64,7 @@ export function allChains<R extends LevelRecord>(summary: LevelSummary<R>): Chai
 }
 
 // ---------------------------------------------------------------------------------------------------------
-// Grafici: pentagono di Skill e Fondamentali, triangolo del Power lifting, rombo dell'Endurance
+// Grafici: pentagono di Skill e Basi, triangolo del Power lifting, rombo dell'Endurance
 
 export interface PentagonAxis {
   id: string;
@@ -383,11 +383,11 @@ export function sectionTabs(summary: Record<PointSectionId, { name: string; poin
 
 /**
  * La sezione scelta nella pagina Livello, per busto e testata (feedback di Michael, 7 dicembre 2026): il grado sotto
- * il nome, la percentuale nel cerchio e il busto seguono la sezione. Skill, Fondamentali e Power lifting: livello della
+ * il nome, la percentuale nel cerchio e il busto seguono la sezione. Skill, Basi e Power lifting: livello della
  * sezione e % dentro il livello; Endurance: livello e valore della media delle 4 percentuali.
  */
 export interface SectionFocus {
-  /** Scritta piccola nel cerchio: "Skill", "Fondamentali", "Endurance", "Power lifting". */
+  /** Scritta piccola nel cerchio: "Skill", "Basi", "Endurance", "Power lifting". */
   label: string;
   band: BandId | null;
   /** Grado sotto il nome: "Elite", "Nessuno". */

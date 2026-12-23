@@ -49,7 +49,9 @@ export interface PersonRef {
 /**
  * Profilo di una persona (27 novembre 2026), dal suo nome in classifica, tra le persone o nelle novità. Dal feedback
  * di Michael del 14 dicembre 2026 è disposto come la pagina Livello, e come lei sta fermo: sotto il nome il livello
- * nella sua categoria principale (ticket 53), i punti e il luogo; il busto del SUO livello (ticket 45) accanto al grafico della sezione scelta;
+ * nella sezione che si guarda, i punti e il luogo (si apre sulla sua categoria principale, ticket 53; dal 22 dicembre
+ * 2026 livello, punti e busto seguono la scheda scelta, come nella pagina Livello); il busto del SUO livello (ticket 45)
+ * accanto al grafico della sezione scelta;
  * «Segui» e «Confronta» affiancati; il selettore delle 5 sezioni (il livello di ognuna lo legge il lettore di schermo); una barra per esercizio. Solo
  * le barre scorrono, quando non ci stanno (una tendina aperta, uno schermo basso).
  *
@@ -73,10 +75,13 @@ export function PersonSheet({ person, onClose }: { person: PersonRef; onClose: (
   // `scores` senza `general`: risposta di un database di prima della 0025, come se non avesse punti
   const level = p?.scores && typeof p.scores.general === 'number' ? scoresSummary(p.scores) : null;
   const locked = p ? recordsLockedText(firstName(name), p.card.relation, p.visible) : null;
-  const hero = p ? personHero(p.card, level) : null;
   const isMe = !!p && p.visible && p.card.relation !== 'accepted';
   const canCompare = !!p && !isMe && !!level && hasScores(level);
-  const [section, setSection] = useState<ProfileSectionId>('skill');
+  // si apre sulla sua categoria principale, come la pagina Livello sulla mia; poi vale la scheda toccata
+  const [picked, setSection] = useState<ProfileSectionId | null>(null);
+  const section = picked ?? mainCategoryOf(p?.card.mainCategory);
+  // livello, punti e busto seguono la sezione che si guarda (Michael, 22/12)
+  const hero = p ? personHero(p.card, level, section) : null;
   const [open, setOpen] = useState<string | null>(null);
 
   const [params, setParams] = useSearchParams();
@@ -161,7 +166,7 @@ export function PersonSheet({ person, onClose }: { person: PersonRef; onClose: (
       {profile.isSuccess && !p && <p className="empty">{T.profileGone}</p>}
       {p && level && comparing && (
         <Suspense fallback={<Skeleton inline />}>
-          <CompareView theirs={level} theirMain={mainCategoryOf(p.card.mainCategory)} name={name} section={section} onSection={pick} />
+          <CompareView theirs={level} name={name} section={section} onSection={pick} />
         </Suspense>
       )}
       {p && hero && !comparing && (

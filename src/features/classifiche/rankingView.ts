@@ -11,7 +11,7 @@ import { RANKING_TEXT as T } from './text';
 
 /**
  * Metriche delle classifiche (ticket 42, Power lifting dal 51, Street lifting dal 52): le cinque sezioni, i 14
- * esercizi a punti, i 4 di Endurance. Dal ticket 53 il Generale (Skill + Fondamentali) non c'è più: ogni sezione ha
+ * esercizi a punti, i 4 di Endurance. Dal ticket 53 il Generale (Skill + Basi) non c'è più: ogni sezione ha
  * la sua classifica generale, la media dei suoi esercizi (nell'Endurance la media delle 4 percentuali).
  */
 export const METRICS: readonly RankingMetric[] = SCORE_METRICS;
@@ -25,7 +25,7 @@ export type MetricSection = SectionId;
 /** Le sezioni del primo passo, nell'ordine delle pastiglie. */
 export const METRIC_SECTIONS: readonly { id: MetricSection; label: string }[] = [
   { id: 'skill', label: T.sectionSkill },
-  { id: 'zavorre', label: T.sectionFundamentals },
+  { id: 'zavorre', label: T.sectionBasics },
   { id: 'endurance', label: T.sectionEndurance },
   { id: 'street-lifting', label: T.sectionStreetLifting },
   { id: 'altro', label: T.sectionPowerlifting },
@@ -41,7 +41,7 @@ export const ENDURANCE_SHORT: Record<EnduranceId, string> = T.enduranceShort;
 export const WHOLE_SECTION = T.wholeSection;
 
 /**
- * In quale sezione sta una metrica. Un esercizio sta nella sua sezione (le trazioni in Fondamentali), anche se compare
+ * In quale sezione sta una metrica. Un esercizio sta nella sua sezione (le trazioni in Basi), anche se compare
  * pure nello Street lifting: chi lo sceglie da lì resta nello Street lifting (`sectionShown`).
  */
 export function sectionOf(m: RankingMetric): MetricSection {
@@ -67,7 +67,7 @@ export function sectionOptions(s: MetricSection): MetricOption[] {
 /**
  * La sezione da mostrare premuta: quella toccata per ultima (`chosen`) se la metrica è una delle sue voci, altrimenti
  * la sezione della metrica. Serve allo Street lifting, che mostra esercizi di altre sezioni: scegliendo "Trazioni" da
- * lì non si salta a Fondamentali.
+ * lì non si salta a Basi.
  */
 export function sectionShown(metric: RankingMetric, chosen: MetricSection | null): MetricSection {
   if (chosen && sectionOptions(chosen).some((o) => o.metric === metric)) return chosen;
@@ -91,7 +91,7 @@ export function metricShort(m: RankingMetric): string {
   return EXERCISE_SHORT[m as ExerciseId] ?? m;
 }
 
-/** Nome intero di una metrica, come si legge nelle pastiglie: "Skill", "Endurance", "Fondamentali · OAP", "Endurance · Dip". */
+/** Nome intero di una metrica, come si legge nelle pastiglie: "Skill", "Endurance", "Basi · OAP", "Endurance · Dip". */
 export function metricTitle(m: RankingMetric): string {
   const s = sectionOf(m);
   if (m === s) return metricShort(m);

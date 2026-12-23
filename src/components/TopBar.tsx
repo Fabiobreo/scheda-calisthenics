@@ -75,9 +75,8 @@ function TotalRing({ level, fallback }: { level: RingLevel | null; fallback: str
           {level ? level.percent : '–'}
           {level && <i>%</i>}
         </span>
-        {/* "Endurance" è lunga per il cerchio: va più piccola; "Fondamentali" e "Power lifting" ancora di più, e
-            "Fondamentali" ("Fundamentals") va a capo dopo "Fonda" e l'inglese "Powerlifting" dopo "Power": intere
-            non stanno nel cerchio */}
+        {/* "Endurance" è lunga per il cerchio: va più piccola; "Street lifting" e "Power lifting" ancora di più, e
+            l'inglese "Powerlifting" va a capo dopo "Power": intera non sta nel cerchio */}
         <small className={(level?.label ?? fallback).length > 10 ? 'xlong' : (level?.label ?? fallback).length > 7 ? 'long' : undefined}>
           {softBreak(level?.label ?? fallback)}
         </small>

@@ -3,8 +3,7 @@ import { Link } from 'react-router-dom';
 import { Pentagon } from '../../components/Pentagon';
 import { SectionTabs } from '../../components/SectionTabs';
 import { Skeleton } from '../../components/ui';
-import { useEndurancePlaces, useLevel, useProfile } from '../../data/hooks';
-import { mainCategoryOf, type MainCategory } from '../../lib/levels';
+import { useEndurancePlaces, useLevel } from '../../data/hooks';
 import { LIB_TEXT } from '../../lib/text';
 import { COMPARE_TEXT as T } from './compare.text';
 import { compareHead, compareSection, firstName, hasScores, myScores, type Lead } from './compareView';
@@ -28,13 +27,13 @@ const TABS = PROFILE_SECTIONS.map((s) => ({ id: s.id, name: s.label, aria: s.lab
 /**
  * Confronto tra i miei punti e quelli di una persona (ticket 47), seconda schermata del suo profilo; per tornare c'è
  * la freccia nella testata del foglio. Disposto come il mockup di Michael del 14 dicembre 2026, fermo come il profilo:
- * in cima io e lei, ognuno col livello nella sua categoria principale (ticket 53: il punteggio generale non c'è più); il selettore delle sezioni; le due sagome sovrapposte (la mia
+ * in cima io e lei su una riga, ognuno col livello nella sezione scelta (22 dicembre 2026; il punteggio generale non c'è
+ * più dal ticket 53); il selettore delle sezioni; le due sagome sovrapposte (la mia
  * piena, la sua a contorno) con accanto i punti della sezione e la differenza; una riga per esercizio con i miei
  * punti, i suoi, freccia e differenza, e le due barre sulla scala intera 0–600 (nell'Endurance 0–100%). Solo le righe
  * scorrono. Ogni riga ha la sua frase per il lettore di schermo; i numeri a vista sono nascosti a lui.
  */
-export function CompareView({ theirs, theirMain, name, section, onSection }: { theirs: ScoresSummary; theirMain: MainCategory; name: string; section: ProfileSectionId; onSection: (id: ProfileSectionId) => void }) {
-  const myMain = mainCategoryOf(useProfile().data?.mainCategory);
+export function CompareView({ theirs, name, section, onSection }: { theirs: ScoresSummary; name: string; section: ProfileSectionId; onSection: (id: ProfileSectionId) => void }) {
   const level = useLevel();
   const places = useEndurancePlaces();
   const mine = useMemo(() => scoresSummary(myScores(level.summary, places.data)), [level.summary, places.data]);
@@ -49,7 +48,7 @@ export function CompareView({ theirs, theirMain, name, section, onSection }: { t
           {T.recordsFailed}
         </p>
       ) : (
-        <Body mine={mine} theirs={theirs} myMain={myMain} theirMain={theirMain} name={name} section={section} onSection={onSection} enduranceError={places.isError && !places.data} />
+        <Body mine={mine} theirs={theirs} name={name} section={section} onSection={onSection} enduranceError={places.isError && !places.data} />
       )}
     </div>
   );
@@ -58,8 +57,6 @@ export function CompareView({ theirs, theirMain, name, section, onSection }: { t
 function Body({
   mine,
   theirs,
-  myMain,
-  theirMain,
   name,
   section,
   onSection,
@@ -67,15 +64,13 @@ function Body({
 }: {
   mine: ScoresSummary;
   theirs: ScoresSummary;
-  myMain: MainCategory;
-  theirMain: MainCategory;
   name: string;
   section: ProfileSectionId;
   onSection: (id: ProfileSectionId) => void;
   enduranceError: boolean;
 }) {
   const who = firstName(name);
-  const head = compareHead(mine, theirs, name, myMain, theirMain);
+  const head = compareHead(mine, theirs, name, section);
   const s = compareSection(mine, theirs, section, name);
   const unit = section === 'endurance' ? '' : ` ${LIB_TEXT.pt(0)}`;
   return (
@@ -91,30 +86,18 @@ function Body({
       )}
 
       <p className="sr-only">{head.speech}</p>
+      {/* una riga per parte (Michael, 22/12: «molto più piccoli i due rettangoli»): chi è, e il suo livello nella
+          sezione scelta. Il nome della sezione lo dicono le schede sotto e il riquadro accanto al grafico */}
       <div className="cmp-sides" aria-hidden="true">
         <div className="cmp-side me">
-          <span className="cmp-who">
-            <i className="cmp-key me" />
-            <span>{T.you}</span>
-          </span>
-          <span className="cmp-score stack">
-            <span>
-              <b>{head.mine.level}</b>
-              <em>{head.mine.category}</em>
-            </span>
-          </span>
+          <i className="cmp-key me" />
+          <span className="cmp-who">{T.you}</span>
+          <b className="cmp-lvl">{head.mine.level}</b>
         </div>
         <div className="cmp-side them">
-          <span className="cmp-who">
-            <i className="cmp-key them" />
-            <span>{who}</span>
-          </span>
-          <span className="cmp-score stack">
-            <span>
-              <b>{head.theirs.level}</b>
-              <em>{head.theirs.category}</em>
-            </span>
-          </span>
+          <i className="cmp-key them" />
+          <span className="cmp-who">{who}</span>
+          <b className="cmp-lvl">{head.theirs.level}</b>
         </div>
       </div>
 

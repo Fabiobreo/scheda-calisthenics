@@ -8,7 +8,7 @@
  * avanti io, giù se è avanti lei), niente freccia a parità; e ogni riga ha la sua frase per il lettore di schermo.
  */
 import type { EndurancePlace, PersonScores } from '../../data/types';
-import { categoryLevel, ENDURANCE, enduranceAverage, EXERCISE_MAX, scoredExercises, sectionExercises, type EnduranceId, type MainCategory, type ExerciseId, type LevelSummary, type PointSectionId } from '../../lib/levels';
+import { categoryLevel, ENDURANCE, enduranceAverage, EXERCISE_MAX, scoredExercises, sectionExercises, type EnduranceId, type ExerciseId, type LevelSummary, type PointSectionId } from '../../lib/levels';
 import { ENDURANCE_SHORT, EXERCISE_SHORT, fmtInt } from '../classifiche/rankingView';
 import { barOrder, enduranceScale, exerciseShort, pentagonScale, type PentagonScale } from '../livello/levelView';
 import { COMPARE_TEXT as T } from './compare.text';
@@ -88,15 +88,17 @@ export interface CompareHead {
   speech: string;
 }
 
-/** In cima al confronto: io e lei, ognuno col livello nella propria categoria principale. Il confronto vero è per sezione. */
-export function compareHead(mine: ScoresSummary, theirs: ScoresSummary, name: string, myMain: MainCategory, theirMain: MainCategory): CompareHead {
-  const side = (s: ScoresSummary, main: MainCategory): CompareSide => ({
-    level: categoryLevel(main, s, placesOf(s)).name,
-    category: PROFILE_SECTIONS.find((x) => x.id === main)!.label,
-  });
-  const a = side(mine, myMain);
-  const b = side(theirs, theirMain);
-  return { mine: a, theirs: b, speech: T.headSpeech(a.category, a.level, firstName(name), b.category, b.level) };
+/**
+ * In cima al confronto: io e lei, col livello di ognuno nella sezione che si sta confrontando. Fino al 22 dicembre 2026
+ * c'era il livello di ognuno nella propria categoria principale (ticket 53): Michael, «il confronta deve mostrare la
+ * categoria alla pari e cambiare quando la cambi, così confronti i due utenti sempre per la stessa categoria».
+ */
+export function compareHead(mine: ScoresSummary, theirs: ScoresSummary, name: string, section: ProfileSectionId): CompareHead {
+  const category = PROFILE_SECTIONS.find((x) => x.id === section)!.label;
+  const side = (s: ScoresSummary): CompareSide => ({ level: categoryLevel(section, s, placesOf(s)).name, category });
+  const a = side(mine);
+  const b = side(theirs);
+  return { mine: a, theirs: b, speech: T.headSpeech(category, a.level, firstName(name), b.level) };
 }
 
 // ---------------------------------------------------------------------------------------------------------

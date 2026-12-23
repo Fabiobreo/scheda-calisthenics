@@ -23,7 +23,7 @@ const scoresOf = (records: LevelRecord[]) => levelScores(levelSummary(records));
 const ZERO = zeroScores();
 
 describe('i numeri da salvare', () => {
-  it('sono quelli del riepilogo: generale, Skill, Fondamentali e i 14 esercizi', () => {
+  it('sono quelli del riepilogo: generale, Skill, Basi e i 14 esercizi', () => {
     const summary = levelSummary([TRAZIONI, PLANCHE, VERTICALE]);
     const s = levelScores(summary);
     expect(s.general).toBe(summary.total);
@@ -43,7 +43,7 @@ describe('i numeri da salvare', () => {
     expect(ZERO.rulesVersion).toBe(3);
   });
 
-  it('stanno insieme come vuole il database: Skill e Fondamentali medie per difetto, generale la loro somma', () => {
+  it('stanno insieme come vuole il database: Skill e Basi medie per difetto, generale la loro somma', () => {
     const s = scoresOf([TRAZIONI, PLANCHE, VERTICALE]);
     const avg = (section: string) => Math.floor(EXERCISES.filter((e) => e.section === section).reduce((t, e) => t + s.exercises[e.id], 0) / 5);
     expect(s.skill).toBe(avg('skill'));

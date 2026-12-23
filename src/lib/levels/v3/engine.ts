@@ -91,10 +91,10 @@ export interface SectionScore<R extends LevelRecord = LevelRecord> extends Level
 export interface LevelSummary<R extends LevelRecord = LevelRecord> extends LevelPosition {
   skill: SectionScore<R>;
   zavorre: SectionScore<R>;
-  /** Sezione composta: trazioni, muscle up, dip (Fondamentali) e squat (Power lifting), gli stessi punteggi. */
+  /** Sezione composta: trazioni, muscle up, dip (Basi) e squat (Power lifting), gli stessi punteggi. */
   'street-lifting': SectionScore<R>;
   altro: SectionScore<R>;
-  /** Punteggio generale: Skill + Fondamentali (`zavorre`), 0–1200. Il Power lifting (`altro`) non ci entra. */
+  /** Punteggio generale: Skill + Basi (`zavorre`), 0–1200. Il Power lifting (`altro`) non ci entra. */
   total: number;
   max: number;
 }
@@ -337,7 +337,7 @@ export function scoreSection<R extends LevelRecord>(sectionId: PointSectionId, r
   return { sectionId, points, exercises, scored, ...levelOf(points) };
 }
 
-/** Tutto il riepilogo a punti: le quattro sezioni e il punteggio generale (Skill + Fondamentali, 0–1200). */
+/** Tutto il riepilogo a punti: le quattro sezioni e il punteggio generale (Skill + Basi, 0–1200). */
 export function levelSummary<R extends LevelRecord>(records: readonly R[]): LevelSummary<R> {
   const skill = scoreSection('skill', records);
   const zavorre = scoreSection('zavorre', records);

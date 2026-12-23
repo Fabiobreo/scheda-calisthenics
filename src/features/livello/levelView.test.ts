@@ -182,8 +182,8 @@ describe('celebrazioni', () => {
     expect(msgs).toContain(`Sei ${traz.name} in Trazioni zavorrate`);
     // senza categoria vale Skill, che qui non sale: nessuna riga di sezione
     expect(msgs.some((m) => m.startsWith('Livello '))).toBe(false);
-    // Fondamentali come principale: sale da Nessuno al suo livello, e viene detto per primo
-    expect(celebrations(before, after, 'zavorre')[0]).toBe(`Livello Fondamentali: ${after.zavorre.name}`);
+    // Basi come principale: sale da Nessuno al suo livello, e viene detto per primo
+    expect(celebrations(before, after, 'zavorre')[0]).toBe(`Livello Basi: ${after.zavorre.name}`);
     // l'Endurance non si festeggia qui
     expect(celebrations(before, after, 'endurance')).toEqual(msgs);
   });
@@ -254,14 +254,14 @@ describe('testata e selettore', () => {
     const tabs = sectionTabs(summary, { trazioni: { percent: 80, position: 2, participants: 5 }, dip: { percent: 40, position: 3, participants: 4 } });
     expect(tabs.map((t) => [t.id, t.name, t.level])).toEqual([
       ['skill', 'Skill', 'Nessuno'],
-      ['zavorre', 'Fondamentali', summary.zavorre.name],
+      ['zavorre', 'Basi', summary.zavorre.name],
       // media (80 + 0 + 40 + 0) / 4 = 30: Intermedio
       ['endurance', 'Endurance', 'Intermedio'],
       // le trazioni contano anche qui: un quarto dei loro punti
       ['street-lifting', 'Street lifting', summary['street-lifting'].name],
       ['altro', 'Power lifting', 'Nessuno'],
     ]);
-    expect(tabs[1].aria).toBe(`Fondamentali: ${summary.zavorre.name}, ${summary.zavorre.points} punti su 600`);
+    expect(tabs[1].aria).toBe(`Basi: ${summary.zavorre.name}, ${summary.zavorre.points} punti su 600`);
     expect(tabs[2].aria).toBe('Endurance: Intermedio, media 30%');
     expect(sectionTabs(summary, null)[2]).toMatchObject({ level: 'Nessuno', aria: 'Endurance: nessun record' });
   });
@@ -269,12 +269,12 @@ describe('testata e selettore', () => {
   it('busto e testata seguono la sezione scelta, Power lifting compreso', () => {
     const summary = levelSummary([TRAZIONI_10, ZAVORRA_40]);
     expect(sectionFocus('zavorre', summary, null)).toEqual({
-      label: 'Fondamentali',
+      label: 'Basi',
       band: summary.zavorre.band,
       name: summary.zavorre.name,
       percent: summary.zavorre.percent,
       scope: 'zavorre',
-      aria: `Fondamentali: ${summary.zavorre.percent}% del livello ${summary.zavorre.name}`,
+      aria: `Basi: ${summary.zavorre.percent}% del livello ${summary.zavorre.name}`,
     });
     expect(sectionFocus('skill', summary, null)).toMatchObject({ label: 'Skill', band: null, name: 'Nessuno', percent: 0, aria: 'Skill: nessun livello' });
     // media (80 + 0 + 0 + 0) / 4 = 20: Base

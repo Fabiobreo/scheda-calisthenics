@@ -1183,7 +1183,7 @@ input[type='search']::-webkit-search-cancel-button { filter: grayscale(1) bright
 .total small { font-size: 9.5px; margin-top: 2px; }
 .total .tot-fg { filter: none; }
 .total small.long { font-size: 7.5px; letter-spacing: 0; }
-/* "Fondamentali", "Street lifting", "Power lifting": ancora più piccola e sempre su due righe (in una toccano il
+/* "Basi", "Street lifting", "Power lifting": ancora più piccola e sempre su due righe (in una toccano il
    cerchio: dal ticket 53 il nome della categoria principale sta qui in ogni pagina) */
 .total small.xlong { max-width: 36px; font-size: 7px; line-height: 1.05; letter-spacing: 0; text-align: center; }
 .tabbar { padding: 5px; }
@@ -1297,6 +1297,8 @@ body:not(:has(.timer)) .sheet.ps-fixed { padding-bottom: calc(12px + env(safe-ar
 @media (min-width: 700px) { .sheet.ps-fixed { height: min(100%, 880px); } }
 .ps-top { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); grid-template-rows: minmax(0, 1fr); align-items: stretch; gap: 4px; margin-top: 8px; height: 170px; }
 .sheet.ps-fixed > .ps-top, .sheet.ps-fixed .cmp-top { flex: 1 1 0; height: auto; min-height: 108px; max-height: 210px; }
+/* nel confronto la testata è una riga sola (22 dicembre 2026): lo spazio che avanza va al grafico */
+.sheet.ps-fixed .cmp-top { max-height: 280px; }
 .ps-bust, .ps-chart { min-width: 0; min-height: 0; }
 .ps-none { margin: 0; align-self: center; text-align: center; font-size: 13px; color: var(--muted); }
 .ps-acts { display: flex; gap: 8px; margin-top: 10px; }
@@ -1474,7 +1476,7 @@ body:has(.lv:not(.nested)):not(:has(.timer)) { padding-bottom: calc(var(--tabbar
 }
 .lv.nested .lv-tabs { position: static; background: none; padding-top: 0; }
 .lv-tabs button {
-  /* larghe quanto il loro nome, più una parte uguale dello spazio che resta: "Fondamentali" e "Power lifting" non
+  /* larghe quanto il loro nome, più una parte uguale dello spazio che resta: "Basi" e "Power lifting" non
      stanno in un quarto dello schermo (ticket 51) */
   position: relative; flex: 1 1 auto; min-width: 0; min-height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
   padding: 5px 2px 8px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); cursor: pointer;
@@ -1611,27 +1613,16 @@ input[type='checkbox'] { min-height: 0; padding: 0; }
 .cmp > * { flex: none; }
 .cmp-none { margin-top: 8px; }
 /* in cima io e lei: punti e livello generali; nel mio riquadro, a destra, la differenza */
-.cmp-sides { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin-top: 8px; }
-.cmp-side { min-width: 0; display: flex; flex-direction: column; gap: 3px; padding: 9px 12px 10px; border: 1px solid var(--line); border-radius: var(--r-tile); background: var(--surface2); }
+.cmp-sides { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin-top: 6px; }
+/* una riga: chi è (colore della sua sagoma, nome) e il livello nella sezione scelta, a destra */
+.cmp-side { min-width: 0; display: flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface2); }
 .cmp-side.me { border-color: color-mix(in srgb, var(--gold) 45%, transparent); }
-.cmp-who { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 12px; font-weight: 600; color: var(--muted); }
-.cmp-who > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cmp-gd { margin-left: auto; display: inline-flex; align-items: center; gap: 3px; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
-/* punti · livello su una riga; se non ci stanno (in inglese, a 360 px) il livello va a capo e il puntino, che sta nel
-   margine a sinistra del livello, resta fuori dal riquadro */
-.cmp-score { min-width: 0; font-size: 12.5px; color: var(--muted); overflow: hidden; }
-.cmp-score > span { display: flex; flex-wrap: wrap; align-items: baseline; margin-left: -.9em; }
-.cmp-score > span > * { margin-left: .9em; white-space: nowrap; }
-.cmp-score > span > em::before { content: '·'; display: inline-block; width: .9em; margin-left: -.9em; text-align: center; font-weight: 400; color: var(--muted); }
-/* testata (ticket 53): livello e, sotto, la categoria principale; mai sulla stessa riga, così le due colonne sono uguali */
-.cmp-score.stack > span { display: block; margin-left: 0; }
-.cmp-score.stack > span > * { display: block; margin-left: 0; white-space: normal; }
-.cmp-score.stack > span > em::before { content: none; }
-.cmp-score b { font-family: var(--f-display); font-size: 22px; font-weight: 700; letter-spacing: -.02em; color: var(--fg); font-variant-numeric: tabular-nums; }
-.cmp-score em { font-style: normal; font-weight: 600; color: var(--gold); }
-/* chi è avanti: verde se io, rosso se lei, solo sulla differenza; a parità il grigio dei testi */
-.cmp-gd.up, .cmp-sec-d.up, .cmp-d.up { color: var(--ok); }
-.cmp-gd.down, .cmp-sec-d.down, .cmp-d.down { color: var(--danger); }
+.cmp-who { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 600; color: var(--muted); }
+.cmp-lvl { flex: none; margin-left: auto; font-family: var(--f-display); font-size: 14px; font-weight: 700; letter-spacing: -.01em; color: var(--fg); white-space: nowrap; }
+.cmp-side.me .cmp-lvl { color: var(--gold-hi); }
+
+.cmp-sec-d.up, .cmp-d.up { color: var(--ok); }
+.cmp-sec-d.down, .cmp-d.down { color: var(--danger); }
 .cmp-arrow { flex: none; fill: currentColor; }
 /* quadratino pieno nel metallo (io), tratteggiato nel bianco caldo (lei), come le due sagome */
 .cmp-key { flex: none; display: inline-block; width: 12px; height: 12px; border-radius: 3px; }
@@ -1664,6 +1655,12 @@ input[type='checkbox'] { min-height: 0; padding: 0; }
 .cmp-bars { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
 .cmp-bars .zbar { height: 5px; }
 .cmp-bars .zbar.them i { background: color-mix(in srgb, var(--fg) 55%, transparent); }
+/* schermi bassi (iPhone SE, 667 px): righe più strette, così i cinque esercizi stanno ancora in una schermata */
+@media (max-height: 720px) {
+  .cmp-rows { gap: 6px; }
+  .cmp-row.card { padding: 6px 14px 7px; }
+  .cmp-bars { margin-top: 5px; gap: 3px; }
+}
 /* la sua sagoma nel grafico */
 .penta-other { fill: none; stroke: var(--fg); stroke-width: 1.6; stroke-dasharray: 4 3; stroke-linejoin: round; opacity: .9; }
 .penta-other-dot { fill: var(--surface); stroke: var(--fg); stroke-width: 1.4; }

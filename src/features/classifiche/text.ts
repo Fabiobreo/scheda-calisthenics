@@ -9,7 +9,7 @@ export const RANKING_TEXT = texts({
   it: {
     // rankingView.ts: sezioni ed esercizi delle pastiglie
     sectionSkill: TERM.skills,
-    sectionFundamentals: TERM.fundamentals,
+    sectionBasics: TERM.fundamentals,
     sectionEndurance: TERM.endurance,
     sectionStreetLifting: TERM.streetLifting,
     sectionPowerlifting: TERM.powerlifting,
@@ -84,7 +84,7 @@ export const RANKING_TEXT = texts({
   },
   en: {
     sectionSkill: TERM.skills,
-    sectionFundamentals: TERM.fundamentals,
+    sectionBasics: TERM.fundamentals,
     sectionEndurance: TERM.endurance,
     sectionStreetLifting: TERM.streetLifting,
     sectionPowerlifting: TERM.powerlifting,

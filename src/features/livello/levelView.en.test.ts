@@ -93,12 +93,12 @@ describe('pagina Livello in inglese', () => {
     const tabs = V.sectionTabs(summary, null);
     expect(tabs.map((t) => [t.name, t.level])).toEqual([
       ['Skills', 'None'],
-      ['Fundamentals', summary.zavorre.name],
+      ['Basics', summary.zavorre.name],
       ['Endurance', 'None'],
       ['Street lifting', summary['street-lifting'].name],
       ['Powerlifting', 'None'],
     ]);
-    expect(tabs[1].aria).toBe(`Fundamentals: ${summary.zavorre.name}, ${summary.zavorre.points} of 600 points`);
+    expect(tabs[1].aria).toBe(`Basics: ${summary.zavorre.name}, ${summary.zavorre.points} of 600 points`);
     expect(tabs[2].aria).toBe('Endurance: no records');
     expect(V.sectionFocus('altro', summary, null)).toMatchObject({ label: 'Powerlifting', scope: 'altro', name: 'None', aria: 'Powerlifting: no level' });
     expect(V.sectionFocus('skill', summary, null)).toMatchObject({ label: 'Skills', name: 'None', aria: 'Skills: no level' });

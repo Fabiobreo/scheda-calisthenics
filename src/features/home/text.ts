@@ -36,7 +36,7 @@ export const HOME_TEXT = texts({
 
     // socialView.ts: sezioni del profilo
     sectionSkill: TERM.skills,
-    sectionFundamentals: TERM.fundamentals,
+    sectionBasics: TERM.fundamentals,
     sectionEndurance: TERM.endurance,
     sectionStreetLifting: TERM.streetLifting,
     sectionPowerlifting: TERM.powerlifting,
@@ -95,7 +95,7 @@ export const HOME_TEXT = texts({
     recordsLocked: (name) => `To see ${name}’s records, tap “Follow”.`,
 
     sectionSkill: TERM.skills,
-    sectionFundamentals: TERM.fundamentals,
+    sectionBasics: TERM.fundamentals,
     sectionEndurance: TERM.endurance,
     sectionStreetLifting: TERM.streetLifting,
     sectionPowerlifting: TERM.powerlifting,

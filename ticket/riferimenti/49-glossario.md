@@ -97,7 +97,7 @@ Restano come sono, in tutte e due le lingue: i nomi delle persone, le province, 
 | C10b | Categoria principale | Main category | la sezione scelta dall'utente (registrazione, Account): da lì livello, busto e cerchio in alto |
 | C11 | Totale | Total | |
 | C12 | Skill (sezione) | **Skills** | al plurale perché è un gruppo; la categoria del catalogo (B11) resta "Skill" |
-| C13 | Fondamentali (sezione; "Zavorre" fino al ticket 51) | Fundamentals | rinominata il 21/12/2026 (Michael): "zavorre" confondeva, ci sono zavorre anche in Power lifting. Prima: Weighted |
+| C13 | Basi (sezione; "Zavorre" fino al ticket 51, "Fondamentali" fino al 54) | Basics | rinominata il 22/12/2026 (Michael): "Fondamentali" andava a capo nelle schede delle sezioni. In inglese "Fundamentals" aveva lo stesso difetto. Prima ancora: Zavorre / Weighted |
 | C14 | Endurance | Endurance | |
 | C14b | Street lifting (sezione, dal ticket 52) | Street lifting | trazioni, muscle up, dip e squat: stessi record e punti delle loro sezioni |
 | C15 | Power lifting (sezione; "Altro" fino al ticket 51) | **Powerlifting** | rinominata il 21/12/2026 (Michael): panca, stacco e squat fanno la media, il Military resta fuori. Prima: Other |

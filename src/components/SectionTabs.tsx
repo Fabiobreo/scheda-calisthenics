@@ -10,7 +10,7 @@ export interface SectionTabItem<T extends string> {
 }
 
 /**
- * Selettore delle 5 sezioni (Skill, Fondamentali, Endurance, Street lifting, Power lifting) della pagina Livello, usato
+ * Selettore delle 5 sezioni (Skill, Basi, Endurance, Street lifting, Power lifting) della pagina Livello, usato
  * anche nel profilo di una persona e nel confronto (feedback di Michael del 14 dicembre 2026: "raggruppati come per la
  * pagina livello"). Dal ticket 52 le schede portano solo il nome, su due righe dove serve ("Street / lifting",
  * "Fonda- / mentali"): cinque in una riga non lasciano posto al livello, che si legge già nella testata. Schede

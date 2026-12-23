@@ -200,8 +200,8 @@ describe('novità', () => {
     expect(overtakeMetric(event('overtake', { metric: 'generale' }))).toBeNull();
     expect(newsLine(event('overtake', { metric: 'skill' }))).toEqual({ text: 'ti ha superato in classifica: Skill', action: 'Classifica' });
     expect(newsLine(event('overtake', { metric: 'tirata-statica' })).text).toBe('ti ha superato in classifica: Skill · Tirata statica');
-    expect(newsLine(event('overtake', { metric: 'oap' })).text).toBe('ti ha superato in classifica: Fondamentali · OAP');
-    expect(newsLine(event('overtake', { metric: 'zavorre' })).text).toBe('ti ha superato in classifica: Fondamentali');
+    expect(newsLine(event('overtake', { metric: 'oap' })).text).toBe('ti ha superato in classifica: Basi · OAP');
+    expect(newsLine(event('overtake', { metric: 'zavorre' })).text).toBe('ti ha superato in classifica: Basi');
     expect(newsLine(event('overtake', { metric: 'altro' })).text).toBe('ti ha superato in classifica: Power lifting');
     expect(overtakeMetric(event('overtake', { metric: 'squat' }))).toBe('squat');
     // un sorpasso nato prima del ticket 42, in una categoria della v2: si legge, non si apre
@@ -277,21 +277,29 @@ describe('profilo di una persona', () => {
     // Endurance: la media delle percentuali, (97 + 0 + 30 + 0) / 4 = 31
     expect(personHero({ band: 1, mainCategory: 'endurance' }, someone())).toEqual({ band: 'intermedio', level: 'Intermedio', category: 'Endurance', value: 31, unit: '%' });
     // senza punti: la fascia della sua scheda, nessun numero
-    expect(personHero({ band: 3, mainCategory: 'zavorre' }, null)).toEqual({ band: 'elite', level: 'Elite', category: 'Fondamentali', value: null, unit: 'pt' });
+    expect(personHero({ band: 3, mainCategory: 'zavorre' }, null)).toEqual({ band: 'elite', level: 'Elite', category: 'Basi', value: null, unit: 'pt' });
     expect(personHero({ band: 42 }, null).band).toBe('leggenda');
   });
 
+  it('testata: scelta un\'altra sezione, livello, punti e busto sono quelli di quella sezione (Michael, 22/12)', () => {
+    // la sua principale è Skill (74 punti, Base), ma si guarda lo Street lifting: 192, Intermedio
+    expect(personHero({ band: 0, mainCategory: 'skill' }, someone(), 'street-lifting')).toEqual({ band: 'intermedio', level: 'Intermedio', category: 'Street lifting', value: 192, unit: 'pt' });
+    expect(personHero({ band: 0, mainCategory: 'skill' }, someone(), 'endurance')).toMatchObject({ level: 'Intermedio', category: 'Endurance', value: 31, unit: '%' });
+    // senza punti non c'è niente da scegliere: resta la fascia della scheda, nella categoria principale
+    expect(personHero({ band: 3, mainCategory: 'zavorre' }, null, 'skill')).toMatchObject({ level: 'Elite', category: 'Basi' });
+  });
+
   it('le sezioni col selettore della pagina Livello; il livello della persona in ogni sezione lo dice la scheda a chi ascolta', () => {
-    expect(PROFILE_SECTIONS.map((s) => s.label)).toEqual(['Skill', 'Fondamentali', 'Endurance', 'Street lifting', 'Power lifting']);
+    expect(PROFILE_SECTIONS.map((s) => s.label)).toEqual(['Skill', 'Basi', 'Endurance', 'Street lifting', 'Power lifting']);
     // Endurance: media delle 4 percentuali, per difetto: (97 + 0 + 30 + 0) / 4 = 31, Intermedio
     // Power lifting: (0 + 0 + 420) / 3 = 140, Intermedio
     // Street lifting: (350 + 0 + 0 + 420) / 4 = 192, Intermedio
-    expect(profileTabs(someone()).map((t) => `${t.name} ${t.level}`)).toEqual(['Skill Base', 'Fondamentali Base', 'Endurance Intermedio', 'Street lifting Intermedio', 'Power lifting Intermedio']);
+    expect(profileTabs(someone()).map((t) => `${t.name} ${t.level}`)).toEqual(['Skill Base', 'Basi Base', 'Endurance Intermedio', 'Street lifting Intermedio', 'Power lifting Intermedio']);
     expect(profileTabs(someone())[3].aria).toBe('Street lifting: Intermedio, 192 punti su 600');
     expect(profileTabs(someone())[0].aria).toBe('Skill: Base, 74 punti su 600');
   });
 
-  it('una sezione per volta, con le barre della pagina Livello: Skill e Fondamentali col pentagono', () => {
+  it('una sezione per volta, con le barre della pagina Livello: Skill e Basi col pentagono', () => {
     const skill = profileSection(someone(), 'skill');
     expect(skill.title).toBe('Skill');
     // stessi nomi, testi e ordine delle barre di Livello (spinta statica prima della dinamica); % dentro il livello

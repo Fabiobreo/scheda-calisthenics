@@ -3,7 +3,7 @@ import { ENDURANCE, NO_BAND_NAME, SECTIONS, type BandId, type EnduranceId, type 
 
 /**
  * Categoria principale (ticket 53, decisioni di Michael del 21 dicembre 2026): il punteggio generale Skill +
- * Fondamentali non c'è più; ognuno sceglie una delle cinque sezioni e il livello che si vede di lui (testata, busto,
+ * Basi non c'è più; ognuno sceglie una delle cinque sezioni e il livello che si vede di lui (testata, busto,
  * schede delle persone) è quello di quella sezione. Si sceglie alla registrazione e si cambia da Account
  * (`profiles.main_category`, migration 0032).
  */

@@ -55,17 +55,22 @@ describe('i miei punti nella forma di quelli degli altri', () => {
 });
 
 describe('testata', () => {
-  it('ognuno col livello nella sua categoria principale: il punteggio generale non c\'è più (ticket 53)', () => {
-    // io Skill 240 (Avanzato); lei Power lifting: (300 + 330 + 360) / 3 = 330, Elite
-    const h = compareHead(scores({}, {}, 540, 240, 300), scores({ 'panca-piana': 300, stacco: 330, squat: 360 }, {}, 720), 'Giulia Rossi', 'skill', 'altro');
-    expect(h.mine).toEqual({ level: 'Avanzato', category: 'Skill' });
-    expect(h.theirs).toEqual({ level: 'Elite', category: 'Power lifting' });
-    expect(h.speech).toBe('Categoria principale: tu Skill, Avanzato; Giulia Power lifting, Elite.');
+  it('tutti e due col livello nella sezione che si confronta, e cambia con la sezione (Michael, 22/12)', () => {
+    // io Skill 240 (Avanzato), Power lifting 0; lei Skill 0, Power lifting (300 + 330 + 360) / 3 = 330 (Elite)
+    const me = scores({}, {}, 540, 240, 300);
+    const giulia = scores({ 'panca-piana': 300, stacco: 330, squat: 360 }, {}, 720);
+    const skill = compareHead(me, giulia, 'Giulia Rossi', 'skill');
+    expect(skill.mine).toEqual({ level: 'Avanzato', category: 'Skill' });
+    expect(skill.theirs).toEqual({ level: 'Nessuno', category: 'Skill' });
+    expect(skill.speech).toBe('Livello in Skill: tu Avanzato, Giulia Nessuno.');
+    const power = compareHead(me, giulia, 'Giulia Rossi', 'altro');
+    expect(power.mine).toEqual({ level: 'Nessuno', category: 'Power lifting' });
+    expect(power.theirs).toEqual({ level: 'Elite', category: 'Power lifting' });
   });
 
-  it('Endurance come principale: il livello della media delle percentuali; senza record nessun livello', () => {
+  it('Endurance: il livello della media delle percentuali; senza record nessun livello', () => {
     // (97 + 0 + 30 + 0) / 4 = 31: Intermedio
-    const h = compareHead(scores({}, { trazioni: place(97, 2), dip: place(30, 31) }), scores({}), 'Marco', 'endurance', 'endurance');
+    const h = compareHead(scores({}, { trazioni: place(97, 2), dip: place(30, 31) }), scores({}), 'Marco', 'endurance');
     expect(h.mine).toEqual({ level: 'Intermedio', category: 'Endurance' });
     expect(h.theirs).toEqual({ level: 'Nessuno', category: 'Endurance' });
   });

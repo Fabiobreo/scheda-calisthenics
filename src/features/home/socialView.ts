@@ -150,7 +150,7 @@ export function recordLabel(r: Pick<RecordNews, 'subId' | 'stage' | 'value'>): s
 }
 
 /**
- * Il livello di una persona dai suoi punti (profilo, migration 0025): Skill, Fondamentali, Street lifting e Power
+ * Il livello di una persona dai suoi punti (profilo, migration 0025): Skill, Basi, Street lifting e Power
  * lifting (gli ultimi due dalla media dei loro esercizi, come nel motore; il generale che arriva ancora dal database
  * non si usa più, ticket 53), i 14 esercizi con nome e % nel livello; l'Endurance con percentuale e posizione su tutti gli utenti. Un
  * valore che manca (risposta inattesa) vale 0.
@@ -181,15 +181,18 @@ export function scoresSummary(scores: PersonScores) {
 export type ScoresSummary = ReturnType<typeof scoresSummary>;
 
 /**
- * Testata del profilo: il busto e il livello della persona (non il mio) nella sua categoria principale (ticket 53),
- * col nome della categoria e il valore: i punti della sezione, o la media in percentuale nell'Endurance. Dai punti se
- * arrivano, altrimenti dalla fascia della sua scheda; `value` null quando non ha ancora punti.
+ * Testata del profilo: il busto e il livello della persona (non il mio) nella sezione che si sta guardando (`section`;
+ * Michael, 22 dicembre 2026: «dovrebbe cambiare in base a quello che decidi di vedere»), col nome della sezione e il
+ * valore: i punti della sezione, o la media in percentuale nell'Endurance. Il profilo si apre sulla sua categoria
+ * principale (ticket 53), che è anche la sezione usata senza `section`. Dai punti se arrivano, altrimenti dalla fascia
+ * della sua scheda (che è quella della categoria principale); `value` null quando non ha ancora punti.
  */
 export function personHero(
   card: Pick<PersonCard, 'band' | 'mainCategory'>,
   summary: ScoresSummary | null,
+  section?: SectionId,
 ): { band: BandId; level: string; category: string; value: number | null; unit: 'pt' | '%' } {
-  const main = mainCategoryOf(card.mainCategory);
+  const main = (summary && section) || mainCategoryOf(card.mainCategory);
   const category = PROFILE_SECTIONS.find((s) => s.id === main)!.label;
   const unit = main === 'endurance' ? '%' : 'pt';
   if (summary) {
@@ -205,7 +208,7 @@ export type ProfileSectionId = SectionId;
 /** Le sezioni del profilo, come nella pagina Livello. */
 export const PROFILE_SECTIONS: readonly { id: ProfileSectionId; label: string }[] = [
   { id: 'skill', label: T.sectionSkill },
-  { id: 'zavorre', label: T.sectionFundamentals },
+  { id: 'zavorre', label: T.sectionBasics },
   { id: 'endurance', label: T.sectionEndurance },
   { id: 'street-lifting', label: T.sectionStreetLifting },
   { id: 'altro', label: T.sectionPowerlifting },
@@ -235,7 +238,7 @@ export interface ProfileBar {
 export interface ProfileSection {
   id: ProfileSectionId;
   title: string;
-  /** pentagono (Skill, Fondamentali), rombo (Endurance, Street lifting), triangolo (Power lifting): come nella pagina Livello */
+  /** pentagono (Skill, Basi), rombo (Endurance, Street lifting), triangolo (Power lifting): come nella pagina Livello */
   chart: PentagonScale;
   bars: ProfileBar[];
   /** una riga sotto le barre, dove serve */
@@ -364,7 +367,7 @@ export function newsLine(e: Pick<FeedEvent, 'kind' | 'payload' | 'workoutId'>): 
   }
   if (e.kind === 'workout') return { text: T.sharedWorkout(workoutName(e)), action: e.workoutId ? T.actionView : null };
   if (e.kind === 'overtake') {
-    // il nome della classifica come nelle pastiglie: "Skill", "Skill · Tirata statica", "Fondamentali · OAP"; un
+    // il nome della classifica come nelle pastiglie: "Skill", "Skill · Tirata statica", "Basi · OAP"; un
     // sorpasso nel generale di prima del ticket 53 resta senza nome, come ogni classifica che l'app non conosce
     const m = overtakeMetric(e);
     return m ? { text: T.overtook(metricTitle(m)), action: T.actionLeaderboard } : { text: T.overtookSome, action: null };

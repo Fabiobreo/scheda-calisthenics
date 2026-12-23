@@ -36,11 +36,12 @@ afterEach(() => {
 const place = (percent: number, position: number, participants = 40): EndurancePlace => ({ percent, position, participants });
 
 describe('confronto in inglese', () => {
-  it('testata: la categoria principale di ognuno col suo livello', async () => {
+  it('testata: il livello di tutti e due nella sezione che si confronta', async () => {
     const { compareHead, scores } = await boot();
-    const h = compareHead(scores({}, {}, 540), scores({ squat: 300 }, {}, 720), 'Giulia Rossi', 'zavorre', 'street-lifting');
-    expect(h.mine.category).toBe('Fundamentals');
-    expect(h.speech).toBe(`Main category: you Fundamentals, ${h.mine.level}; Giulia Street lifting, ${h.theirs.level}.`);
+    const h = compareHead(scores({}, {}, 540), scores({ squat: 300 }, {}, 720), 'Giulia Rossi', 'zavorre');
+    expect(h.mine.category).toBe('Basics');
+    expect(h.theirs.category).toBe('Basics');
+    expect(h.speech).toBe(`Level in Basics: you ${h.mine.level}, Giulia ${h.theirs.level}.`);
   });
 
   it('righe a punti: nomi brevi del glossario e "tied"', async () => {
@@ -48,7 +49,7 @@ describe('confronto in inglese', () => {
     const me = scores({ verticale: 250, 'tirata-statica': 120, trazioni: 250 }, {}, 400, 94, 50);
     const marco = scores({ verticale: 310, 'tirata-statica': 120, trazioni: 310 }, {}, 620, 176, 62);
     const z = compareSection(me, marco, 'zavorre', 'Marco Bianchi');
-    expect(z.title).toBe('Fundamentals');
+    expect(z.title).toBe('Basics');
     expect(z.rows[0].speech).toBe('Pull-ups: you 250 points, Marco 310, 60 behind.');
     const s = compareSection(me, marco, 'skill', 'Marco');
     expect(s.rows[1]).toMatchObject({ label: 'Static pull', diff: 'tied' });

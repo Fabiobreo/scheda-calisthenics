@@ -201,6 +201,7 @@ Skill, Fondamentali (ex Zavorre), Endurance, Street lifting, Power lifting (ex A
 | 51 | [Power lifting (ex Altro) e Fondamentali (ex Zavorre)](51-power-lifting-e-fondamentali.md) | Full-stack | M | pubblicato il 21/12 (8f7213d); migration `0030` provata su PGlite; informativa da rileggere (Fabio) |
 | 52 | [Categoria Street lifting](52-street-lifting.md) | Full-stack | M | pubblicato il 21/12 (74f4972); migration 0031 |
 | 53 | [Via il Generale: categoria principale e classifica generale per categoria](53-categoria-principale.md) | Full-stack + PO | L | pubblicato il 21/12 (871d4b7); migration `0032` provata su PGlite; informativa da rileggere (Fabio) |
+| 54 | [Basi, livello del profilo per categoria, Confronta alla pari e compatto](54-basi-profilo-confronta.md) | Frontend | S | fatto il 23/12 sul ramo `ticket-54-basi-profilo-confronta`, non committato |
 
 ### Ordine e rilasci
 

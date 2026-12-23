@@ -2,12 +2,12 @@
  * Il contratto tra il motore v3 e il database (ticket 42, migration 0025). Nessuna regola nuova: punti, livelli e
  * percentuali vengono tutti dal motore (`v3/`); qui si decide solo come si scrivono e come si chiamano sul server.
  *
- * - `level_scores`: generale, Skill, Fondamentali (`zavorre`) e i 14 esercizi a punti, una colonna ciascuno
+ * - `level_scores`: generale, Skill, Basi (`zavorre`) e i 14 esercizi a punti, una colonna ciascuno
  *   (`scoreColumn`); il Power lifting (`altro`, media di panca, stacco e squat) lo calcola il database da solo
  *   (colonna generata, migration 0030): l'app non lo scrive e non lo legge;
  * - `endurance_bests`: il miglior record di ognuno dei 4 esercizi di Endurance, con le ripetizioni equivalenti che
  *   il server usa per percentuale e posizione (gli stessi conti di `enduranceRanking`);
- * - le metriche delle classifiche (`SCORE_METRICS`): generale, Skill, Fondamentali, Street lifting, Power lifting, i 14 esercizi, i 4
+ * - le metriche delle classifiche (`SCORE_METRICS`): generale, Skill, Basi, Street lifting, Power lifting, i 14 esercizi, i 4
  *   di Endurance;
  * - i limiti di `level_stages` (`stageLimits`), che un test confronta con l'ultima migration.
  */
@@ -20,7 +20,7 @@ import { enduranceAverage, enduranceBest, entryOptions, levelOf, sectionPoints, 
 
 /**
  * Punteggi a punti salvati o calcolati: generale (0–1200), le quattro sezioni (0–600), i 14 esercizi (0–600). Il
- * generale (Skill + Fondamentali) dal ticket 53 non si mostra più e non ha una classifica nell'app: resta qui perché
+ * generale (Skill + Basi) dal ticket 53 non si mostra più e non ha una classifica nell'app: resta qui perché
  * l'app continua a scriverlo in `level_scores`, per le app non aggiornate.
  */
 export type PointMetric = 'generale' | PointSectionId | ExerciseId;
@@ -92,9 +92,9 @@ export interface LevelScores {
   general: number;
   /** Media dei 5 esercizi di Skill, per difetto (0–600). */
   skill: number;
-  /** Media dei 5 esercizi di Fondamentali, per difetto (0–600). */
+  /** Media dei 5 esercizi di Basi, per difetto (0–600). */
   zavorre: number;
-  /** I 14 esercizi a punti (Skill, Fondamentali, Power lifting), 0–600 l'uno. */
+  /** I 14 esercizi a punti (Skill, Basi, Power lifting), 0–600 l'uno. */
   exercises: Record<ExerciseId, number>;
   rulesVersion: number;
 }

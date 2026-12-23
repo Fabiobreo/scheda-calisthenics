@@ -93,7 +93,7 @@ export function RankingBoard({ metric, onMetric, onOpen, profile }: {
 }
 
 /**
- * La metrica in due passi: le 5 sezioni (Skill · Fondamentali · Endurance · Street lifting · Power lifting) e,
+ * La metrica in due passi: le 5 sezioni (Skill · Basi · Endurance · Street lifting · Power lifting) e,
  * dentro la sezione scelta, "Tutta la sezione" o un esercizio. Lo Street lifting mostra esercizi di altre sezioni: la
  * sezione premuta è quella toccata per ultima, finché la metrica è una delle sue voci (`sectionShown`). Tornando su una sezione si ritrova l'ultimo esercizio scelto lì.
  * Sono due gruppi di bottoni con lo stato premuto: si usano col Tab e si leggono col lettore di schermo.
