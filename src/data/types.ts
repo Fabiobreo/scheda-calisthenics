@@ -164,6 +164,12 @@ export interface Scheme {
   weight: number;
   /** secondi di recupero tra le serie; 0 = niente timer */
   rest: number;
+  /**
+   * Schema libero del trainer (ticket 57): "MAV 2 (125) + 2×1r 135–140". C'è solo quando l'app non lo riconosce per
+   * intero (`parseScheme`): allora si mostra questo, e serie, ripetizioni e peso qui sopra sono un segnaposto (1 serie
+   * da 1). Il recupero è vero, se il testo lo dice.
+   */
+  text?: string | null;
 }
 
 export interface PlanItem {
@@ -187,7 +193,25 @@ export interface Program {
   id: string;
   name: string;
   weeks: number;
+  /** etichette del ciclo (ticket 57), senza logica: "3", "Forza"; null = non indicate */
+  mesocycle: string | null;
+  macrocycle: string | null;
   updatedAt: string;
+}
+
+/** Ciò che il trainer può cambiare di una scheda modello. */
+export type ProgramPatch = Partial<Pick<Program, 'name' | 'weeks' | 'mesocycle' | 'macrocycle'>>;
+
+/** Una scheda assegnata a un atleta: nome ed etichette sono quelli di quando è stata assegnata. */
+export interface Assignment {
+  id: string;
+  trainerId: string | null;
+  programName: string;
+  mesocycle: string | null;
+  macrocycle: string | null;
+  /** lunedì della prima settimana (YYYY-MM-DD) */
+  startDate: string;
+  weeks: number;
 }
 
 /** Esercizio di una scheda modello: voce del catalogo oppure nome personalizzato. */

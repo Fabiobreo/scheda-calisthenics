@@ -9,7 +9,8 @@
  * Varianti, dall'indirizzo al caricamento della pagina:
  * - nessun parametro (o `?demo=atleta`): un atleta con record in tutte le sezioni, programma, amici e novità;
  * - `?demo=vuoto`: utente appena iscritto, senza nome, luogo, record né esercizi;
- * - `?demo=trainer`: un trainer con 3 atleti collegati a livelli diversi e due schede modello;
+ * - `?demo=trainer`: un trainer con 3 atleti collegati a livelli diversi e tre schede modello; Marco è alla quinta
+ *   settimana su sei di «Peaking», coi suoi riscontri (vista Master, ticket 57);
  * - `?demo=errore`: i dati dell'atleta, ma ogni lettura fallisce (stati di errore).
  * Al ricaricamento si riparte dai dati iniziali.
  */

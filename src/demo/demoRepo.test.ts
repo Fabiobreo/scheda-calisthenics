@@ -50,7 +50,11 @@ describe('demo: dati di partenza', () => {
     const coach = createDemoRepo(w, w.me);
     expect((await coach.getProfile()).isTrainer).toBe(true);
     expect((await coach.listLinks()).length).toBe(3);
-    expect((await coach.listPrograms()).length).toBe(2);
+    expect((await coach.listPrograms()).length).toBe(3);
+    // Marco è alla quinta settimana su sei, col lunedì già registrato e la sesta ancora da scrivere (vista Master, ticket 57)
+    const marco = createDemoRepo(w, USER.marco);
+    expect(await marco.listAssignments()).toMatchObject([{ programName: 'Scheda 3 «Peaking»', weeks: 6, mesocycle: '3', macrocycle: '1' }]);
+    expect((await marco.listPlan()).filter((p) => p.scheme.text).length).toBeGreaterThan(5);
     const athlete = createDemoRepo(w, USER.andrea);
     expect((await athlete.listPlan()).length).toBeGreaterThan(0);
   });

@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup 57 · Vista «Master» del trainer (solo desktop)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Mockup statico (23 dicembre 2026): stessi token di src/styles.css, Notte e oro. Non è codice dell'app: serve a
+   decidere la direzione. Riprende il foglio «Master» che i trainer usano oggi su Excel: righe = esercizi divisi per
+   giorno, colonne = settimane, in ogni cella schema, nota e riscontro dell'atleta. La barra laterale e la testata sono
+   quelle dell'app, ridisegnate a occhio dallo schermo: la proposta è la griglia. Nome dell'atleta di esempio; schemi e
+   riscontri presi dal foglio vero. Vista a 1440 px: colonna dell'esercizio ferma, le settimane scorrono in orizzontale. */
+:root {
+  --bg: #0b0b0d; --surface: #161618; --surface2: #1f1f23; --line: #2b2b30; --line-strong: #3b3a40;
+  --fg: #f1ece2; --muted: #a29c90;
+  --gold: #c9ab74; --gold-hi: #e4d0a3; --gold-deep: #8d7444; --gold-dim: #b3a488; --on-gold: #1a1206;
+  --ok: #6fcf8e; --danger: #f0796b;
+  --r-ctl: 14px; --r-tile: 16px; --r-card: 22px;
+  --fs-1: 18px; --fs-2: 14px; --fs-3: 12px;
+  --f: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --edge: inset 0 1px 0 rgb(255 255 255 / .04);
+  --c-ex: 212px; --c-wk: 240px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--bg); color: var(--fg); font-family: var(--f); font-size: 14px; line-height: 1.45; -webkit-font-smoothing: antialiased; overflow: hidden; }
+svg { display: block; }
+.bg { position: absolute; z-index: 0; top: 0; left: 208px; right: 0; height: 300px; overflow: hidden; }
+.bg img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+.bg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgb(11 11 13 / .58) 0%, rgb(11 11 13 / .5) 20%, rgb(11 11 13 / .85) 46%, var(--bg) 78%); }
+
+/* barra laterale dell'app (desktop) */
+.side { position: fixed; z-index: 2; top: 0; bottom: 0; left: 0; width: 208px; background: var(--surface); border-right: 1px solid var(--line); padding: 24px 14px; display: flex; flex-direction: column; gap: 4px; }
+.side a { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 16px; border-radius: var(--r-ctl); color: var(--muted); font-weight: 500; text-decoration: none; }
+.side a.on { color: var(--gold-hi); background: linear-gradient(180deg, rgb(201 171 116 / .24), rgb(141 116 68 / .16)); box-shadow: inset 0 0 0 1px rgb(201 171 116 / .6); }
+.side svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+.main { position: relative; z-index: 1; margin-left: 208px; padding: 18px 30px 0; height: 100%; display: flex; flex-direction: column; }
+.top { display: flex; justify-content: space-between; align-items: center; min-height: 68px; }
+.top-name { font-size: 22px; font-weight: 700; letter-spacing: -.025em; line-height: 1.1; }
+.top-level { font-size: 13px; font-weight: 600; color: var(--gold-dim); margin-top: 3px; }
+
+/* testata della pagina: atleta, scheda, ciclo */
+.head { display: flex; align-items: center; gap: 14px; margin-top: 10px; min-height: 56px; }
+.back { color: var(--gold); font-weight: 600; font-size: 13px; text-decoration: none; }
+.bust { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--gold-deep); object-fit: cover; object-position: 50% 12%; background: var(--surface2); }
+.head h1 { margin: 0; font-size: var(--fs-1); font-weight: 700; letter-spacing: -.02em; line-height: 1.15; }
+.head p { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+.head p b { color: var(--gold-dim); font-weight: 600; }
+.sp { flex: 1; }
+.btn { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 8px 14px; border-radius: var(--r-ctl); font: 600 13px var(--f); white-space: nowrap; background: transparent; color: var(--gold); border: 1px solid var(--gold-deep); }
+.btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* barra degli strumenti: vista, settimane in vista, giorni */
+.tools { display: flex; align-items: center; gap: 16px; margin: 12px 0 12px; }
+.seg { display: inline-flex; gap: 4px; background: var(--bg); border: 1px solid var(--line); border-radius: 999px; padding: 4px; }
+.seg span { padding: 8px 16px; border-radius: 999px; font-weight: 600; font-size: 13px; color: var(--muted); }
+.seg .on { background: color-mix(in srgb, var(--gold) 16%, var(--surface2)); color: var(--gold-hi); box-shadow: inset 0 0 0 1px rgb(201 171 116 / .55); }
+.lbl { font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.rail { display: flex; align-items: center; gap: 8px; }
+.rail-in { position: relative; display: flex; gap: 4px; padding: 4px; }
+.rail-in i { width: 30px; height: 28px; display: grid; place-items: center; border-radius: 8px; font-style: normal; font-size: 12px; font-weight: 600; color: var(--muted); background: var(--surface); border: 1px solid var(--line); }
+.rail-in i.done { color: var(--gold-dim); }
+.rail-in i.now { color: var(--on-gold); background: linear-gradient(180deg, var(--gold-hi), var(--gold) 70%); border-color: transparent; }
+.rail-in::after { content: ''; position: absolute; top: 0; bottom: 0; left: 68px; right: 0; border: 1px solid var(--gold-deep); border-radius: 11px; }
+.days { display: flex; gap: 6px; }
+.days span { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); font-size: 12px; font-weight: 600; color: var(--muted); }
+.days .on { color: var(--gold-hi); border-color: var(--gold-deep); }
+.chk { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); font-weight: 500; }
+.chk i { width: 18px; height: 18px; border-radius: 6px; background: linear-gradient(180deg, var(--gold-hi), var(--gold) 70%); display: grid; place-items: center; }
+.chk svg { width: 12px; height: 12px; fill: none; stroke: var(--on-gold); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+
+/* la griglia */
+.sheet { flex: 1; min-height: 0; background: var(--surface); border: 1px solid var(--line); border-bottom: 0; border-radius: var(--r-card) var(--r-card) 0 0; box-shadow: var(--edge); overflow: hidden; display: flex; flex-direction: column; }
+.row { display: grid; grid-template-columns: var(--c-ex) repeat(4, var(--c-wk)); }
+.row > * { border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); min-width: 0; }
+.row > :last-child { border-right: 0; }
+
+.wk-h { background: var(--surface); }
+.wk-h > div { padding: 12px 14px 10px; display: flex; flex-direction: column; gap: 2px; border-bottom-color: var(--line-strong); }
+.wk-h .ex-h { justify-content: flex-end; }
+.wk-t { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.wk-t b { font-size: var(--fs-2); font-weight: 600; }
+.wk-t small { font-size: 11.5px; color: var(--muted); }
+.wk-s { display: flex; align-items: center; justify-content: space-between; min-height: 22px; font-size: 11.5px; color: var(--muted); }
+.wk-s .dot { display: inline-flex; align-items: center; gap: 6px; }
+.wk-s .dot::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--line-strong); }
+.wk-s .dot.ok::before { background: var(--ok); }
+.wk-h .now { background: rgb(201 171 116 / .08); box-shadow: inset 0 2px 0 var(--gold); }
+.wk-h .now b { color: var(--gold-hi); }
+.wk-h .now .dot { color: var(--gold); font-weight: 600; } .wk-h .now .dot::before { background: var(--gold); }
+.mini { font: 600 11.5px var(--f); color: var(--gold); border: 1px solid var(--gold-deep); border-radius: 999px; padding: 2px 9px; }
+
+.day { grid-template-columns: 1fr; }
+.day > div { display: flex; align-items: center; gap: 10px; padding: 9px 14px; background: var(--bg); border-right: 0; }
+.day b { font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--gold); }
+.day span { font-size: 12px; color: var(--muted); }
+.day .add { margin-left: auto; color: var(--gold); font-weight: 600; }
+
+.ex { padding: 10px 14px; display: flex; flex-direction: column; gap: 3px; background: var(--surface); }
+.ex b { font-size: 13px; font-weight: 600; line-height: 1.3; }
+.ex a { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 500; color: var(--gold-dim); text-decoration: none; }
+.ex a svg { width: 11px; height: 11px; fill: currentColor; }
+.ex .nov { color: var(--muted); }
+
+.c { position: relative; padding: 9px 12px 10px; display: flex; flex-direction: column; gap: 3px; }
+.c.now { background: rgb(201 171 116 / .045); }
+.c .p { font-size: 13px; font-weight: 600; line-height: 1.32; color: var(--fg); font-variant-numeric: tabular-nums; }
+.c .n { font-size: 11.5px; line-height: 1.35; color: var(--muted); }
+.c .f { display: flex; gap: 6px; margin-top: 3px; padding-top: 5px; border-top: 1px dashed var(--line); font-size: 11.5px; line-height: 1.35; color: var(--gold-dim); }
+.c .f svg { flex: none; width: 12px; height: 12px; margin-top: 2px; fill: none; stroke: var(--ok); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.c .f.miss { color: var(--muted); } .c .f.miss svg { stroke: var(--danger); }
+.c .f.wait { color: var(--muted); font-style: italic; }
+.free { position: absolute; top: 9px; right: 10px; font-size: 10px; font-weight: 600; color: var(--muted); border: 1px solid var(--line-strong); border-radius: 5px; padding: 0 5px; line-height: 15px; }
+.c:has(.free) .p { padding-right: 44px; }
+.c.empty { justify-content: center; align-items: center; color: var(--line-strong); font-size: 18px; }
+.sel .ex, .sel .c { background: var(--surface2); } .sel .c.now { background: color-mix(in srgb, var(--gold) 7%, var(--surface2)); }
+
+/* cella in scrittura */
+.c.edit { padding: 0; background: var(--bg) !important; box-shadow: inset 0 0 0 2px var(--gold); z-index: 3; overflow: visible; }
+.c.edit .in { padding: 9px 12px 8px; font-size: 13px; font-weight: 600; }
+.c.edit .in::after { content: ''; display: inline-block; width: 1.5px; height: 15px; background: var(--gold-hi); vertical-align: -2px; margin-left: 1px; }
+.pop { position: absolute; right: 8px; top: calc(100% + 6px); width: 318px; background: var(--surface2); border: 1px solid var(--line-strong); border-radius: var(--r-ctl); padding: 10px 12px; box-shadow: 0 10px 30px rgb(0 0 0 / .45); }
+.pop .lbl { font-size: 10px; }
+.chips { display: flex; flex-wrap: wrap; gap: 5px; margin: 7px 0 8px; }
+.chips span { font-size: 12px; font-weight: 600; color: var(--gold-hi); background: rgb(201 171 116 / .12); border: 1px solid rgb(201 171 116 / .3); border-radius: 999px; padding: 2px 9px; }
+.pop p { margin: 0; font-size: 11.5px; color: var(--muted); line-height: 1.4; }
+
+/* scorciatoie */
+.keys { display: flex; align-items: center; gap: 18px; padding: 9px 16px; border-top: 1px solid var(--line-strong); background: var(--surface); font-size: 11.5px; color: var(--muted); margin-top: auto; }
+.keys kbd { font: 600 11px var(--f); color: var(--gold-dim); border: 1px solid var(--line-strong); border-radius: 5px; padding: 1px 6px; margin-right: 5px; background: var(--bg); }
+.keys .saved { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; }
+.keys .saved::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--ok); }
+.body { flex: 1; min-height: 0; overflow: hidden; }
+</style>
+</head>
+<body>
+<div class="bg"><img src="../../public/bg/palestra-688.webp" alt=""></div>
+
+<nav class="side">
+  <a><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Home</a>
+  <a><svg viewBox="0 0 24 24"><path d="M12 3l8 6-3 10H7L4 9z"/><circle cx="12" cy="12" r="2.5"/></svg>Livello</a>
+  <a><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>Scheda</a>
+  <a><svg viewBox="0 0 24 24"><path d="M4 4v16h16M8 15l4-5 3 3 4-6"/></svg>Grafici</a>
+  <a><svg viewBox="0 0 24 24"><path d="M3 12h18M6 8v8M18 8v8"/></svg>Esercizi</a>
+  <a class="on"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.700 6 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14.500c1.800.900 3 2.900 3 5.500"/></svg>Atleti</a>
+</nav>
+
+<div class="main">
+  <div class="top">
+    <div><div class="top-name">Michele Esposito</div><div class="top-level">Trainer</div></div>
+  </div>
+
+  <div class="head">
+    <a class="back">‹ Atleti</a>
+    <img class="bust" src="../../public/avatar/avanzato-notte-270.webp" alt="">
+    <div>
+      <h1>Marco Bianchi · Scheda 3 «Peaking»</h1>
+      <p>Mesociclo 3 · Macrociclo 1 · 6 settimane dal 17 novembre · <b>settimana 5 in corso</b></p>
+    </div>
+    <span class="sp"></span>
+    <span class="btn"><svg viewBox="0 0 24 24"><path d="M12 3c2 3 4 4.500 4 8a4 4 0 0 1-8 0c0-1.500.500-2.500 1.500-3.500C10 9 11 6 12 3zM7 20h10"/></svg>Riscaldamento</span>
+    <span class="btn"><svg viewBox="0 0 24 24"><path d="M7 9V4h10v5M7 17H5a1 1 0 0 1-1-1v-6h16v6a1 1 0 0 1-1 1h-2M7 14h10v6H7z"/></svg>Stampa</span>
+  </div>
+
+  <div class="tools">
+    <div class="seg"><span class="on">Master</span><span>Settimana</span></div>
+    <div class="rail"><span class="lbl">Settimane</span>
+      <div class="rail-in"><i class="done">1</i><i class="done">2</i><i class="done">3</i><i class="done">4</i><i class="now">5</i><i>6</i></div>
+    </div>
+    <div class="days"><span class="on">Giorno 1</span><span>Giorno 2</span><span>Giorno 3</span><span>Giorno 4</span></div>
+    <span class="sp"></span>
+    <span class="chk"><i><svg viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg></i>Riscontri dell'atleta</span>
+  </div>
+
+  <div class="sheet">
+    <div class="row wk-h">
+      <div class="ex-h"><span class="lbl">Esercizio</span></div>
+      <div><div class="wk-t"><b>Settimana 3</b><small>1–7 dic</small></div><div class="wk-s"><span class="dot ok">Chiusa · 4 giorni su 4</span></div></div>
+      <div><div class="wk-t"><b>Settimana 4</b><small>8–14 dic</small></div><div class="wk-s"><span class="dot ok">Chiusa · 4 giorni su 4</span></div></div>
+      <div class="now"><div class="wk-t"><b>Settimana 5</b><small>15–21 dic</small></div><div class="wk-s"><span class="dot">In corso · 2 giorni su 4</span></div></div>
+      <div><div class="wk-t"><b>Settimana 6</b><small>22–28 dic</small></div><div class="wk-s"><span class="dot">Da scrivere</span><span class="mini">Copia dalla 5</span></div></div>
+    </div>
+
+    <div class="body">
+    <div class="row day"><div><b>Giorno 1</b><span>Lunedì · 9 esercizi</span><span class="add">+ Esercizio</span></div></div>
+
+    <div class="row">
+      <div class="ex"><b>Hs libera Full to L, head in</b><a><svg viewBox="0 0 12 12"><path d="M3 1.500v9l7.500-4.500z"/></svg>video</a></div>
+      <div class="c"><div class="p">2×1r per gamba · rec 60s</div><div class="f"><svg viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>fatti</div></div>
+      <div class="c"><div class="p">2×2r per gamba · rec 60s</div><div class="f"><svg viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>fatti</div></div>
+      <div class="c now"><div class="p">2×2r per gamba · rec 60s</div><div class="f"><svg viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>fatti, seconda più pulita</div></div>
+      <div class="c empty">+</div>
+    </div>
+
+    <div class="row">
+      <div class="ex"><b>Hs Seven</b><a><svg viewBox="0 0 12 12"><path d="M3 1.500v9l7.500-4.500z"/></svg>video</a></div>
+      <div class="c"><div class="p">1×5s · rec 60s</div><div class="n">Stretch con yoga block 1 min</div><div class="f"><svg viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>fatti</div></div>
+      <div class="c"><div class="p">2×5s · rec 60s</div><div class="n">Stretch con yoga block 1 min</div><div class="f"><svg viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>fatti</div></div>
+      <div class="c now"><div class="p">2×5s · rec 60s</div><div class="n">Stretch con yoga block 1 min</div><div class="f"><svg viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>fatti</div></div>
+      <div class="c empty">+</div>
+    </div>
+
+    <div class="row">
+      <div class="ex"><b>OAH fingertips</b><a><svg viewBox="0 0 12 12"><path d="M3 1.500v9l7.500-4.500z"/></svg>video</a></div>
+      <div class="c"><div class="p">1×5-1</div><span class="free">libero</span><div class="n">Posizione little straddle</div><div class="f"><svg viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>rivedere come proseguire</div></div>
+      <div class="c"><div class="p">1×5-1</div><span class="free">libero</span><div class="n">Posizione little straddle</div><div class="f"><svg viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>tenute pugno chiuso straddle 3×3-10s</div></div>
+      <div class="c now"><div class="p">2×3-1 · rec 60s</div><span class="free">libero</span><div class="n">Posizione little straddle</div><div class="f"><svg viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>meglio a sinistra</div></div>
+      <div class="c empty">+</div>
+    </div>
+
+    <div class="row">
+      <div class="ex"><b>Stacchi planche adv +2 kg</b><a><svg viewBox="0 0 12 12"><path d="M3 1.500v9l7.500-4.500z"/></svg>video</a></div>
+      <div class="c"><div class="p">2×2r×2s straddle + 2×4s adv</div><div class="f"><svg viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>straddle con loop arancione 4×3s</div></div>
+      <div class="c"><div class="p">2×2r×2s straddle + 3×4s adv</div><div class="f"><svg viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>straddle con elastico arancione 3×3s</div></div>
+      <div class="c now"><div class="p">2×4s adv</div><div class="f"><svg viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>fatti</div></div>
+      <div class="c"><div class="p">2×4s · rec 90s</div><div class="n">Scarico</div></div>
+    </div>
+
+    <div class="row sel">
+      <div class="ex"><b>Trazioni pull up</b><a><svg viewBox="0 0 12 12"><path d="M3 1.500v9l7.500-4.500z"/></svg>video</a></div>
+      <div class="c"><div class="p">5×4r +10 kg · rec 90s</div><div class="f"><svg viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>fatti, molto buoni</div></div>
+      <div class="c"><div class="p">5×5r +10 kg · rec 90s</div><div class="f"><svg viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>fatti easy</div></div>
+      <div class="c now"><div class="p">4×4r +12,5 kg</div><div class="f"><svg viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>10 rep max con 5 kg, esplosive con loop gialla buone</div></div>
+      <div class="c edit"><div class="in">3x3r +12,5kg rec 120s</div>
+        <div class="pop"><span class="lbl">Riconosciuto</span>
+          <div class="chips"><span>3 serie</span><span>3 rip.</span><span>+12,5 kg</span><span>rec. 120 s</span></div>
+          <p>Marco lo trova già compilato sul telefono, col timer del recupero. Quello che non si riconosce resta testo libero.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="ex"><b>Military</b><a><svg viewBox="0 0 12 12"><path d="M3 1.500v9l7.500-4.500z"/></svg>video</a></div>
+      <div class="c"><div class="p">2×1r +67,5 kg · 2×2r +62,5 kg · rec 2 min</div><div class="f miss"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>1×65, 1×70 – 1×75 falliti</div></div>
+      <div class="c"><div class="p">1×2r +65 kg · 2×1r +67,5 kg · 2×3r +55 kg · rec 2 min</div><div class="f"><svg viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>chiusi bene</div></div>
+      <div class="c now"><div class="p">1r +65 kg · 1r +70 kg · 1× 72,5/75 kg</div><div class="f"><svg viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>75 kg military</div></div>
+      <div class="c empty">+</div>
+    </div>
+
+    <div class="row">
+      <div class="ex"><b>Stacchi da terra</b><a><svg viewBox="0 0 12 12"><path d="M3 1.500v9l7.500-4.500z"/></svg>video</a></div>
+      <div class="c"><div class="p">MAV 1 (135) + 3×3r 105 kg</div><span class="free">libero</span><div class="f"><svg viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>fatti</div></div>
+      <div class="c"><div class="p">MAV 2 (125) + 2×1r 135–140 · rec 90s</div><span class="free">libero</span><div class="f"><svg viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>fatto, nuovo PR 140</div></div>
+      <div class="c now"><div class="p">Risc. fino a singola con 120 kg</div><span class="free">libero</span><div class="f"><svg viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>150 fatti con fascette</div></div>
+      <div class="c empty">+</div>
+    </div>
+
+    <div class="row">
+      <div class="ex"><b>Panca piana</b><a class="nov">nessun video</a></div>
+      <div class="c"><div class="p">5×2r +85 kg · rec 90s</div><div class="n">Fermo 2" al petto</div><div class="f wait">nessun riscontro</div></div>
+      <div class="c"><div class="p">3×3r +70 kg · rec 90s</div><div class="f"><svg viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>fatti easy</div></div>
+      <div class="c now"><div class="p">Niente panca</div><span class="free">libero</span></div>
+      <div class="c empty">+</div>
+    </div>
+
+    <div class="row day"><div><b>Giorno 2</b><span>Mercoledì · 12 esercizi</span><span class="add">+ Esercizio</span></div></div>
+
+    <div class="row">
+      <div class="ex"><b>Hs libera</b><a><svg viewBox="0 0 12 12"><path d="M3 1.500v9l7.500-4.500z"/></svg>video</a></div>
+      <div class="c"><div class="p">1×60s</div><div class="n">Linea pulita</div><div class="f"><svg viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>sì</div></div>
+      <div class="c"><div class="p">1×70s</div><div class="n">Linea pulita</div><div class="f"><svg viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>yes</div></div>
+      <div class="c now"><div class="p">1×20s</div><div class="n">Scarico</div><div class="f wait">mercoledì, da fare</div></div>
+      <div class="c empty">+</div>
+    </div>
+    </div>
+
+    <div class="keys">
+      <span><kbd>Invio</kbd>scrivi nella cella</span>
+      <span><kbd>Tab</kbd>cella dopo</span>
+      <span><kbd>Ctrl</kbd><kbd>D</kbd>copia dalla settimana prima</span>
+      <span><kbd>Ctrl</kbd><kbd>C</kbd><kbd>V</kbd>copia e incolla, anche da Excel</span>
+      <span><kbd>Ctrl</kbd><kbd>Z</kbd>annulla</span>
+      <span class="saved">Salvato</span>
+    </div>
+  </div>
+</div>
+</body>
+</html>

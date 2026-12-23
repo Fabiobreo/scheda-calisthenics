@@ -1,5 +1,5 @@
 import { CategoryRow, ExIcon } from '../../components/ExIcon';
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { AthleteScope, useSession } from '../../app/session';
 import { useToast } from '../../app/toast';
@@ -41,7 +41,11 @@ import { GraficiView } from '../grafici/GraficiView';
 import { LivelloView } from '../livello/LivelloView';
 import { SchedeCard } from './SchedeView';
 import { SCHEDE_TEXT } from './SchedeView.text';
+import { useProgramView, ViewSwitch, type ProgramView } from './masterPref';
 import { ATLETI_TEXT as T } from './text';
+
+/** La griglia «Master» (ticket 57): solo su schermo largo, caricata quando si apre. */
+const AthleteMaster = lazy(() => import('./MasterView').then((m) => ({ default: m.AthleteMaster })));
 
 const nameOf = (n: string | null) => n ?? SCHEDE_TEXT.unnamedAthlete;
 
@@ -94,12 +98,16 @@ export function AtletiView() {
 
 /**
  * Pagina di un atleta. Su schermo largo l'elenco degli atleti resta a sinistra (si passa dall'uno all'altro senza
- * tornare indietro) e l'atleta occupa la colonna larga; sul telefono c'è solo l'atleta.
+ * tornare indietro) e l'atleta occupa la colonna larga; sul telefono c'è solo l'atleta. Con la vista «Master» del
+ * programma (ticket 57) la griglia prende tutta la larghezza: niente elenco, "‹ Atleti" riporta indietro.
  */
 export function AtletaPage() {
   const { athleteId = '' } = useParams();
   const wide = useWide();
-  if (!wide) return <AtletaView />;
+  const [tab, setTab] = useState<Tab>('programma');
+  const [view, setView] = useProgramView();
+  const props = { tab, setTab, view, setView };
+  if (!wide || (tab === 'programma' && view === 'master')) return <AtletaView {...props} />;
   return (
     <div className="cols master">
       <div className="col">
@@ -108,7 +116,7 @@ export function AtletaPage() {
         </NestedView>
       </div>
       <div className="col">
-        <AtletaView />
+        <AtletaView {...props} />
       </div>
     </div>
   );
@@ -268,12 +276,12 @@ function AthleteAlerts({ athleteId, name }: { athleteId: string; name: string })
 type Tab = 'programma' | 'livello' | 'grafici';
 
 /** Un atleta visto dal suo trainer: le viste dentro leggono i suoi dati, senza poterli modificare. */
-export function AtletaView() {
+function AtletaView({ tab, setTab, view, setView }: { tab: Tab; setTab: (t: Tab) => void; view: ProgramView; setView: (v: ProgramView) => void }) {
+  const wide = useWide();
   const { athleteId = '' } = useParams();
   const session = useSession();
   const myId = session.status === 'ready' ? session.userId : '';
   const links = useLinks();
-  const [tab, setTab] = useState<Tab>('programma');
   const link = links.data?.find((l) => l.trainerId === myId && l.athleteId === athleteId);
 
   if (links.isLoading) return <Skeleton />;
@@ -294,6 +302,28 @@ export function AtletaView() {
       </section>
     );
 
+  const tabs = (
+    <Seg
+      label={T.section}
+      value={tab}
+      options={[
+        { v: 'programma', l: T.program },
+        { v: 'livello', l: TERM.level },
+        { v: 'grafici', l: TERM.charts },
+      ]}
+      onChange={setTab}
+    />
+  );
+  const viewSwitch = <ViewSwitch view={view} onChange={setView} />;
+  if (wide && tab === 'programma' && view === 'master')
+    return (
+      <AthleteScope athleteId={athleteId}>
+        <Suspense fallback={<Skeleton />}>
+          <AthleteMaster key={athleteId} name={nameOf(link.athleteName)} trainerId={myId} tabs={tabs} view={viewSwitch} />
+        </Suspense>
+      </AthleteScope>
+    );
+
   return (
     <>
       <PageTitle
@@ -307,18 +337,8 @@ export function AtletaView() {
         </Link>
       </PageTitle>
       <section className="card">
-        <div>
-          <Seg
-            label={T.section}
-            value={tab}
-            options={[
-              { v: 'programma', l: T.program },
-              { v: 'livello', l: TERM.level },
-              { v: 'grafici', l: TERM.charts },
-            ]}
-            onChange={setTab}
-          />
-        </div>
+        <div>{tabs}</div>
+        {wide && tab === 'programma' && <div className="mt-12">{viewSwitch}</div>}
       </section>
       <AthleteScope athleteId={athleteId}>
         <AthleteData tab={tab} />
@@ -481,7 +501,7 @@ function AthletePlan() {
             <div className={`pitem stripe t-${sc.type}`} key={p.id}>
               <div>
                 <div className="pname"><ExIcon catalogId={ex.catalogId} />{ex.name}</div>
-                <SetBlocks total={sc.sets} done={saved && date <= todayStr() ? saved.sets.length : 0} type={sc.type} />
+                {!sc.text && <SetBlocks total={sc.sets} done={saved && date <= todayStr() ? saved.sets.length : 0} type={sc.type} />}
                 <div className="pmeta">
                   {T.target}: {fmtScheme(sc)}{' '}
                   {mine && editing !== p.id && (

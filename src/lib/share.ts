@@ -32,7 +32,8 @@ export function sharedItems(plan: PlanItem[], entries: Entry[], exercises: Exerc
     const ex = byId.get(p.exerciseId)!;
     const done = entries.find((e) => e.exerciseId === p.exerciseId && e.kind === 'training' && e.date === date);
     if (done?.sets.length) out.push(item(ex, done.type, p.scheme.rest, done.sets));
-    else if (!opts.onlyDone) out.push(item(ex, p.scheme.type, p.scheme.rest, schemeSets(p.scheme)));
+    // uno schema libero non ancora fatto non ha serie da condividere: i suoi numeri sono un segnaposto
+    else if (!opts.onlyDone && !p.scheme.text) out.push(item(ex, p.scheme.type, p.scheme.rest, schemeSets(p.scheme)));
   }
   for (const e of offPlan(entries, day, date)) {
     const ex = byId.get(e.exerciseId);

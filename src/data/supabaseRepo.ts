@@ -5,6 +5,7 @@ import type { Repo } from './repo';
 import { dbError } from './dbErrors';
 import { DATA_TEXT } from './text';
 import type {
+  Assignment,
   CatalogExercise,
   CoachLink,
   EndurancePlace,
@@ -112,6 +113,8 @@ interface PlanRow {
   seconds: number | null;
   weight: number;
   rest_seconds: number;
+  /** schema libero (migration 0035); null = vale quello numerico */
+  scheme_text: string | null;
   type: Scheme['type'];
   assigned_by: string | null;
   note: string | null;
@@ -121,7 +124,21 @@ interface ProgramRow {
   id: string;
   name: string;
   weeks: number;
+  mesocycle: string | null;
+  macrocycle: string | null;
   updated_at: string;
+}
+
+const PROGRAM_COLS = 'id, name, weeks, mesocycle, macrocycle, updated_at';
+
+interface AssignmentRow {
+  id: string;
+  trainer_id: string | null;
+  program_name: string;
+  mesocycle: string | null;
+  macrocycle: string | null;
+  start_date: string;
+  weeks: number;
 }
 
 interface ProgramItemRow {
@@ -137,19 +154,21 @@ interface ProgramItemRow {
   seconds: number | null;
   weight: number;
   rest_seconds: number;
+  scheme_text: string | null;
   type: Scheme['type'];
   note: string | null;
 }
 
 const PAGE = 1000;
 
-const toScheme = (r: { type: Scheme['type']; sets: number; reps: number; seconds: number | null; weight: number; rest_seconds: number }): Scheme => ({
+const toScheme = (r: { type: Scheme['type']; sets: number; reps: number; seconds: number | null; weight: number; rest_seconds: number; scheme_text: string | null }): Scheme => ({
   type: r.type,
   sets: r.sets,
   reps: r.seconds ? 0 : r.reps,
   seconds: r.seconds ?? 0,
   weight: Number(r.weight),
   rest: r.rest_seconds,
+  ...(r.scheme_text && { text: r.scheme_text }),
 });
 
 const toSet = (s: SetRow): WorkSet => {
@@ -159,7 +178,14 @@ const toSet = (s: SetRow): WorkSet => {
 
 const setRow = (s: WorkSet): SetRow => (s.seconds > 0 ? { weight: s.weight, reps: s.seconds, seconds: s.seconds } : { weight: s.weight, reps: s.reps });
 
-const toProgram = (r: ProgramRow): Program => ({ id: r.id, name: r.name, weeks: r.weeks, updatedAt: r.updated_at });
+const toProgram = (r: ProgramRow): Program => ({
+  id: r.id,
+  name: r.name,
+  weeks: r.weeks,
+  mesocycle: r.mesocycle,
+  macrocycle: r.macrocycle,
+  updatedAt: r.updated_at,
+});
 
 const toProgramItem = (r: ProgramItemRow): ProgramItem => ({
   id: r.id,
@@ -230,6 +256,7 @@ const schemeRow = (s: Scheme) => ({
   seconds: s.seconds > 0 ? s.seconds : null,
   weight: s.weight,
   rest_seconds: s.rest,
+  scheme_text: s.text ?? null,
 });
 
 const planRow = (p: PlanItemInput) => ({ date: p.date, exercise_id: p.exerciseId, sort_order: p.sortOrder, note: p.note, ...schemeRow(p.scheme) });
@@ -705,7 +732,7 @@ export function createSupabaseRepo(sb: Db, userId: string): Repo {
     async setPlanNote(id, note) {
       must(await update('plan_items', { note }).eq('id', id));
     },
-    async coachAddPlanItem(date, ref, scheme, note) {
+    async coachAddPlanItem(date, ref, scheme, note, sortOrder) {
       must(
         await sb.rpc('coach_add_plan_item', {
           p_athlete: userId,
@@ -719,6 +746,28 @@ export function createSupabaseRepo(sb: Db, userId: string): Repo {
           p_rest: scheme.rest,
           p_note: note,
           p_type: scheme.type,
+          p_scheme_text: scheme.text ?? null,
+          p_sort: sortOrder ?? null,
+        }),
+      );
+    },
+    async listAssignments() {
+      const rows = must(
+        await sb
+          .from('program_assignments')
+          .select('id, trainer_id, program_name, mesocycle, macrocycle, start_date, weeks')
+          .eq('athlete_id', userId)
+          .order('created_at', { ascending: false }),
+      );
+      return (rows as AssignmentRow[]).map(
+        (r): Assignment => ({
+          id: r.id,
+          trainerId: r.trainer_id,
+          programName: r.program_name,
+          mesocycle: r.mesocycle,
+          macrocycle: r.macrocycle,
+          startDate: r.start_date,
+          weeks: r.weeks,
         }),
       );
     },
@@ -731,11 +780,11 @@ export function createSupabaseRepo(sb: Db, userId: string): Repo {
     },
 
     async listPrograms() {
-      const rows = must(await sb.from('programs').select('id, name, weeks, updated_at').order('updated_at', { ascending: false }));
+      const rows = must(await sb.from('programs').select(PROGRAM_COLS).order('updated_at', { ascending: false }));
       return (rows as ProgramRow[]).map(toProgram);
     },
     async createProgram({ name, weeks }) {
-      const row = must(await sb.from('programs').insert({ name, weeks }).select('id, name, weeks, updated_at').single());
+      const row = must(await sb.from('programs').insert({ name, weeks }).select(PROGRAM_COLS).single());
       return toProgram(row as ProgramRow);
     },
     async updateProgram(id, patch) {

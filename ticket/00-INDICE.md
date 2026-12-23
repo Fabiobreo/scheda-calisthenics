@@ -210,6 +210,12 @@ Skill, Fondamentali (ex Zavorre), Endurance, Street lifting, Power lifting (ex A
 |---|--------|-------------------|-------|-------|
 | 55 | [Barre di Livello: una tacca per livello, una linea per gli esercizi interni](55-barre-livello.md) | UI designer + frontend | S | fatto il 18/12 (in locale come ticket 50), pubblicato il 23/12 insieme al 54; Livello e profilo, nessuna migration; le sei tacche da confermare a Michael |
 
+### Vista Master del trainer (23 dicembre 2026)
+
+| # | Ticket | Figura principale | Stima | Stato |
+|---|---|---|---|---|
+| 57 | [Vista «Master» del trainer](57-vista-master.md) | Full-stack + UI | L | pubblicato il 23/12; migration `0035` provata su PGlite, deploy da controllare; due scelte da dire a Michael |
+
 ### Ordine e rilasci
 
 1. **Fase 1 — fondamenta** (due filoni in parallelo): 30 → 31 → 32 (punteggi) e 33 (stile). Il 33 da solo è già

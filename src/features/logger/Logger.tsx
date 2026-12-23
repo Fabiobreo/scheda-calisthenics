@@ -75,6 +75,8 @@ interface Draft {
   note: string;
   /** indicazioni del trainer per questo esercizio in questo giorno */
   coachNote: string | null;
+  /** schema libero del trainer (ticket 57): lo si legge mentre si registra, le serie le scrive l'atleta */
+  schemeText: string | null;
   /** riga del programma aperta dalla modalità sessione (ticket 25); null fuori dalla sessione */
   planId: string | null;
 }
@@ -131,7 +133,7 @@ function readDraft(): Draft | null {
     if (!d) return null;
     // prima del ticket 03 il valore della serie si chiamava `reps`
     const rows = d.rows.map((r) => ({ weight: r.weight, value: r.value ?? (r as Row & { reps?: string }).reps ?? '', done: r.done }));
-    return { ...d, rows, rest: d.rest ?? DEFAULT_REST, note: d.note ?? '', coachNote: d.coachNote ?? null, type: d.type ?? null, planId: d.planId ?? null };
+    return { ...d, rows, rest: d.rest ?? DEFAULT_REST, note: d.note ?? '', coachNote: d.coachNote ?? null, schemeText: d.schemeText ?? null, type: d.type ?? null, planId: d.planId ?? null };
   } catch {
     return null;
   }
@@ -154,12 +156,12 @@ const recordText = (s: WorkSet) => {
 
 /**
  * Serie di partenza. Tentativo: una serie al peso del record attuale (a tempo i secondi si misurano col cronometro).
- * Allenamento: lo schema del giorno, altrimenti le serie dell'ultimo allenamento, altrimenti una serie da compilare.
+ * Allenamento: lo schema del giorno (se ha i numeri: uno schema libero non dice quante serie), altrimenti le serie dell'ultimo allenamento, altrimenti una serie da compilare.
  */
 function startingRows(entries: Entry[], exerciseId: string, kind: EntryKind, measure: Measure, scheme?: Scheme): Row[] {
   if (kind === 'attempt')
     return [{ weight: numInput(personalBest(entries, exerciseId)?.set.weight ?? 0), value: measure === 'time' ? '' : '1', done: false }];
-  if (scheme) {
+  if (scheme && !scheme.text) {
     const value = String(scheme.seconds || scheme.reps);
     return Array.from({ length: scheme.sets }, () => ({ weight: numInput(scheme.weight), value, done: false }));
   }
@@ -196,6 +198,7 @@ export function LoggerProvider({ children }: { children: ReactNode }) {
     (o: OpenOpts = {}) => {
       if ('entry' in o) {
         const e = o.entry;
+        const planned = plan.find((p) => p.exerciseId === e.exerciseId && p.date === e.date);
         setDraft({
           entryId: e.id,
           exerciseId: e.exerciseId,
@@ -206,7 +209,8 @@ export function LoggerProvider({ children }: { children: ReactNode }) {
           difficulty: e.difficulty,
           rest: suggestedRest(plan, e.exerciseId),
           note: e.note ?? '',
-          coachNote: plan.find((p) => p.exerciseId === e.exerciseId && p.date === e.date)?.note ?? null,
+          coachNote: planned?.note ?? null,
+          schemeText: planned?.scheme.text ?? null,
           planId: null,
         });
         return;
@@ -235,6 +239,7 @@ export function LoggerProvider({ children }: { children: ReactNode }) {
         rest: o.scheme?.rest ?? suggestedRest(plan, ex.id),
         note: '',
         coachNote: o.coachNote ?? null,
+        schemeText: o.scheme?.text ?? null,
         planId: o.planId ?? null,
       });
     },
@@ -418,6 +423,8 @@ function LoggerSheet({ draft, setDraft, session }: { draft: Draft; setDraft: (d:
         type: startingType(plan, done, catalog, next, draft.kind, draft.date),
         rows: startingRows(done, id, draft.kind, next.measure),
         rest: suggestedRest(plan, id),
+        // era lo schema dell'altro esercizio
+        schemeText: null,
       });
   };
 
@@ -532,6 +539,11 @@ function LoggerSheet({ draft, setDraft, session }: { draft: Draft; setDraft: (d:
             </p>
           )}
           {/* niente Forza / Volume / Tecnico da scegliere (Michael, 25 novembre 2026): resta quello della scheda o dell'esercizio */}
+          {draft.schemeText && (
+            <p className="coach-note scheme-text">
+              <b>{T.scheme}</b> {draft.schemeText}
+            </p>
+          )}
           {draft.coachNote && (
             <p className="coach-note">
               <b>{T.fromCoach}</b> {draft.coachNote}

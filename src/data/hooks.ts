@@ -25,6 +25,7 @@ import type {
   RankingMetric,
   RankingScope,
   ProgramItemInput,
+  ProgramPatch,
   Scheme,
   SharedWorkoutInput,
 } from './types';
@@ -40,6 +41,8 @@ export const K = {
   invite: ['invite'] as QueryKey,
   programs: ['programs'] as QueryKey,
   programItems: ['program-items'] as QueryKey,
+  /** schede assegnate a un atleta (ticket 57) */
+  assignments: ['assignments'] as QueryKey,
   levelRecords: ['level-records'] as QueryKey,
   levelScore: ['level-score'] as QueryKey,
   enduranceBests: ['endurance-bests'] as QueryKey,
@@ -50,7 +53,7 @@ export const K = {
 };
 
 /** Chiave di una query sui dati di un utente: quelli propri e quelli di un atleta non si mescolano in cache. */
-function useKey(base: QueryKey): QueryKey {
+export function useKey(base: QueryKey): QueryKey {
   return [...base, useScope().userId];
 }
 
@@ -327,7 +330,7 @@ export const useCreateProgram = () =>
   useRepoMutation((r, a: { name: string; weeks: number }) => r.createProgram(a), [K.programs]);
 
 export const useUpdateProgram = (okMsg?: string) =>
-  useRepoMutation((r, a: { id: string; patch: { name?: string; weeks?: number } }) => r.updateProgram(a.id, a.patch), [K.programs], okMsg);
+  useRepoMutation((r, a: { id: string; patch: ProgramPatch }) => r.updateProgram(a.id, a.patch), [K.programs], okMsg);
 
 export const useDeleteProgram = () => useRepoMutation((r, id: string) => r.deleteProgram(id), [K.programs], DATA_TEXT.programDeleted);
 
@@ -351,7 +354,7 @@ export const useRemoveProgramItems = () =>
 export const useAssignProgram = () =>
   useRepoMutation(
     (r, a: { programId: string; athleteId: string; startMonday: string }) => r.assignProgram(a.programId, a.athleteId, a.startMonday),
-    [K.plan, K.exercises],
+    [K.plan, K.exercises, K.assignments],
     undefined,
     true,
   );

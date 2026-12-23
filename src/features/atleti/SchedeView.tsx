@@ -1,5 +1,5 @@
 import { CategoryRow, ExIcon } from '../../components/ExIcon';
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useSession } from '../../app/session';
 import { useToast } from '../../app/toast';
@@ -22,7 +22,7 @@ import {
   useUpdateProgram,
   useUpdateProgramItem,
 } from '../../data/hooks';
-import { type ExerciseRef, type Measure, type ProgramItem, type ProgramItemInput } from '../../data/types';
+import { type ExerciseRef, type Measure, type Program, type ProgramItem, type ProgramItemInput } from '../../data/types';
 import { DAY_LONG, DAY_SHORT, addDays, mondayOf, shortDate, todayStr, weekLabel } from '../../lib/dates';
 import { fmtScheme, isInt } from '../../lib/format';
 import { defaultType } from '../../lib/catalog';
@@ -30,6 +30,10 @@ import { addToProgramDay, duplicateProgramDay, typeScheme } from '../../lib/edit
 import { TERM } from '../../lib/terms';
 import { UI_TEXT } from '../../components/text';
 import { SCHEDE_TEXT as T } from './SchedeView.text';
+import { useProgramView, ViewSwitch } from './masterPref';
+
+/** La griglia «Master» (ticket 57): solo su schermo largo, caricata quando si apre. */
+const ProgramMaster = lazy(() => import('./MasterView').then((m) => ({ default: m.ProgramMaster })));
 
 /** Le schede modello del trainer, nella pagina Atleti. */
 export function SchedeCard() {
@@ -106,11 +110,12 @@ export function SchedaModelloView() {
         </EmptyState>
       </section>
     );
-  return <Editor key={program.id} id={program.id} name={program.name} weeks={program.weeks} />;
+  return <Editor key={program.id} program={program} />;
 }
 
-function Editor({ id, name, weeks }: { id: string; name: string; weeks: number }) {
+function Editor({ program: { id, name, weeks, mesocycle, macrocycle } }: { program: Program }) {
   const wide = useWide();
+  const [view, setView] = useProgramView();
   const items = useProgramItems(id).data ?? [];
   const catalog = useCatalog().data ?? [];
   const update = useUpdateProgram(T.saved);
@@ -124,6 +129,9 @@ function Editor({ id, name, weeks }: { id: string; name: string; weeks: number }
   const navigate = useNavigate();
   const [title, setTitle] = useState(name);
   const [weeksText, setWeeksText] = useState(String(weeks));
+  // etichette del ciclo (ticket 57), senza logica: finiscono nella testata della vista Master
+  const [meso, setMeso] = useState(mesocycle ?? '');
+  const [macro, setMacro] = useState(macrocycle ?? '');
   const [week, setWeek] = useState(1);
   const [day, setDay] = useState(0);
   const [editing, setEditing] = useState<string | null>(null);
@@ -158,7 +166,7 @@ function Editor({ id, name, weeks }: { id: string; name: string; weeks: number }
     const gone = items.filter((i) => i.week > n).map((i) => i.id);
     if (gone.length && !window.confirm(T.removeWeeksConfirm(gone.length))) return;
     if (gone.length) removeItems.mutate(gone);
-    update.mutate({ id, patch: { name: t, weeks: n } });
+    update.mutate({ id, patch: { name: t, weeks: n, mesocycle: meso.trim() || null, macrocycle: macro.trim() || null } });
   };
 
   const copyToNext = () => {
@@ -171,7 +179,7 @@ function Editor({ id, name, weeks }: { id: string; name: string; weeks: number }
     replaceItems.mutate({ remove: later, add: copies });
   };
 
-  const headDirty = title.trim() !== name || weeksText !== String(weeks);
+  const headDirty = title.trim() !== name || weeksText !== String(weeks) || meso.trim() !== (mesocycle ?? '') || macro.trim() !== (macrocycle ?? '');
 
   const headCard = (
     <section className="card">
@@ -185,6 +193,10 @@ function Editor({ id, name, weeks }: { id: string; name: string; weeks: number }
         <Field label={T.name} value={title} maxLength={80} onChange={(e) => setTitle(e.target.value)} />
         <div className="grid2">
           <Field label={T.weeks} inputMode="numeric" value={weeksText} onChange={(e) => setWeeksText(e.target.value)} />
+        </div>
+        <div className="grid2">
+          <Field label={T.mesocycle} value={meso} maxLength={40} placeholder={T.cycleExample} onChange={(e) => setMeso(e.target.value)} />
+          <Field label={T.macrocycle} value={macro} maxLength={40} onChange={(e) => setMacro(e.target.value)} />
         </div>
         <div className="row">
           <button className="btn small" disabled={!headDirty} onClick={saveHead}>
@@ -429,9 +441,19 @@ function Editor({ id, name, weeks }: { id: string; name: string; weeks: number }
       <PageTitle show title={name || TERM.programTemplate} />
       {/* su schermo largo la settimana a griglia occupa tutta la larghezza (ticket 26); sotto, il giorno aperto
           a sinistra e nome e assegnazione a destra (audit A06) */}
-      {wide ? (
+      {wide && view === 'master' ? (
+        <>
+          <Suspense fallback={<Skeleton />}>
+            <ProgramMaster programId={id} weeks={weeks} view={<ViewSwitch view={view} onChange={setView} />} />
+          </Suspense>
+          <Cols left={headCard} right={assignCard} />
+        </>
+      ) : wide ? (
         <>
           <section className="card">
+            <div className="mg-switch">
+              <ViewSwitch view={view} onChange={setView} />
+            </div>
             {weekPart}
             {copyRow}
           </section>

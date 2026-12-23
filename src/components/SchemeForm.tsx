@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useToast } from '../app/toast';
 import { EXERCISE_TYPES, MEASURE_LABEL, MEASURES, TYPE_LABEL, type ExerciseType, type Measure, type Scheme } from '../data/types';
 import { isInt, numInput, parseNum } from '../lib/format';
+import { parseScheme, SCHEME_TEXT_MAX } from '../lib/schemeText';
 import { Field, Seg } from './ui';
 import { UI_TEXT } from './text';
 import { FORM_TEXT } from './forms.text';
@@ -12,6 +13,8 @@ import { FORM_TEXT } from './forms.text';
  * partendo da `measure`.
  * `note`: mostra anche il campo della nota del trainer, partendo da questo valore.
  * `noType`: non chiede Forza / Volume / Tecnico (Scheda dell'atleta, Michael 25 novembre 2026): resta quello di `initial`.
+ * Uno schema libero del trainer (ticket 57) si ritocca come testo: finché c'è, i campi coi numeri non si vedono (sarebbero
+ * un segnaposto, e salvarli lo cancellerebbe); svuotandolo si torna ai numeri.
  * Negli esercizi a tempo il peso non si chiede (Michael, 25 novembre 2026): vale 0.
  */
 export function SchemeForm({
@@ -44,8 +47,11 @@ export function SchemeForm({
   // ripetizioni o secondi: lo stesso numero se si cambia misura
   const [reps, setReps] = useState(String(initial.seconds || initial.reps));
   const [rest, setRest] = useState(String(initial.rest));
+  const [free, setFree] = useState(initial.text ?? '');
   const [text, setText] = useState(note ?? '');
   const withNote = note !== undefined;
+
+  const asText = !!initial.text && !!free.trim();
 
   const save = () => {
     const n = Number(reps);
@@ -64,7 +70,7 @@ export function SchemeForm({
       return toast(timed ? FORM_TEXT.secondsRange : FORM_TEXT.repsRange);
     if (!isInt(scheme.rest, 0, 3600)) return toast(FORM_TEXT.restRange);
     if (text.trim().length > 500) return toast(FORM_TEXT.noteTooLong);
-    onSave(scheme, withNote ? text.trim() || null : null);
+    onSave(asText ? parseScheme(free, measure, type)!.scheme : scheme, withNote ? text.trim() || null : null);
   };
 
   return (
@@ -81,7 +87,16 @@ export function SchemeForm({
           <Seg label={FORM_TEXT.measuredIn} value={measure} options={MEASURES.map((m) => ({ v: m, l: MEASURE_LABEL[m] }))} onChange={setMeasure} />
         </div>
       )}
-      {measure === 'time' ? (
+      {initial.text && (
+        <Field
+          label={FORM_TEXT.freeScheme}
+          value={free}
+          maxLength={SCHEME_TEXT_MAX}
+          hint={FORM_TEXT.freeSchemeHint}
+          onChange={(e) => setFree(e.target.value)}
+        />
+      )}
+      {asText ? null : measure === 'time' ? (
         <div className="grid3">
           <Field label={FORM_TEXT.setsLabel} inputMode="numeric" value={sets} autoFocus onChange={(e) => setSets(e.target.value)} />
           <Field label={FORM_TEXT.secondsLabel} inputMode="numeric" value={reps} onChange={(e) => setReps(e.target.value)} />
@@ -109,7 +124,7 @@ export function SchemeForm({
         />
       )}
       <p className="hint">
-        {hint} {measure === 'time' ? FORM_TEXT.zeroRestTimed : FORM_TEXT.zeroWeightRest}
+        {hint} {asText ? '' : measure === 'time' ? FORM_TEXT.zeroRestTimed : FORM_TEXT.zeroWeightRest}
       </p>
       <div className="row">
         <button className="btn small" onClick={save}>

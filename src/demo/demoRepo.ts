@@ -214,7 +214,7 @@ export function createDemoRepo(w: DemoWorld, userId: string): Repo {
   const me = w.me;
   const u = () => userOf(w, userId);
 
-  const exerciseFor = (owner: DemoUser, ref: ExerciseRef): Exercise => {
+  const exerciseFor = (owner: DemoUser, ref: ExerciseRef, measure: Exercise['measure'] = 'reps'): Exercise => {
     const found = owner.exercises.find((e) => !e.archivedAt && (ref.catalogId ? e.catalogId === ref.catalogId : !e.catalogId && e.name === ref.customName));
     if (found) return found;
     const cat = ref.catalogId ? w.catalog.find((c) => c.id === ref.catalogId) : undefined;
@@ -223,7 +223,7 @@ export function createDemoRepo(w: DemoWorld, userId: string): Repo {
       catalogId: ref.catalogId,
       name: cat?.name ?? ref.customName ?? DEMO_TEXT.exercise,
       inRecords: false,
-      measure: cat?.measure ?? 'reps',
+      measure: cat?.measure ?? measure,
       sortOrder: Math.max(0, ...owner.exercises.map((e) => e.sortOrder)) + 1,
       archivedAt: null,
     };
@@ -563,10 +563,13 @@ export function createDemoRepo(w: DemoWorld, userId: string): Repo {
       const p = u().plan.find((x) => x.id === id) ?? fail(DEMO_TEXT.rowNotFound);
       p.note = note;
     },
-    async coachAddPlanItem(date, ref, scheme, note) {
+    async coachAddPlanItem(date, ref, scheme, note, sortOrder) {
       const x = u();
-      const ex = exerciseFor(x, ref);
-      x.plan.push(planFrom({ date, exerciseId: ex.id, sortOrder: nextSort(x, date), scheme, note }, me));
+      const ex = exerciseFor(x, ref, scheme.seconds > 0 ? 'time' : 'reps');
+      x.plan.push(planFrom({ date, exerciseId: ex.id, sortOrder: sortOrder ?? nextSort(x, date), scheme, note }, me));
+    },
+    async listAssignments() {
+      return copy(w.assignments.filter((a) => a.athleteId === userId).reverse());
     },
     async removePlanItem(id) {
       const x = u();
@@ -586,7 +589,7 @@ export function createDemoRepo(w: DemoWorld, userId: string): Repo {
         .map(({ trainerId: _t, ...p }) => copy(p));
     },
     async createProgram({ name, weeks }) {
-      const p = { id: demoId('prog'), name, weeks, updatedAt: new Date().toISOString(), trainerId: me };
+      const p = { id: demoId('prog'), name, weeks, mesocycle: null, macrocycle: null, updatedAt: new Date().toISOString(), trainerId: me };
       w.programs.push(p);
       const { trainerId: _t, ...out } = p;
       return copy(out);
@@ -628,7 +631,7 @@ export function createDemoRepo(w: DemoWorld, userId: string): Repo {
       return {
         programs: copy(mine),
         programItems: copy(w.programItems.filter((i) => mine.some((p) => p.id === i.programId))),
-        programAssignments: [],
+        programAssignments: copy(w.assignments.filter((a) => a.trainerId === me)),
         coachLinks: copy(w.links.filter((l) => l.trainerId === me || l.athleteId === me)),
       };
     },
@@ -636,9 +639,20 @@ export function createDemoRepo(w: DemoWorld, userId: string): Repo {
       if (!w.links.some((l) => l.active && l.trainerId === me && l.athleteId === athleteId)) fail(DEMO_TEXT.notYourAthlete);
       const athlete = userOf(w, athleteId);
       const items = w.programItems.filter((i) => i.programId === programId);
+      const prog = w.programs.find((p) => p.id === programId) ?? fail(DEMO_TEXT.programNotFound);
+      w.assignments.push({
+        id: demoId('asg'),
+        trainerId: me,
+        athleteId,
+        programName: prog.name,
+        mesocycle: prog.mesocycle,
+        macrocycle: prog.macrocycle,
+        startDate: startMonday,
+        weeks: prog.weeks,
+      });
       for (const i of items) {
         const date = addDays(startMonday, (i.week - 1) * 7 + i.weekday);
-        const ex = exerciseFor(athlete, i.catalogId ? { catalogId: i.catalogId, customName: null } : { catalogId: null, customName: i.customName ?? DEMO_TEXT.exercise });
+        const ex = exerciseFor(athlete, i.catalogId ? { catalogId: i.catalogId, customName: null } : { catalogId: null, customName: i.customName ?? DEMO_TEXT.exercise }, items.some((x) => x.customName === i.customName && x.scheme.seconds > 0) ? 'time' : 'reps');
         athlete.plan.push(planFrom({ date, exerciseId: ex.id, sortOrder: nextSort(athlete, date), scheme: i.scheme, note: i.note }, me));
       }
       return items.length;

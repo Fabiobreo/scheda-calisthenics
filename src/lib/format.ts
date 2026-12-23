@@ -50,6 +50,7 @@ export function fmtSets(sets: WorkSet[]): string {
 /** Una serie sola, per i record: "50 kg × 6", "8 s", "10 kg × 8 s". */
 export const fmtSet = (s: WorkSet) => (s.seconds > 0 && s.weight === 0 ? `${s.seconds} s` : `${fmt(s.weight)} kg × ${val(s)}`);
 
-/** Schema del giorno: "4 × 8 · 10 kg · rec. 90 s", "4 × 8 s · 0 kg". */
+/** Schema del giorno: "4 × 8 · 10 kg · rec. 90 s", "4 × 8 s · 0 kg"; uno schema libero (ticket 57) così com'è scritto. */
 export const fmtScheme = (sc: Scheme) =>
+  sc.text ??
   `${sc.sets} × ${sc.seconds > 0 ? `${sc.seconds} s` : sc.reps}${sc.seconds > 0 && sc.weight === 0 ? '' : ` · ${fmt(sc.weight)} kg`}${sc.rest > 0 ? ` · ${LIB_TEXT.restShort} ${sc.rest} s` : ''}`;

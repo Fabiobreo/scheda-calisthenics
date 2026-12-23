@@ -207,7 +207,8 @@ function Programma() {
                 </div>
               </div>
               <div>
-                <SetBlocks total={sc.sets} done={saved && !future ? saved.sets.length : 0} type={sc.type} />
+                {/* uno schema libero (ticket 57) non dice quante serie: niente blocchetti finti */}
+                {!sc.text && <SetBlocks total={sc.sets} done={saved && !future ? saved.sets.length : 0} type={sc.type} />}
                 <div className="pmeta">
                   {/* niente Forza / Volume / Tecnico per l'atleta (Michael, 25 novembre 2026) */}
                   {fmtScheme(sc)}

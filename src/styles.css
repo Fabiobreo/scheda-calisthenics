@@ -1689,3 +1689,122 @@ input[type='checkbox'] { min-height: 0; padding: 0; }
 .ver { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .ver-current span { color: var(--gold-dim); font-weight: 600; }
 .ver-outdated span { color: var(--fg); font-weight: 600; }
+
+/* ===== Ticket 57: vista «Master» del trainer (solo da 1024 px) =====
+   Mockup: ticket/riferimenti/57-mockup-master.html. Righe = esercizi divisi per giorno, colonne = settimane. Eccezione
+   approvata da Fabio il 23 dicembre 2026, solo qui: gli schemi sono in bianco caldo (--fg), non in oro. */
+.wrap:has(.mg) { max-width: 1720px; }
+body:has(.mg):not(:has(.timer)) { padding-bottom: 24px; }
+.mg-switch { max-width: 260px; margin-bottom: 14px; }
+.mg-lbl { font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+/* testata: atleta, scheda, ciclo */
+.mg-page { display: flex; align-items: center; gap: 14px; min-height: 56px; }
+.mg-page .link { flex: none; }
+.mg-who { flex: 1 1 auto; min-width: 0; }
+.mg-who h1 { font-size: var(--fs-1); line-height: 1.15; }
+.mg-who p { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+.mg-who p b { font-weight: 600; color: var(--gold-dim); }
+.mg-page .seg, .mg-pick { flex: none; }
+.mg-pick { width: auto; max-width: 240px; min-height: 40px; padding-block: 6px; font-size: 13px; text-overflow: ellipsis; }
+/* barra degli strumenti: vista, settimane in vista, giorni, riscontri */
+.mg { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.mg-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.mg-tools .seg { flex: none; }
+.mg-rail { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.mg-rail-in { position: relative; display: flex; gap: 4px; padding: 4px; overflow-x: auto; scrollbar-width: none; }
+.mg-rail button { flex: none; width: 30px; height: 28px; padding: 0; border-radius: 8px; font-size: 12px; font-weight: 600; color: var(--muted); background: var(--surface); border: 1px solid var(--line); }
+.mg-rail button.closed { color: var(--gold-dim); }
+.mg-rail button.now { color: var(--on-gold); background: linear-gradient(180deg, var(--metal-hi), var(--metal) 70%); border-color: transparent; }
+/* la finestra: le settimane che si vedono adesso nella griglia */
+.mg-rail-in::after {
+  content: ''; box-sizing: border-box; position: absolute; top: 0; bottom: 0; left: calc(var(--from) * 34px); width: calc(var(--seen) * 34px + 4px);
+  border: 1px solid var(--gold-deep); border-radius: 11px; pointer-events: none; transition: left .15s, width .15s;
+}
+.mg-days { display: flex; flex-wrap: wrap; gap: 6px; }
+.mg-days button { min-height: 30px; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font-size: 12px; font-weight: 600; color: var(--muted); }
+.mg-days .on { color: var(--gold-hi); border-color: var(--gold-deep); }
+.mg-chk { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; min-height: 30px; font-size: 13px; font-weight: 500; color: var(--muted); cursor: pointer; }
+.mg-chk input { width: 18px; height: 18px; accent-color: var(--metal); }
+/* la griglia: scorre lei, in orizzontale e in verticale; testata e colonna dell'esercizio restano ferme */
+.mg-sheet { display: flex; flex-direction: column; max-height: max(420px, calc(100dvh - var(--mg-top, 260px) - 25px)); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); box-shadow: var(--edge); overflow: hidden; }
+.mg-scroll { position: relative; flex: 0 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; scroll-padding: 74px 0 0 212px; }
+/* `--mg-w` (larghezza utile) e `--vis` (settimane in vista) li misura MasterGrid.tsx */
+.mg-row, .mg-day { --c-ex: 212px; --c-wk: calc((var(--mg-w, 900px) - var(--c-ex)) / var(--vis, 3)); width: calc(var(--c-ex) + var(--n) * var(--c-wk)); }
+.mg-row { display: grid; grid-template-columns: var(--c-ex) repeat(var(--n), var(--c-wk)); }
+.mg-row > * { min-width: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.mg-row > :last-child { border-right: 0; }
+.mg-head { position: sticky; top: 0; z-index: 4; }
+.mg-head > * { padding: 12px 14px 10px; display: flex; flex-direction: column; gap: 2px; background: var(--surface); border-bottom-color: var(--line-strong); }
+.mg-corner { position: sticky; left: 0; z-index: 2; justify-content: flex-end; }
+.mg-wk-t { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.mg-wk-t b { font-size: var(--fs-2); font-weight: 600; white-space: nowrap; }
+.mg-wk-t small { font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+.mg-wk-s { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 26px; font-size: 11.5px; color: var(--muted); }
+.mg-dot { display: inline-flex; align-items: center; gap: 6px; }
+.mg-dot::before, .mg-saved::before { content: ''; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--line-strong); }
+.mg-dot.ok::before { background: var(--ok); }
+.mg-head .now { background: color-mix(in srgb, var(--gold) 8%, var(--surface)); box-shadow: inset 0 2px 0 var(--gold); }
+.mg-head .now b { color: var(--gold-hi); }
+.mg-head .now .mg-dot { color: var(--gold); font-weight: 600; }
+.mg-head .now .mg-dot::before { background: var(--gold); }
+.mg-mini { flex: none; min-height: 24px; padding: 2px 9px; border: 1px solid var(--gold-deep); border-radius: 999px; background: none; font-size: 11.5px; font-weight: 600; color: var(--gold); }
+.mg-day { background: var(--bg); border-bottom: 1px solid var(--line); }
+.mg-day > div { position: sticky; left: 0; width: var(--mg-w, 100%); display: flex; align-items: center; gap: 10px; min-height: 38px; padding: 4px 14px; }
+.mg-day b { font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--gold); }
+.mg-day span { font-size: 12px; color: var(--muted); }
+.mg-day button { min-height: 30px; margin-left: auto; padding: 0; border: 0; background: none; font-size: 12px; font-weight: 600; color: var(--gold); }
+.mg-more { border-bottom: 0; }
+.mg-more button { margin-left: 0; }
+.mg-ex { position: sticky; left: 0; z-index: 2; padding: 10px 14px; background: var(--surface); }
+/* a scorrimento a metà pixel, a sinistra della colonna ferma si vedrebbe un filo delle settimane che passano sotto */
+.mg-ex, .mg-corner { box-shadow: -1px 0 0 var(--surface); }
+.mg-ex b { display: block; font-size: 13px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+/* la cella: schema, nota del trainer, riscontro dell'atleta (interi, mai tagliati) */
+.mg-c { position: relative; display: flex; flex-direction: column; gap: 3px; padding: 9px 12px 10px; cursor: cell; }
+.mg-c.now { background: color-mix(in srgb, var(--gold) 4.5%, var(--surface)); }
+.mg-p { font-size: 13px; font-weight: 600; line-height: 1.32; color: var(--fg); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.mg-p.locked { color: var(--muted); }
+.mg-n { font-size: 11.5px; line-height: 1.35; color: var(--muted); overflow-wrap: anywhere; }
+.mg-f { display: flex; gap: 6px; margin-top: 3px; padding-top: 5px; border-top: 1px dashed var(--line); font-size: 11.5px; line-height: 1.35; color: var(--gold-dim); overflow-wrap: anywhere; }
+.mg-f > span { min-width: 0; }
+.mg-f svg { flex: none; width: 12px; height: 12px; margin-top: 2px; fill: none; stroke: var(--ok); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.mg-f.miss { color: var(--muted); }
+.mg-f.miss svg { stroke: var(--danger); }
+.mg-f.wait { color: var(--muted); font-style: italic; }
+.mg-free { position: absolute; top: 9px; right: 10px; padding: 0 5px; border: 1px solid var(--line-strong); border-radius: 5px; font-size: 10px; font-weight: 600; line-height: 15px; color: var(--muted); }
+.mg-c:has(.mg-free) .mg-p { padding-right: 44px; }
+.mg-c.empty { min-height: 44px; justify-content: center; align-items: center; font-size: 18px; color: var(--muted); }
+.mg-c.empty > span:first-child { opacity: .8; }
+.mg-row.sel .mg-ex, .mg-row.sel .mg-c { background: var(--surface2); }
+.mg-row.sel .mg-c.now { background: color-mix(in srgb, var(--gold) 4%, var(--surface2)); }
+.mg-c:focus { outline: none; }
+.mg-c[aria-selected='true'] { box-shadow: inset 0 0 0 1px var(--gold-deep); }
+.mg-c:focus-visible, .mg-c[aria-selected='true']:focus { box-shadow: inset 0 0 0 2px var(--gold); }
+@media (hover: hover) { .mg-c.empty:hover > span:first-child { opacity: 1; } .mg-c:not(.edit):hover { background: var(--surface2); } }
+/* cella in scrittura */
+.mg-c.edit { padding: 0; gap: 0; background: var(--bg) !important; box-shadow: inset 0 0 0 2px var(--gold); }
+.mg-c.edit textarea { width: 100%; border: 0; background: none; resize: none; font-family: inherit; field-sizing: content; }
+.mg-c.edit textarea:focus-visible { outline: none; }
+.mg-c.edit .mg-p { padding: 9px 12px 4px; color: var(--fg); }
+.mg-c.edit .mg-n { padding: 3px 12px 9px; }
+.mg-c.edit textarea::placeholder { color: var(--muted); }
+/* il riquadro "Riconosciuto", fuori dalla griglia: sta sopra a tutto e non prende il mouse */
+.mg-pop { position: fixed; z-index: 20; padding: 10px 12px; background: var(--surface2); border: 1px solid var(--line-strong); border-radius: var(--r-ctl); box-shadow: var(--shadow); pointer-events: none; }
+.mg-pop .mg-lbl { font-size: 10px; }
+.mg-pop p { margin: 0; font-size: 11.5px; line-height: 1.4; color: var(--muted); }
+.mg-chips { display: flex; flex-wrap: wrap; gap: 5px; margin: 7px 0 8px; }
+.mg-chips:empty { margin: 0; }
+.mg-chips span { padding: 2px 9px; border: 1px solid color-mix(in srgb, var(--gold) 30%, transparent); border-radius: 999px; background: color-mix(in srgb, var(--gold) 12%, transparent); font-size: 12px; font-weight: 600; color: var(--gold-hi); }
+/* scorciatoie e stato del salvataggio */
+.mg-keys { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; padding: 9px 16px; border-top: 1px solid var(--line-strong); font-size: 11.5px; color: var(--muted); }
+.mg-keys:focus { outline: none; }
+.mg-keys:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; border-radius: 0 0 var(--r-card) var(--r-card); }
+.mg-keys kbd { margin-right: 5px; padding: 1px 6px; border: 1px solid var(--line-strong); border-radius: 5px; background: var(--bg); font: 600 11px var(--f-body); color: var(--gold-dim); }
+.mg-saved { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; }
+.mg-saved::before { background: var(--ok); }
+.mg-saved.busy::before { background: var(--gold); }
+.mg-saved.bad { color: var(--danger); }
+.mg-saved.bad::before { background: var(--danger); }
+/* l'elenco degli esercizi si apre dentro il foglio, che lo taglierebbe: sempre verso il basso, con lo spazio che gli serve */
+.mg-add { min-height: min(560px, 80dvh); }
+.mg-add .ss-list, .mg-add .ss-list.up { top: 100%; bottom: auto; margin: 6px 0 0; max-height: min(300px, 38dvh); }

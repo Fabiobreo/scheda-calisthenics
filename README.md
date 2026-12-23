@@ -111,6 +111,9 @@ supabase/migrations/  schema SQL
   settimana e giorno relativi, voce del catalogo o nome personalizzato, con schema e nota). `assign_program` le scrive
   nel calendario di un atleta da un lunedì, creando tra i suoi esercizi quelli che mancano; `coach_add_plan_item`
   aggiunge un singolo esercizio a un giorno. Cambiare o cancellare la scheda modello non tocca quelle assegnate.
+  `mesocycle` e `macrocycle` sono etichette, copiate in `program_assignments` (0035).
+- **scheme_text** (`plan_items`, `program_items`, 0035): lo schema scritto a parole dal trainer («MAV 2 (125) + 2×1r»)
+  quando i numeri non bastano. Se c'è, si mostra al posto dei numeri, che restano come segnaposto (1 × 1).
 - **plan_items.assigned_by**: le righe scritte dal trainer sono sue finché segue l'atleta: l'atleta le registra ma non
   le modifica, il trainer le ritocca (schema e nota). Se il collegamento finisce, tornano dell'atleta.
   `entries.note` è la nota dell'atleta sulla sessione, che il trainer legge.

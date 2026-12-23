@@ -6,6 +6,7 @@
 import { localCatalog } from '../lib/catalog';
 import { addDays, todayStr } from '../lib/dates';
 import type {
+  Assignment,
   CatalogExercise,
   Entry,
   Exercise,
@@ -19,6 +20,7 @@ import type {
   WorkSet,
 } from '../data/types';
 import type { MainCategory } from '../lib/levels';
+import { seedMaster } from './master';
 
 /** Le varianti, scelte con `?demo=` nell'indirizzo. */
 export type DemoVariant = 'atleta' | 'vuoto' | 'trainer' | 'errore';
@@ -85,6 +87,7 @@ export interface DemoWorld {
   links: DemoLink[];
   programs: (Program & { trainerId: string })[];
   programItems: ProgramItem[];
+  assignments: (Assignment & { athleteId: string })[];
   catalog: CatalogExercise[];
 }
 
@@ -100,6 +103,9 @@ export const demoId = (prefix = 'd') =>
   `${[...prefix].map((c) => c.charCodeAt(0).toString(16)).join('').padEnd(8, '0').slice(0, 8)}-0000-4000-8000-${String(++seq).padStart(12, '0')}`;
 
 const day = (daysAgo: number) => addDays(todayStr(), -daysAgo);
+/** Nome di una voce del catalogo della demo, nella lingua dell'app (come lo dà il database per un esercizio collegato). */
+export const catalogNameOf = (id: string) => CATALOG.find((c) => c.id === id)?.name ?? id;
+
 /** Un istante ISO di `daysAgo` giorni fa, all'ora indicata (ora locale). */
 export function at(daysAgo: number, hour = 18, minute = 0): string {
   const d = new Date();
@@ -191,9 +197,6 @@ const CATALOG: CatalogExercise[] = [
   C('one-leg-front-lever', ['One leg front lever', 'One-leg front lever'], 'skill', 'tecnico', 'time'),
   C('front-lever-pull-up', ['Front lever pull up', 'Front lever pull-ups'], 'skill', 'forza'),
 ];
-
-/** Nome di una voce del catalogo della demo, nella lingua dell'app (come lo dà il database per un esercizio collegato). */
-const catalogNameOf = (id: string) => CATALOG.find((c) => c.id === id)?.name ?? id;
 
 // ---------------------------------------------------------------------------------------------------------
 // Allenamenti: esercizi, programma e registrazioni di qualche settimana (Scheda e Grafici)
@@ -504,6 +507,7 @@ export function seedWorld(variant: DemoVariant): DemoWorld {
     links: [],
     programs: [],
     programItems: [],
+    assignments: [],
     catalog: CATALOG,
   };
 
@@ -524,6 +528,7 @@ export function seedWorld(variant: DemoVariant): DemoWorld {
       { id: demoId('link'), trainerId: USER.michele, athleteId: USER.andrea, createdAt: at(20), active: true },
     );
     seedPrograms(w, USER.michele);
+    seedMaster(w, USER.michele, by(USER.marco));
     return w;
   }
 
@@ -623,8 +628,8 @@ export function seedWorld(variant: DemoVariant): DemoWorld {
 
 /** Due schede modello del trainer. */
 function seedPrograms(w: DemoWorld, trainerId: string) {
-  const p1 = { id: demoId('prog'), name: 'Forza base 4 settimane', weeks: 4, updatedAt: at(5), trainerId };
-  const p2 = { id: demoId('prog'), name: 'Skill planche', weeks: 2, updatedAt: at(12), trainerId };
+  const p1 = { id: demoId('prog'), name: 'Forza base 4 settimane', weeks: 4, mesocycle: null, macrocycle: null, updatedAt: at(5), trainerId };
+  const p2 = { id: demoId('prog'), name: 'Skill planche', weeks: 2, mesocycle: null, macrocycle: null, updatedAt: at(12), trainerId };
   w.programs.push(p1, p2);
   const item = (programId: string, week: number, weekday: number, catalogId: string | null, customName: string | null, sortOrder: number, s: Scheme, note: string | null = null) =>
     w.programItems.push({ id: demoId('pit'), programId, week, weekday, catalogId, customName, sortOrder, scheme: s, note });

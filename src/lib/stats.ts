@@ -161,7 +161,11 @@ export function suggestScheme(
   fallbackType: ExerciseType = 'volume',
   measure: Measure = 'reps',
 ): Scheme {
-  const inPlan = lastInPlan(plan, exerciseId);
+  // uno schema libero del trainer non ha numeri da proporre
+  const inPlan = lastInPlan(
+    plan.filter((p) => !p.scheme.text),
+    exerciseId,
+  );
   if (inPlan) return withMeasure(inPlan.scheme, measure);
   const last = lastTraining(entries, exerciseId);
   if (last) {

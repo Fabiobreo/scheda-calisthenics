@@ -1,5 +1,6 @@
 import type { EnduranceBestRow, EnduranceId, Gender, LevelScores } from '../lib/levels';
 import type {
+  Assignment,
   CatalogExercise,
   CoachLink,
   EndurancePlace,
@@ -22,6 +23,7 @@ import type {
   Program,
   ProgramItem,
   ProgramItemInput,
+  ProgramPatch,
   Ranking,
   RankingMetric,
   RankingPlace,
@@ -133,13 +135,15 @@ export interface Repo {
   setPlanScheme(id: string, scheme: Scheme): Promise<void>;
   /** nota del trainer su una riga sua */
   setPlanNote(id: string, note: string | null): Promise<void>;
-  /** il trainer aggiunge un esercizio al calendario dell'atleta di questo repo */
-  coachAddPlanItem(date: string, ref: ExerciseRef, scheme: Scheme, note: string | null): Promise<void>;
+  /** il trainer aggiunge un esercizio al calendario dell'atleta di questo repo; senza `sortOrder` va in fondo al giorno */
+  coachAddPlanItem(date: string, ref: ExerciseRef, scheme: Scheme, note: string | null, sortOrder?: number): Promise<void>;
+  /** le schede assegnate all'utente di questo repo (al trainer arrivano solo le sue), dalla più recente */
+  listAssignments(): Promise<Assignment[]>;
 
   /** schede modello del trainer collegato (non dipendono dall'utente del repo) */
   listPrograms(): Promise<Program[]>;
   createProgram(input: { name: string; weeks: number }): Promise<Program>;
-  updateProgram(id: string, patch: { name?: string; weeks?: number }): Promise<void>;
+  updateProgram(id: string, patch: ProgramPatch): Promise<void>;
   deleteProgram(id: string): Promise<void>;
   listProgramItems(programId: string): Promise<ProgramItem[]>;
   addProgramItems(items: ProgramItemInput[]): Promise<void>;
