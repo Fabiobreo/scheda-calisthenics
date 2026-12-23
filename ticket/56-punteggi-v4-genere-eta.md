@@ -2,9 +2,9 @@
 
 - **Fonte**: `Aggiornamento 23_12_2026` di Michael («Specifiche Tecniche Kalos v4», 35 pagine), arrivato il 23/12.
 - **Figura professionale**: full-stack + PO. **Dipende da**: 42, 51–54. **Stima**: L.
-- **Stato**: sul ramo `ticket-56-punteggi-v4`, **non committato, non pubblicato**. Fatti il 23/12: motore v4, migration
-  `0033` e `0034` (provate su PGlite), genere e data di nascita in registrazione, Account e Home, calcolo collegato,
-  classifiche Tutti / Uomini / Donne, informativa (da rileggere: Fabio). Restano le voci di "Cosa manca".
+- **Stato**: pubblicato il 23/12 (push bd554fb) su richiesta di Fabio: motore v4, migration `0033` e `0034`, genere e
+  data di nascita in registrazione, Account e Home, classifiche Tutti / Uomini / Donne, informativa (da rileggere:
+  Fabio). Le migration erano provate solo su PGlite: **l'esito del deploy va controllato su Vercel**.
 
 ## Cosa chiede la specifica
 
@@ -130,7 +130,8 @@ Differenze volute dalla specifica: voce scelta sul valore inserito (2), punti 20
 
 ## Cosa manca
 
-1. Provare su un Supabase vero (`supabase db reset && supabase test db`) e il modulo di registrazione a schermo.
+1. Controllare il deploy del 23/12 (le migration girano lì) e provare una registrazione vera: il modulo non è mai
+   stato visto a schermo. Su questo computer non c'è Docker, quindi niente `supabase test db`.
 2. Tabella di verifica (`scripts/tabella-punteggi.mjs`) con genere ed età; glossario; inglese a schermo.
 3. Chiarire con Michael: chi è già iscritto e non dà l'età vede i punteggi? (oggi sì, come trentenne).
 

@@ -202,7 +202,7 @@ Skill, Fondamentali (ex Zavorre), Endurance, Street lifting, Power lifting (ex A
 | 52 | [Categoria Street lifting](52-street-lifting.md) | Full-stack | M | pubblicato il 21/12 (74f4972); migration 0031 |
 | 53 | [Via il Generale: categoria principale e classifica generale per categoria](53-categoria-principale.md) | Full-stack + PO | L | pubblicato il 21/12 (871d4b7); migration `0032` provata su PGlite; informativa da rileggere (Fabio) |
 | 54 | [Basi, livello del profilo per categoria, Confronta alla pari e compatto](54-basi-profilo-confronta.md) | Frontend | S | pubblicato il 23/12 (c94df77) |
-| 56 | [Punteggi v4: genere ed età](56-punteggi-v4-genere-eta.md) | Full-stack + PO | L | sul ramo `ticket-56-punteggi-v4`, non committato: motore v4, migration `0033` provata su PGlite, genere e data di nascita in registrazione, Account e Home; migration `0034` e classifiche Tutti / Uomini / Donne; informativa da rileggere (Fabio); da provare su Supabase vero |
+| 56 | [Punteggi v4: genere ed età](56-punteggi-v4-genere-eta.md) | Full-stack + PO | L | pubblicato il 23/12 (bd554fb); migration `0033` e `0034` provate su PGlite, deploy da controllare; informativa da rileggere (Fabio) |
 
 ### Barre di Livello (18 dicembre 2026)
 
