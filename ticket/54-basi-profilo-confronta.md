@@ -3,8 +3,7 @@
 - **Fonte**: messaggi di Michael del 22 dicembre 2026 (tre schermate dal telefono), girati da Fabio il 23.
 - **Figura professionale**: frontend.
 - **Dipende da**: 51, 52, 53. **Stima**: S.
-- **Stato**: fatto il 23/12 sul ramo `ticket-54-basi-profilo-confronta` (parte da `origin/main`, 0227932),
-  **non committato, non pubblicato**. Nessuna migration.
+- **Stato**: pubblicato il 23/12 (c94df77), insieme al 55. Nessuna migration.
 
 ## Richieste (Michael, 22 dicembre 2026)
 
@@ -40,5 +39,6 @@ Nella demo, a schermo: profilo e confronto di Giulia Rossi a 390×844 (Skill, Po
 - Chi è al primo livello legge «Base · Basi».
 - In classifica e nelle schede degli altri il busto resta quello della categoria principale (ticket 53): cambia solo
   dentro il profilo aperto.
-- Il `main` locale di questo computer è rimasto indietro: ha tre commit non pubblicati (le barre a tacche, che lì si
-  chiamano anche loro ticket 50) e gli mancano i nove pubblicati tra il 18 e il 21 dicembre.
+- Il `main` locale di questo computer era rimasto indietro (tre commit non pubblicati, nove pubblicati mancanti): il
+  23/12 i tre commit sono stati riportati sopra questo ticket e le barre a tacche, che in locale erano il ticket 50,
+  sono diventate il 55. Il vecchio `main` locale resta nel ramo `main-locale-18-12`.
